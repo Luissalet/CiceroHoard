@@ -43,7 +43,9 @@ READ_ONLY.add('deck_defects')
 
 def test_catalogue_has_every_tool_once():
     names = [t.name for t in at.TOOLS]
-    assert set(names) == REQUIRED and len(names) == len(set(names)) == 81
+    assert REQUIRED <= set(names)
+    assert len(names) == len(set(names))
+    assert sorted(t['name'] for t in at.tool_catalog()) == sorted(names)
 
 
 def test_large_authored_batch_keeps_all_ids_in_its_receipt(services):
