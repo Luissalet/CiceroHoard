@@ -2,6 +2,7 @@ import io
 import json
 import zipfile
 from copy import deepcopy
+from typing import get_args
 import pytest
 from pydantic import ValidationError
 from pptx import Presentation
@@ -98,7 +99,7 @@ def test_targeted_visual_edit_is_idempotent_and_preserves_other_blocks(services)
 def test_agent_discovery_variants_scene_and_live_link(services):
     deck=new_deck(services);slide=decks.add_slide(services,deck['id'],title='Data',blocks=[chart('bar_horizontal')],notes='Notes')
     catalog=call_tool(services,'visual_catalog',{})
-    assert len(catalog['charts'])==14
+    assert sorted(catalog['charts']) == sorted(get_args(ChartBlock.model_fields['chart'].annotation))
     schema=call_tool(services,'visual_catalog',{'kind':'charts'})
     assert 'x_values' in json.dumps(schema) and 'annotations' in json.dumps(schema)
     variants=call_tool(services,'slide_variants',{'deck_id':deck['id'],'slide_id':slide['id']})

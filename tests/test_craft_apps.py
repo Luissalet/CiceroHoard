@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 
 import pytest
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 
 from cicero_hoard import decks
 from cicero_hoard.agent_tools import call_tool, tool_catalog
@@ -22,7 +24,13 @@ def test_sync_native_bridge_is_usable_from_an_async_mcp_callback(services):
     services.config.vectorcraft_cli=str(VECTOR)
     async def callback():
         result=call_tool(services,'craft_discover',{'app':'vectorcraft'})
-        assert len(result['tools'])==25
+        root = services.config.data_dir / 'craft-runs' / 'vectorcraft'
+        env = {**os.environ, 'APPDATA': str(root / 'appdata'), 'LOCALAPPDATA': str(root / 'localappdata')}
+        params = StdioServerParameters(command=str(VECTOR), args=['mcp', '--headless'], cwd=str(root), env=env)
+        async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
+            await session.initialize()
+            native = (await session.list_tools()).tools
+        assert sorted(t['name'] for t in result['tools']) == sorted(t.name for t in native)
     asyncio.run(callback())
 
 
