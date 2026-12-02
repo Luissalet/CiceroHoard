@@ -6,31 +6,31 @@ A local workspace that turns a brief and source documents into an editable prese
 
 ## What it is
 
-You give Cicero an objective, an audience and the material. It proposes an outline, writes the slides with speaker notes, lets you review and approve each slide one by one, applies a theme and exports the result. Everything is available as a REST API for the bundled interface and as MCP tools built from the same code, so the two cannot disagree.
+You give Cicero an objective, an audience and the material. It proposes an outline, writes slides with speaker notes, lets you review and approve each slide, applies a theme and exports the result. The bundled interface uses the REST API, and MCP tools expose the deck workflows to agents.
 
-Sources are read on your computer; only short numbered excerpts go to the model, through Hoard Link, to whatever backend you configured (a local one by default). With no model reachable, the outline and slides are built from the sources by fixed rules and the result says `"generator": "fallback"`.
+For outline and slide generation, Cicero reads source documents locally and sends selected numbered excerpts along with the brief and relevant deck context to the model resolved by Hoard Link. Without a reachable model, outline and batch slide generation use rules to build a draft from the material (`generator: fallback`). Regenerating one slide with feedback requires a model.
 
 ## What it does
 
 ### Decks, sources and slides
-- Decks with title, brief, audience, tone, language (Spanish or English), 3 to 40 slides and a theme. The status is derived: draft, outline, review or ready (every slide approved).
-- Sources: pasted text or `.txt`, `.md`, `.pdf`, `.docx` and `.pptx` files; scanned PDFs are read by the family document service when it runs. Sources are numbered and slides cite them.
+- Decks with title, brief, audience, tone, language (Spanish or English), a target of 3 to 40 slides and a theme. The status is derived from the outline and slides: draft, outline, review or ready (every slide approved). The interface also switches between Spanish and English.
+- Sources: pasted text or `.txt`, `.text`, `.md`, `.markdown`, `.pdf`, `.docx` and `.pptx` uploads. The family document service can read scanned PDFs when it is available. Sources are numbered and slides can cite them.
 - Outline generated from the brief and source excerpts, or written by hand.
-- Fifteen layouts (including evidence, comparison and freeform composition) built from text, image, chart, diagram, metric, table and timeline blocks; every slide has speaker notes.
-- Per-slide review: approve, regenerate with feedback, edit by hand. Every change is a revision; reverting restores an old revision as a new one. Regenerating keeps approved slides and rewrites drafts.
+- Fifteen layouts (including evidence, comparison and freeform composition) built from blocks such as text, image, chart, diagram, metric, table and timeline. Slides have an editable speaker-notes field.
+- Per-slide review: approve, return to draft, regenerate with feedback or edit by hand. Content edits create revisions, and reverting restores an old revision as a new one. Batch generation updates drafts linked to the outline and keeps approved and manually added slides.
 - Duplicate a slide, edit one title, note or bullet without rebuilding the rest, add draft slides in idempotent batches, and swap an existing figure.
 - Import a `.pptx` into an editable deck (text, tables, charts with data, pictures, notes) with a Cicero layout and theme.
-- Titles that state the conclusion: label titles are flagged and a conclusion is proposed from the slide's own content, applied per slide or per deck and undoable back to the labels.
+- Titles that state the conclusion: label titles are flagged and Cicero can propose a conclusion from the slide content. Apply or restore titles per slide or per deck. Restoration preserves later manual title edits by default.
 
 ### Checks and trust
-- No invented numbers: the model may only use figures from the sources, a chart is kept only if all its values appear in them, and `deck_check` lists every figure that no source contains (comparing notations such as `1.234` and `1,5`).
-- Automatic text fitting in preview, HTML and PPTX from one geometry; text that cannot fit is reported rather than clipped.
-- Visual review: renders every slide in the browser and measures off-slide objects, overflowing text, overlaps, contrast, missing images and missing titles, with an automatic minimum-font fix.
-- Design review through Vitruvius's Hoard: scores the generated look 0-100 and places each finding on its slide.
+- Source checks: the model is prompted to use supplied evidence. Charts with unsupported values are dropped during generation. `deck_check` flags unmatched figures in slide text and chart data, normalising notations such as `1.234` and `1,5`. The check uses a slide's cited sources when present. For an uncited slide in a deck with sources, it compares against all sources and the deck's own fields.
+- Automatic text fitting for the built-in layouts in preview, HTML and PPTX, using shared geometry. The deck check flags overflow that remains at the minimum font size.
+- Visual review: renders slides in a local browser and measures off-slide objects, overflowing text, overlaps, contrast, missing images and missing titles. It can apply a minimum-font fix to eligible text and bullet blocks.
+- Design review through Vitruvius's Hoard: scores the generated look 0-100 and maps slide findings to their slides. The visual lab renders and compares alternative compositions before applying one, with a design workflow that can use measurements, a vision model or feedback on a rendered image.
 - Per-slide source checking, plus a benchmark that compares complete PPTX workflows with a common rasteriser and a fixed rubric.
 
 ### Themes and templates
-- Seven built-in themes with at least 4.5:1 contrast, custom themes from a design system or from one of Vitruvius's presets (light or dark, with a "pick three for this brief" suggestion), and deletion of saved themes.
+- Seven built-in themes with at least 4.5:1 contrast for the checked text and accent colours against the background and cards. Create custom themes from a design system or from a Vitruvius preset (light or dark, with suggestions for the brief), or delete saved themes.
 - Your own PPTX templates: masters, layouts, backgrounds, logos and fonts are kept, with layout-to-slide bindings for unusual templates.
 - Slide numbering and a progress bar (top or bottom), with an appendix excluded from the total.
 
@@ -42,66 +42,68 @@ Sources are read on your computer; only short numbered excerpts go to the model,
 
 ### Data and live presentation
 - Import CSV, TSV and XLSX as immutable datasets, filter, group and sort them reproducibly, map them to charts and tables, and link them to local or URL sources, spreadsheets, SQL queries or a Nightingale chart or table that refresh as snapshots; a Nightingale source keeps its dataset, version, query and fingerprint in the snapshot's origin.
-- Live presentation with separate presenter and audience URLs, stages, blackout, timer, audience polls and shared editing presence; the audience view never shows speaker notes.
+- Live presentation with separate presenter and audience URLs, stages, blackout, timer and audience polls. The audience view omits speaker notes. The editor supports collaborative slide editing and presence.
 - Timed rehearsal planning from the speaker notes, and measured rehearsals from the presenter console compared with the plan.
 - Slide defects sent back by an objection rehearsal: each slide with the objection it did not withstand, its expected answer and evidence. Open defects show in the deck check and close when the next rehearsal verdict no longer has them; one the rehearsal could not judge stays open.
 
 ### Exports
 - PPTX with real text boxes, speaker notes and native editable charts (16:9 or the template's size).
-- PDF, one page per slide, rendered by a local Chromium.
+- PDF, one page per slide, rendered by a local Chromium browser for built-in layouts or a local office slide engine for attached templates.
 - One self-contained HTML file with arrow-key navigation (no speaker notes).
 - Markdown, with slides separated by `---`.
 
 ## Responsible use
 
-- **Figures.** A generated deck is a draft. The number check finds figures that are not in the sources; it cannot tell whether a source is right. Read the notes and the figures before presenting.
-- **Sources stay local.** Documents are read on this computer. Only short numbered excerpts are sent to the model, through Hoard Link.
-- **Local files.** Adding a file by path only accepts document types (`.txt`, `.md`, `.pdf`, `.docx`, `.pptx`) and can be limited to folders with `CICERO_FILE_ROOTS`.
+- **Figures.** A generated deck is a draft. The number check flags figures it cannot match. Read the notes and check the meaning, units and sources of the figures before presenting.
+- **Source documents.** Cicero extracts document text on this computer and uses selected numbered excerpts in outline and slide prompts. The optional vision critique sends the rendered slide to the configured model.
+- **Local files.** Adding a source by path accepts `.txt`, `.md`, `.markdown`, `.pdf`, `.docx` and `.pptx`. Set `CICERO_FILE_ROOTS` to limit eligible folders.
 - **Quotes.** A quote block should reproduce a quote that appears in a source. The check does not verify quotations.
-- **Deletes** (a deck, a slide, a source) need an explicit confirmation, also over MCP.
+- **Deletes.** The interface asks for confirmation before deleting a deck, slide or source. The corresponding MCP tools require `confirm: true`.
 
 ## How to run it
 
-Requires Python 3.11+ and Node.js 22+ only to rebuild the client.
+Requires Python 3.11+. Install Node.js 22.13+ to use the packaged chart, diagram and collaboration engines or to rebuild the client.
 
 ```bash
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-python -m playwright install chromium     # only for the PDF export
+python -m playwright install chromium     # browser for PDF export and visual review
 python -m cicero_hoard            # http://127.0.0.1:5194
 ```
 
-The built client is committed under `cicero_hoard/static`; `npm install` and `npm run build` are only needed to change the UI. `python scripts/dev.py` starts the API and Vite together; `python scripts/launch.py` starts the app and opens the browser.
+The built client and visual runtimes are committed under `cicero_hoard/static`. Install the client dependencies with `npm install` to run `python scripts/dev.py` (API and Vite) or rebuild with `npm run build`. Use `python scripts/launch.py` to open the app in the browser or start it if needed. The module command accepts `--port`, `--data-dir`, `--host` (default `127.0.0.1`) and `--browser`.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `CICERO_PORT` / `PORT` | `5194` | Port; with `PORT_STRICT=1` the app fails instead of moving |
-| `CICERO_DATA_DIR` | `./data` | Database, `assets/`, `exports/`, `mcp-token`, `url`, `backend.json` |
+| `CICERO_PORT` | `5194` | Preferred port. With `PORT_STRICT=1`, a port occupied by another program causes startup to fail. The launch and development scripts also accept `PORT` as a fallback. |
+| `CICERO_DATA_DIR` | `data/` beside the package | Database, assets, exports, templates, logs and local connection settings |
 | `CICERO_ALLOWED_HOSTS` | local only | Extra host names the server accepts |
-| `CICERO_FILE_ROOTS` | empty | Folders local-file sources may come from |
+| `CICERO_FILE_ROOTS` | empty | Eligible folders for local source, image and PPTX imports. Separate paths with `;` on Windows or `:` elsewhere. |
 | `CICERO_IMAGE_STUDIO_URL` | discovered | Address of the image studio |
 | `CICERO_IMAGE_TIMEOUT` | `600` | Seconds to wait for one image render |
 | `CICERO_PARALLEL_SLIDES` | `3` | Slides written at the same time after the first one (1-8) |
-| `CICERO_SLIDE_EFFORT` | `low` | Reasoning effort for each slide and rewrite (`off`, `low`, `medium`, `high`) |
-| `CICERO_VECTORCRAFT_CLI`, `CICERO_DESIGNCRAFT_CLI` | unset | Paths of the optional vector and handout apps |
+| `CICERO_SLIDE_EFFORT` | `low` | Reasoning effort requested for writing and rewriting slides (`off`, `low`, `medium`, `high`, `max`) |
+| `CICERO_VECTORCRAFT_CLI`, `CICERO_DESIGNCRAFT_CLI` | unset | Paths of the optional vector and handout executables |
+| `CICERO_FAUSTUS_URL` / `HOARD_FAUSTUS_URL` | Hoard Link configuration | Configured Faustus address for the shared panel. The Cicero setting takes precedence. |
+| `CICERO_VITRUVIUS_URL` | `http://127.0.0.1:5191` | Base address for links to design audit results |
 
-The model comes from Hoard Link (`data/backend.json` or the Hoard environment variables) and can also be chosen in Settings.
+Hoard Link resolves the model from the configured data directory's `backend.json`, environment overrides such as `HOARD_LLM_URL` and `HOARD_LLM_MODEL`, or discovery. A model name chosen in Settings takes precedence.
 
-Limits: the PDF export needs Chromium (or a system Edge or Chrome); without it exporting `pdf` fails with `pdf_unavailable` and the other formats keep working. Template preview and HTML need a local office slide engine on Windows, or they report the same code. Fonts are the theme's; a machine without them substitutes another. Text fitting is an estimate from character widths. Scanned PDFs without OCR are refused. Speaker notes are never in the HTML export.
+Built-in PDF export and browser-based visual review use Playwright with Chromium or a system Edge or Chrome. Template preview and template HTML/PDF export use a local office slide engine on Windows. The app reports `pdf_unavailable` if the required renderer is unavailable. Fonts depend on those installed on the viewing computer, and text fitting estimates character widths. Scanned PDFs require readable text from OCR. See [live media](docs/LIVE_MEDIA.md) for audio/video dependencies.
 
 ## Connection with Faustus and Hoard Hub
 
-Declares production handoffs from report to editable deck, from deck to rehearsal notes or presentation export, and from slide defects back to the corrected deck.
+- Declares production handoffs from a report, data chart or data table to an editable deck, from the deck to rehearsal notes or PPTX/PDF, and from rehearsal defects back to the corrected deck.
 
-- `faustus-plugin.json` describes the plugin. `mcp_server.py` is the shared Hoard Link stdio bridge: it reads `data/mcp-token`, fetches the tool list from the running app, forwards each call and starts the app if it is not running (`CICERO_BRIDGE_AUTOSTART=0` turns that off). Register it with `CICERO_URL` (default `http://127.0.0.1:5194`) and `CICERO_TOKEN_FILE`.
-- Accountable agent writes: every non-read tool needs a `reason` of 3 to 300 characters, each write is journalled in `data/agent_journal.jsonl`, a whole agent session can be previewed and undone, and tokens can be minted with `read_only`, `drafts` or `all` profiles.
+- `faustus-plugin.json` describes the plugin. `mcp_server.py` is the shared Hoard Link stdio bridge. It fetches `GET /api/agent/tools` and forwards calls through `POST /api/agent/call`. It can start the app on demand (`CICERO_BRIDGE_AUTOSTART=0` disables this). Set `CICERO_URL` for a specific local instance, or use the loopback address at `CICERO_PORT` (default `5194`). The bridge uses the token in the configured data directory by default and accepts `CICERO_TOKEN_FILE` or `CICERO_TOKEN`.
+- Agent writes require a `reason` of 3 to 300 characters and are recorded in `agent_journal.jsonl` in the configured data directory. Use `GET /api/agent/journal` and `POST /api/agent/undo` to inspect a session and preview or undo supported writes. The result reports conflicts and writes it could not undo. Set `HOARD_AGENT_ID` and `HOARD_AGENT_SESSION` in the bridge to identify writes. Scoped tokens support `read_only`, `drafts` and `all` profiles.
 - Decks are addressable as `hoard://cicero/deck/<id>`. Events for deck, outline, slides, export and theme creation go to the hub bus. Themes from a design system are linked to it. Images come from Prospero's Hoard when it runs; only loopback addresses are contacted.
-- The Faustus button mounts the shared assistant panel; Cicero supplies its data-space identity and the current deck, slide and unsaved editor state.
-- The app carries skills for connected agents (`presentation-from-brief`, `diagram-authoring`, `image-composition`, `deep-research`); the portable entry point is `agent-skill/SKILL.md`.
+- The Faustus button mounts the shared assistant panel. Cicero supplies its data-space identity and context about the current deck, slide, selection and unsaved edits.
+- The app declares five skills for connected agents: `presentation-from-brief`, `diagram-authoring`, `image-composition`, `deep-research` and `studio-cicero-deck-and-rehearsal`. The available skills can extend the live tool catalogue. The portable entry point is [agent-skill/SKILL.md](agent-skill/SKILL.md).
 
 <details>
-<summary>MCP tools by group</summary>
+<summary>Built-in MCP tools by group</summary>
 
 - Status and decks: `cicero_status`, `deck_list`, `deck_create`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Sources and outline: `source_add`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
@@ -135,7 +137,7 @@ Declares production handoffs from report to editable deck, from deck to rehearsa
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q      # no network: the model and the image studio are faked
+python -m pytest -q
 ```
 
-The PDF tests run only when a Chromium is available. Licence: see `LICENSE`.
+The tests use stand-ins for the model and image studio. The real browser PDF test is skipped when no compatible browser is available. Licence: see [LICENSE](LICENSE).

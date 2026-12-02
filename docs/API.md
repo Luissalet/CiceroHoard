@@ -7,7 +7,7 @@ PUT uses the `deck_navigation` arguments (`action: set|clear`, `slide_id`, `bloc
 Live control accepts `branch` with a stable `slide_id` and `return`; state includes `return_depth`.
 See [interactive navigation](INTERACTIVE_NAVIGATION.md) for HTML/native return differences.
 
-Base URL `http://127.0.0.1:5194`. The server accepts local requests only (see the guard below). Bodies and answers
+Default base URL `http://127.0.0.1:5194`. Requests must pass the guard below. Bodies and answers
 are JSON unless stated. Ids of decks, slides, outline items, assets and exports are 12-character hex strings; source
 ids are integers (per installation). Slide positions are 1-based.
 
@@ -56,8 +56,9 @@ The message language of `check` follows the deck's language.
 
 Issue kinds: `no_slides`, `empty_slide`, `overflow`, `overflow_risk`, `too_many_bullets`, `long_bullet`,
 `unsourced_numbers`, `unsourced_chart`, `chart_empty`, `chart_mismatch`, `chart_pie_series`, `image_missing`,
-`image_prompt_only`, `layout_content`, `missing_notes`, `not_approved`. The number check runs only when the deck has
-at least one source; the deck's own title, brief, audience and tone count as sources of numbers.
+`image_prompt_only`, `layout_content`, `missing_notes`, `not_approved`. When a slide cites sources, the number check
+uses only those sources. For an uncited slide in a deck with sources, it uses all source texts plus the deck's title,
+brief, audience and tone. The check reports up to eight unmatched figures per number or chart warning.
 
 ## Slide numbering and progress
 
@@ -82,8 +83,10 @@ the template's existing two-digit numbering remains the default.
 Multipart endpoints return HTTP 413 with code `too_large` for files above their size limit.
 The multipart body allows an additional 1 MiB for headers and form fields.
 
-Files: `.txt`, `.md`, `.pdf`, `.docx`, `.pptx`, at most 20 MB and 400,000 characters of text (longer text is cut and
-`truncated` is true). Kinds: `text`, `markdown`, `pdf`, `docx`, `pptx`.
+Upload file types include `.txt`, `.text`, `.md`, `.markdown`, `.pdf`, `.docx` and `.pptx`. Adding a source by local
+path accepts the same types except `.text`. Source uploads are limited to 20 MiB and 400,000 characters
+of extracted text (longer text is cut and `truncated` is true). To turn an existing PPTX into its own editable deck, use `POST /api/import/pptx`
+with a multipart `file` (optional `title`, `theme`, `language`) or the JSON arguments for `deck_import_pptx`.
 
 ## Outline
 
@@ -149,8 +152,14 @@ An `image` block must reference an asset that exists.
 | `GET /api/decks/{id}/exports` | | `{items: [...]}` |
 | `GET /api/exports/{export_id}/file` | | the file as an attachment; HTML is served with `Content-Security-Policy: sandbox` |
 
-Errors: 400 `no_slides` when the deck has no slides; 400 `pdf_unavailable` when no Chromium can be started (the other
-formats do not depend on it). Files live in `<data>/exports/<export id>/`. The HTML export leaves speaker notes out.
+Errors: 400 `no_slides` when the deck has no slides. Built-in PDF export and browser-based visual review use
+Playwright with a compatible Chromium browser. Template preview and template HTML/PDF export use a local
+office slide engine on Windows. The app returns 400 `pdf_unavailable` if the renderer needed for the operation
+is unavailable. Files live in `<data>/exports/<export id>/`. The HTML export leaves speaker notes out.
+
+`POST /api/decks/{id}/visual-review` renders the deck and reports per-slide findings. An optional
+`{fix: true}` applies the minimum-font fix to eligible blocks with text overflow.
+`GET /api/decks/{id}/visual-review/{name}` returns a rendered `slide-NN.png` image.
 
 ## Themes and settings
 
@@ -208,7 +217,9 @@ the source slide. Font overrides use points, whereas frames use CSS pixels.
 The MCP bridge reads the live catalogue from `GET /api/agent/tools`. The catalogue can include tools from the local
 skills shelf, so its size depends on the app version and local configuration. Set `HOARD_SKILLS=0` on a test
 instance to check the base catalogue alone. Slow tools include an `x-timeout-s` field, which the bridge also
-exposes inside `inputSchema` for MCP clients. The REST routes above and the tools share one implementation.
+exposes inside `inputSchema` for MCP clients. Deck operations share their domain code with the REST routes.
+The editor confirms deck, slide and source deletions, and the MCP tools require `confirm: true` for all three.
+The REST deck delete requires `confirm=true` as a query parameter.
 
 ## Visual agent API
 
@@ -261,6 +272,11 @@ uncached formulas produce missing values and warnings, not invented results.
 
 ## Live Presentation
 
+- `POST /api/decks/{id}/rehearsal`: build a rehearsal plan from speaker notes.
+- `GET /api/decks/{id}/rehearsal.txt`: download the plan as text.
+- `GET|POST /api/decks/{id}/rehearsal/runs`: list recorded runs or save the active session's timings.
+- `DELETE /api/decks/{id}/rehearsal/runs/{run_id}`: delete a recorded run.
+
 `POST /api/decks/{deck_id}/live`: `deck_live_start` (`target_seconds`, `main_slide_count`, `restart`).
 `GET /api/decks/{deck_id}/live/{session_id}/state`: audience-safe state.
 `POST /api/decks/{deck_id}/live/{session_id}/control`: `deck_live_control` arguments except deck ID.
@@ -307,7 +323,7 @@ Advanced local routes share seven native MCP tools (`deck_visual_lab`, `deck_des
 - `GET /api/decks/{id}/visual-lab/{variant}.html|png`: real composition preview/render evidence.
 - `POST /api/decks/{id}/polls`: authoring, state, vote, open/close, reset, rounds, restore, block.
 - `GET /api/decks/{id}/polls/{poll}` and `POST .../{poll}/vote`: audience state/voting.
-- `POST /api/decks/{id}/connectors`: local SQL or optional spreadsheet source.
+- `POST /api/decks/{id}/connectors`: schedule refreshes from a SQL query, spreadsheet or Nightingale chart or dataset.
 - `POST|WebSocket /api/decks/{id}/slides/{slide}/collaboration`: persistent granular Yjs state, updates, object field/order operations and presence.
 
 See [advanced authoring](ADVANCED_AUTHORING.md) for format boundaries and comparative evaluation scope.

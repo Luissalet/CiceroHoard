@@ -6,31 +6,31 @@ Espacio de trabajo local que convierte un encargo y unos documentos fuente en un
 
 ## Qué es
 
-Le das a Cicero un objetivo, un público y el material. Propone un esquema, escribe las diapositivas con notas del orador, te deja revisar y aprobar cada una, aplica un tema y exporta el resultado. Todo está disponible como API REST para la interfaz incluida y como herramientas MCP construidas con el mismo código, de modo que no pueden discrepar.
+Le das a Cicero un objetivo, un público y el material. Propone un esquema, escribe diapositivas con notas del orador, te deja revisar y aprobar cada una, aplica un tema y exporta el resultado. La interfaz incluida usa la API REST y las herramientas MCP ofrecen a los agentes las operaciones sobre presentaciones.
 
-Las fuentes se leen en tu ordenador; al modelo solo van extractos cortos y numerados, a través de Hoard Link, al backend que hayas configurado (uno local por defecto). Sin modelo accesible, el esquema y las diapositivas se construyen desde las fuentes con reglas fijas y el resultado indica `"generator": "fallback"`.
+Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en local y envía extractos numerados, el encargo y el contexto pertinente al modelo que resuelva Hoard Link. Si el modelo no está disponible, la generación del esquema y de diapositivas en lote usa reglas para crear un borrador a partir del material (`generator: fallback`). Regenerar una sola diapositiva con comentarios requiere un modelo.
 
 ## Qué hace
 
 ### Presentaciones, fuentes y diapositivas
-- Presentaciones con título, encargo, público, tono, idioma (español o inglés), de 3 a 40 diapositivas y un tema. El estado se deriva: borrador, esquema, revisión o listo (todas las diapositivas aprobadas).
-- Fuentes: texto pegado o archivos `.txt`, `.md`, `.pdf`, `.docx` y `.pptx`; los PDF escaneados los lee el servicio de documentos de la familia cuando está en marcha. Las fuentes se numeran y las diapositivas las citan.
+- Presentaciones con título, encargo, público, tono, idioma (español o inglés), un objetivo de 3 a 40 diapositivas y un tema. El estado se deriva del esquema y las diapositivas: borrador, esquema, revisión o listo (todas aprobadas). La interfaz también se puede cambiar entre castellano e inglés.
+- Fuentes: texto pegado o archivos `.txt`, `.text`, `.md`, `.markdown`, `.pdf`, `.docx` y `.pptx` subidos. El servicio de documentos de la familia puede leer PDF escaneados cuando está disponible. Las fuentes se numeran y las diapositivas pueden citarlas.
 - Esquema generado a partir del encargo y de extractos de las fuentes, o escrito a mano.
-- Quince diseños (con evidencia, comparación y composición libre) construidos con bloques de texto, imagen, gráfico, diagrama, métrica, tabla y línea de tiempo; cada diapositiva tiene notas del orador.
-- Revisión por diapositiva: aprobar, regenerar con comentarios, editar a mano. Cada cambio es una revisión; revertir restaura una revisión antigua como una nueva. Regenerar conserva las aprobadas y reescribe los borradores.
+- Quince diseños (con evidencia, comparación y composición libre) construidos con bloques como texto, imagen, gráfico, diagrama, métrica, tabla y línea de tiempo. Las diapositivas tienen un campo editable de notas del orador.
+- Revisión por diapositiva: aprobar, devolver a borrador, regenerar con comentarios o editar a mano. Los cambios de contenido crean revisiones y revertir restaura una revisión antigua como una nueva. La generación en lote actualiza los borradores vinculados al esquema y conserva las diapositivas aprobadas y las añadidas a mano.
 - Duplicar una diapositiva, editar un título, nota o viñeta sin reconstruir el resto, añadir borradores en lotes idempotentes y cambiar una figura existente.
 - Importar un `.pptx` a una presentación editable (texto, tablas, gráficos con datos, imágenes, notas) con un diseño y tema de Cicero.
-- Títulos que afirman la conclusión: los títulos de etiqueta se señalan y se propone una conclusión a partir del contenido de la propia diapositiva, aplicable por diapositiva o a toda la presentación y reversible hasta las etiquetas.
+- Títulos que afirman la conclusión: se señalan los títulos de etiqueta y Cicero puede proponer una conclusión a partir del contenido de la diapositiva. Los títulos se pueden aplicar o restaurar por diapositiva o para toda la presentación. La restauración conserva por defecto las ediciones manuales posteriores del título.
 
 ### Comprobaciones y confianza
-- Sin cifras inventadas: el modelo solo puede usar cifras de las fuentes, un gráfico se conserva solo si todos sus valores aparecen en ellas, y `deck_check` lista cada cifra que ninguna fuente contiene (comparando notaciones como `1.234` y `1,5`).
-- Ajuste automático del texto en vista previa, HTML y PPTX desde una sola geometría; el texto que no cabe se avisa en vez de recortarse.
-- Revisión visual: renderiza cada diapositiva en el navegador y mide objetos fuera de la diapositiva, texto desbordado, solapes, contraste, imágenes que no cargan y títulos ausentes, con un arreglo automático del tamaño mínimo de letra.
-- Revisión de diseño con Vitruvius's Hoard: puntúa el aspecto generado de 0 a 100 y sitúa cada hallazgo en su diapositiva.
+- Comprobación de fuentes: se pide al modelo que use la evidencia aportada. Durante la generación se descartan los gráficos con valores sin respaldo. `deck_check` señala cifras sin correspondencia en el texto y los datos de gráficos, normalizando notaciones como `1.234` y `1,5`. Si una diapositiva cita fuentes, se comprueba contra esas fuentes. Si no las cita y la presentación tiene fuentes, se coteja con todas ellas y con los campos de la propia presentación.
+- Ajuste automático del texto en los diseños incluidos, con una geometría común para la vista previa, HTML y PPTX. La comprobación de la presentación avisa si el texto sigue desbordándose con el tamaño mínimo.
+- Revisión visual: renderiza las diapositivas en un navegador local y mide objetos fuera de la diapositiva, texto desbordado, solapes, contraste, imágenes que no cargan y títulos ausentes. Puede aplicar el tamaño mínimo de letra a los bloques de texto y viñetas que admitan el ajuste.
+- Revisión de diseño con Vitruvius's Hoard: puntúa el aspecto generado de 0 a 100 y sitúa los hallazgos de diapositiva en la que corresponda. El laboratorio visual renderiza y compara composiciones antes de aplicar una, con un flujo de diseño que puede usar mediciones, un modelo de visión o comentarios sobre una imagen renderizada.
 - Comprobación de fuentes por diapositiva y un banco de pruebas que compara flujos completos de PPTX con un rasterizador común y una rúbrica fija.
 
 ### Temas y plantillas
-- Siete temas incluidos con contraste de al menos 4,5:1, temas propios desde un sistema de diseño o desde un preajuste de Vitruvius (claro u oscuro, con una sugerencia de «elegir tres para este encargo») y borrado de temas guardados.
+- Siete temas incluidos con contraste de al menos 4,5:1 en los colores de texto y acento comprobados contra el fondo y las tarjetas. Puedes crear temas a partir de un sistema de diseño o de un preajuste de Vitruvius (claro u oscuro, con sugerencias para el encargo) y borrar temas guardados.
 - Tus plantillas PPTX: se conservan patrones, diseños, fondos, logotipos y fuentes, con vínculos entre diseños y diapositivas de origen para plantillas poco habituales.
 - Numeración y barra de progreso (arriba o abajo), con un apéndice excluido del total.
 
@@ -42,64 +42,68 @@ Las fuentes se leen en tu ordenador; al modelo solo van extractos cortos y numer
 
 ### Datos y presentación en directo
 - Importa CSV, TSV y XLSX como conjuntos inmutables, fíltralos, agrúpalos y ordénalos de forma reproducible, asócialos a gráficos y tablas y enlázalos a fuentes locales o URL, hojas de cálculo, consultas SQL o un gráfico o tabla de Nightingale que se refrescan como instantáneas; una fuente de Nightingale guarda en el origen de la instantánea su conjunto de datos, versión, consulta y huella.
-- Presentación en directo con URL separadas para presentador y público, pasos, pantalla en negro, cronómetro, encuestas al público y presencia de edición compartida; la vista del público nunca muestra las notas del orador.
+- Presentación en directo con URL separadas para presentador y público, pasos, pantalla en negro, cronómetro y encuestas al público. La vista del público omite las notas del orador. El editor permite editar diapositivas en colaboración y ver quién está presente.
 - Planificación de ensayos con tiempo a partir de las notas del orador y ensayos medidos desde la consola del presentador, comparados con el plan.
 - Defectos de diapositiva devueltos por un ensayo de objeciones: cada diapositiva con la objeción que no aguantó, la respuesta esperada y la evidencia. Los abiertos aparecen en la comprobación de la presentación y se cierran cuando el siguiente veredicto del ensayo ya no los trae; los que el ensayo no pudo juzgar siguen abiertos.
 
 ### Exportaciones
 - PPTX con cuadros de texto reales, notas del orador y gráficos nativos editables (16:9 o el tamaño de la plantilla).
-- PDF, una página por diapositiva, renderizado por un Chromium local.
-- Un único HTML autónomo con navegación por teclado (sin notas del orador).
+- PDF, una página por diapositiva, renderizado por un navegador Chromium local para los diseños incluidos o por un motor local de diapositivas de oficina para las plantillas adjuntas.
+- Un único HTML autónomo con navegación con las teclas de flecha (sin notas del orador).
 - Markdown, con las diapositivas separadas por `---`.
 
 ## Uso responsable
 
-- **Cifras.** Una presentación generada es un borrador. La comprobación de números encuentra cifras que no están en las fuentes; no puede saber si una fuente es correcta. Lee las notas y las cifras antes de presentar.
-- **Las fuentes se quedan en local.** Los documentos se leen en este ordenador. Al modelo solo se envían extractos cortos y numerados, a través de Hoard Link.
-- **Archivos locales.** Añadir un archivo por ruta solo acepta tipos de documento (`.txt`, `.md`, `.pdf`, `.docx`, `.pptx`) y se puede limitar a carpetas con `CICERO_FILE_ROOTS`.
+- **Cifras.** Una presentación generada es un borrador. La comprobación señala las cifras que no encuentra. Lee las notas y comprueba el significado, las unidades y las fuentes de las cifras antes de presentar.
+- **Documentos fuente.** Cicero extrae el texto de los documentos en este ordenador y usa extractos numerados en las peticiones para generar el esquema y las diapositivas. La revisión visual opcional con un modelo de visión envía la diapositiva renderizada al modelo configurado.
+- **Archivos locales.** Añadir una fuente por ruta admite `.txt`, `.md`, `.markdown`, `.pdf`, `.docx` y `.pptx`. Define `CICERO_FILE_ROOTS` para limitar las carpetas admitidas.
 - **Citas.** Un bloque de cita debe reproducir una cita que aparezca en una fuente. La comprobación no verifica citas.
-- **Borrados** (una presentación, una diapositiva, una fuente) requieren confirmación explícita, también por MCP.
+- **Borrados.** La interfaz pide confirmación para borrar una presentación, una diapositiva o una fuente. Las herramientas MCP correspondientes exigen `confirm: true`.
 
 ## Cómo ejecutarlo
 
-Requiere Python 3.11+ y Node.js 22+ solo para recompilar el cliente.
+Requiere Python 3.11+. Instala Node.js 22.13 o posterior para usar los motores incluidos de gráficos, diagramas y colaboración o recompilar el cliente.
 
 ```bash
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-python -m playwright install chromium     # solo para exportar a PDF
+python -m playwright install chromium     # navegador para exportar a PDF y revisar las diapositivas
 python -m cicero_hoard            # http://127.0.0.1:5194
 ```
 
-El cliente compilado está en `cicero_hoard/static`; `npm install` y `npm run build` solo hacen falta para cambiar la interfaz. `python scripts/dev.py` arranca la API y Vite juntos; `python scripts/launch.py` arranca la app y abre el navegador.
+El cliente compilado y los motores visuales están en `cicero_hoard/static`. Instala las dependencias del cliente con `npm install` para ejecutar `python scripts/dev.py` (API y Vite) o recompilar con `npm run build`. Usa `python scripts/launch.py` para abrir la app en el navegador o arrancarla si hace falta. El comando del módulo admite `--port`, `--data-dir`, `--host` (`127.0.0.1` por defecto) y `--browser`.
 
 | Variable | Por defecto | Significado |
 | --- | --- | --- |
-| `CICERO_PORT` / `PORT` | `5194` | Puerto; con `PORT_STRICT=1` la app falla en vez de moverse |
-| `CICERO_DATA_DIR` | `./data` | Base de datos, `assets/`, `exports/`, `mcp-token`, `url`, `backend.json` |
+| `CICERO_PORT` | `5194` | Puerto preferido. Con `PORT_STRICT=1`, el arranque falla si otro programa ocupa el puerto. Los scripts de lanzamiento y desarrollo también aceptan `PORT` como alternativa. |
+| `CICERO_DATA_DIR` | `data/` junto al paquete | Base de datos, recursos, exportaciones, plantillas, registros y configuración de conexiones locales |
 | `CICERO_ALLOWED_HOSTS` | solo local | Nombres de host extra que acepta el servidor |
-| `CICERO_FILE_ROOTS` | vacío | Carpetas de las que pueden venir las fuentes de archivos locales |
+| `CICERO_FILE_ROOTS` | vacío | Carpetas admitidas al importar fuentes, imágenes y PPTX por ruta local. Separa las rutas con `;` en Windows o `:` en los demás sistemas. |
 | `CICERO_IMAGE_STUDIO_URL` | descubierta | Dirección del estudio de imágenes |
 | `CICERO_IMAGE_TIMEOUT` | `600` | Segundos de espera por cada render de imagen |
 | `CICERO_PARALLEL_SLIDES` | `3` | Diapositivas escritas a la vez tras la primera (1-8) |
-| `CICERO_SLIDE_EFFORT` | `low` | Esfuerzo de razonamiento por diapositiva y reescritura (`off`, `low`, `medium`, `high`) |
-| `CICERO_VECTORCRAFT_CLI`, `CICERO_DESIGNCRAFT_CLI` | sin definir | Rutas de las apps opcionales de vectores y hojas |
+| `CICERO_SLIDE_EFFORT` | `low` | Esfuerzo de razonamiento solicitado para redactar y reescribir diapositivas (`off`, `low`, `medium`, `high`, `max`) |
+| `CICERO_VECTORCRAFT_CLI`, `CICERO_DESIGNCRAFT_CLI` | sin definir | Rutas de los ejecutables opcionales de vectores y hojas |
+| `CICERO_FAUSTUS_URL` / `HOARD_FAUSTUS_URL` | configuración de Hoard Link | Dirección de Faustus configurada para el panel compartido. El ajuste de Cicero tiene prioridad. |
+| `CICERO_VITRUVIUS_URL` | `http://127.0.0.1:5191` | Dirección base para los enlaces a los resultados de la auditoría de diseño |
 
-El modelo viene de Hoard Link (`data/backend.json` o las variables de entorno de Hoard) y también se puede elegir en Ajustes.
+Hoard Link resuelve el modelo a partir de `backend.json` en la carpeta de datos configurada, de variables como `HOARD_LLM_URL` y `HOARD_LLM_MODEL` o mediante detección. El nombre del modelo elegido en Ajustes tiene prioridad.
 
-Límites: la exportación a PDF necesita Chromium (o un Edge o Chrome del sistema); sin él, exportar `pdf` falla con `pdf_unavailable` y los demás formatos siguen funcionando. La vista previa y el HTML con plantilla necesitan un motor local de diapositivas de oficina en Windows, o informan del mismo código. Las fuentes tipográficas son las del tema; una máquina que no las tenga sustituye otra. El ajuste del texto es una estimación por anchos de carácter. Los PDF escaneados sin OCR se rechazan. Las notas del orador nunca van en el HTML exportado.
+La exportación a PDF con los diseños incluidos y la revisión en navegador usan Playwright con Chromium o un Edge o Chrome del sistema. La vista previa y la exportación a HTML o PDF de una plantilla usan un motor local de diapositivas de oficina en Windows. La app devuelve `pdf_unavailable` si falta el motor necesario. La tipografía depende de las fuentes instaladas en el equipo que abre la presentación y el ajuste estima el ancho de los caracteres. Los PDF escaneados necesitan texto legible obtenido por OCR. Consulta [medios en directo](docs/LIVE_MEDIA.md) para ver las dependencias de audio y vídeo.
 
 ## Conexión con Faustus y el Hoard Hub
 
-- `faustus-plugin.json` describe el plugin. `mcp_server.py` es el puente stdio común de Hoard Link: lee `data/mcp-token`, pide la lista de herramientas a la app en marcha, reenvía cada llamada y arranca la app si no está en marcha (`CICERO_BRIDGE_AUTOSTART=0` lo desactiva). Regístralo con `CICERO_URL` (por defecto `http://127.0.0.1:5194`) y `CICERO_TOKEN_FILE`.
-- Escrituras de agente con responsabilidad: toda herramienta que no sea de lectura exige un `reason` de 3 a 300 caracteres, cada escritura queda en el diario `data/agent_journal.jsonl`, una sesión de agente entera se puede previsualizar y deshacer, y se pueden emitir tokens con perfiles `read_only`, `drafts` o `all`.
+- Declara relevos de producción desde un informe, gráfico de datos o tabla de datos a una presentación editable, de la presentación a notas de ensayo o PPTX/PDF y de los defectos de ensayo a la presentación corregida.
+
+- `faustus-plugin.json` describe el plugin. `mcp_server.py` es el puente stdio común de Hoard Link. Obtiene `GET /api/agent/tools` y reenvía las llamadas mediante `POST /api/agent/call`. Puede arrancar la app bajo demanda (`CICERO_BRIDGE_AUTOSTART=0` lo desactiva). Define `CICERO_URL` para una instancia local concreta o usa la dirección de bucle local en `CICERO_PORT` (`5194` por defecto). El puente usa por defecto el token de la carpeta de datos configurada y admite `CICERO_TOKEN_FILE` o `CICERO_TOKEN`.
+- Las escrituras de agentes exigen un `reason` de 3 a 300 caracteres y se registran en `agent_journal.jsonl` en la carpeta de datos configurada. Usa `GET /api/agent/journal` y `POST /api/agent/undo` para consultar una sesión y previsualizar o deshacer las escrituras admitidas. La respuesta indica los conflictos y las escrituras que no se han podido deshacer. Define `HOARD_AGENT_ID` y `HOARD_AGENT_SESSION` en el puente para identificar las escrituras. Se pueden emitir tokens con perfiles `read_only`, `drafts` y `all`.
 - Las presentaciones se direccionan como `hoard://cicero/deck/<id>`. Los eventos de presentación, esquema, diapositivas, exportación y creación de temas van al bus del hub. Los temas de un sistema de diseño quedan enlazados a él. Las imágenes vienen de Prospero's Hoard cuando está en marcha; solo se contactan direcciones de bucle local.
-- El botón de Faustus monta el panel de asistente común; Cicero aporta su identidad de espacio de datos y la presentación, diapositiva y estado de edición sin guardar actuales.
-- La app lleva skills para agentes conectados (`presentation-from-brief`, `diagram-authoring`, `image-composition`, `deep-research`); el punto de entrada portable es `agent-skill/SKILL.md`.
+- El botón de Faustus monta el panel de asistente compartido. Cicero aporta la identidad de su espacio de datos y el contexto de la presentación, la diapositiva, la selección y los cambios sin guardar.
+- La app declara cinco skills para agentes conectados: `presentation-from-brief`, `diagram-authoring`, `image-composition`, `deep-research` y `studio-cicero-deck-and-rehearsal`. Las skills disponibles pueden ampliar el catálogo de herramientas en ejecución. El punto de entrada portable es [agent-skill/SKILL.md](agent-skill/SKILL.md).
 
 <details>
-<summary>Herramientas MCP por grupos</summary>
+<summary>Herramientas MCP incluidas por grupos</summary>
 
 - Estado y presentaciones: `cicero_status`, `deck_list`, `deck_create`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Fuentes y esquema: `source_add`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
@@ -133,7 +137,7 @@ Límites: la exportación a PDF necesita Chromium (o un Edge o Chrome del sistem
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q      # sin red: el modelo y el estudio de imágenes están simulados
+python -m pytest -q
 ```
 
-Las pruebas de PDF solo se ejecutan si hay un Chromium disponible. Licencia: véase `LICENSE`.
+Las pruebas usan sustitutos para el modelo y el estudio de imágenes. La prueba de PDF con navegador real se omite si no hay un navegador compatible. Licencia: véase [LICENSE](LICENSE).
