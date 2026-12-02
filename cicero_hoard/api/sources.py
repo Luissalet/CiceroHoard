@@ -5,28 +5,62 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
+from starlette.requests import ClientDisconnect
 
 from .. import decks as store
-from ..errors import CiceroError
+from ..errors import CiceroError, UploadTooLarge
 from ..models import SourceText
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
 
 
+class _MultipartTooLarge(MultiPartException):
+    """Use the parser's error path so partially written files are closed."""
+
+
 async def read_upload(request: Request, limit: int) -> tuple[bytes, str, dict]:
-    """The ``file`` part of a multipart request, read within ``limit`` bytes (a bigger body is refused early)."""
+    """Bound the multipart stream and close all parts after reading the file."""
+    body_limit = limit + 1024 * 1024  # framing and metadata fields
+    language = request.headers.get("accept-language", "").split(",", 1)[0].split(";", 1)[0].strip().lower()
+    spanish = language.split("-", 1)[0] == "es"
     declared = request.headers.get("content-length")
-    if declared and declared.isdigit() and int(declared) > limit + 1024 * 1024:
-        raise CiceroError(f"The upload is larger than {limit // (1024 * 1024)} MB.")
-    form = await request.form()
-    upload = form.get("file")
-    if not isinstance(upload, UploadFile):
+    if declared and declared.isdecimal() and int(declared) > body_limit:
+        raise UploadTooLarge(limit, spanish=spanish)
+
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "multipart/form-data":
         raise CiceroError("Send the document as a multipart field named 'file'.")
-    data = await upload.read(limit + 1)
-    if len(data) > limit:
-        raise CiceroError(f"The file is larger than {limit // (1024 * 1024)} MB.")
-    return data, upload.filename or "", {k: v for k, v in form.items() if isinstance(v, str)}
+
+    async def bounded_stream():
+        size = 0
+        try:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > body_limit:
+                    raise _MultipartTooLarge("Multipart body exceeds the upload limit.")
+                yield chunk
+        except ClientDisconnect as error:
+            raise MultiPartException("The upload was interrupted.") from error
+
+    try:
+        form = await MultiPartParser(request.headers, bounded_stream()).parse()
+    except _MultipartTooLarge as error:
+        raise UploadTooLarge(limit, spanish=spanish) from error
+    except MultiPartException as error:
+        raise CiceroError(error.message) from error
+    try:
+        upload = form.get("file")
+        if not isinstance(upload, UploadFile):
+            raise CiceroError("Send the document as a multipart field named 'file'.")
+        if upload.size is not None and upload.size > limit:
+            raise UploadTooLarge(limit, spanish=spanish)
+        data = await upload.read(limit + 1)
+        if len(data) > limit:
+            raise UploadTooLarge(limit, spanish=spanish)
+        return data, upload.filename or "", {k: v for k, v in form.items() if isinstance(v, str)}
+    finally:
+        await form.close()
 
 
 @router.post("/decks/{deck_id}/sources", status_code=201)

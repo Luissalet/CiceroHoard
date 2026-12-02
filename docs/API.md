@@ -79,6 +79,9 @@ the template's existing two-digit numbering remains the default.
 | `GET /api/decks/{id}/sources/{source_id}?offset=0&max_chars=12000` | | the source with a slice of `text` and `offset` |
 | `DELETE /api/decks/{id}/sources/{source_id}` | | `{deleted: true, id}`; slides that cited it lose the reference |
 
+Multipart endpoints return HTTP 413 with code `too_large` for files above their size limit.
+The multipart body allows an additional 1 MiB for headers and form fields.
+
 Files: `.txt`, `.md`, `.pdf`, `.docx`, `.pptx`, at most 20 MB and 400,000 characters of text (longer text is cut and
 `truncated` is true). Kinds: `text`, `markdown`, `pdf`, `docx`, `pptx`.
 
@@ -300,6 +303,7 @@ Advanced local routes share seven native MCP tools (`deck_visual_lab`, `deck_des
 - `GET /api/decks/{id}/benchmarks/{benchmark}/{token}.png`: randomized A/B evidence.
 - `POST /api/decks/{id}/models`: local GLB/glTF/ZIP path with optional resource_root/entry; returns an immutable offline model asset.
 - `POST /api/decks/{id}/models/upload`: multipart complete GLB or ZIP; plain glTF needs embedded dependencies.
+  Both model import routes accept model files up to 20 MB by default.
 - `GET /api/decks/{id}/visual-lab/{variant}.html|png`: real composition preview/render evidence.
 - `POST /api/decks/{id}/polls`: authoring, state, vote, open/close, reset, rounds, restore, block.
 - `GET /api/decks/{id}/polls/{poll}` and `POST .../{poll}/vote`: audience state/voting.

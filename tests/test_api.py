@@ -6,8 +6,12 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette import formparsers
+from starlette.requests import Request
 
 from cicero_hoard import agent_tools
+from cicero_hoard.api.sources import read_upload
+from cicero_hoard.errors import CiceroError
 from cicero_hoard import main as main_mod
 from cicero_hoard.main import create_app
 from conftest import SOURCE_TEXT, FakeLink, make_services, png_bytes
@@ -112,8 +116,62 @@ def test_upload_size_limit(tmp_path):
     svc = make_services(tmp_path, max_upload_bytes=2048)
     with TestClient(create_app(svc.config, svc), base_url="http://127.0.0.1") as c:
         did = mk(c)["id"]
-        assert c.post(f"/api/decks/{did}/sources", files={"file": ("a.txt", b"a" * 4000, "text/plain")}).status_code == 400
-        assert c.post(f"/api/decks/{did}/sources", files={"file": ("a.txt", b"a" * 1000, "text/plain")}).status_code == 201
+        rejected = c.post(f"/api/decks/{did}/sources", files={"file": ("a.txt", b"a" * 4000, "text/plain")})
+        assert rejected.status_code == 413 and rejected.json()["code"] == "too_large"
+        assert c.post(f"/api/decks/{did}/sources", files={"file": ("a.txt", b"a" * 2048, "text/plain")}).status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_chunked_upload_stops_at_body_limit_and_closes_spool(monkeypatch):
+    header = (b'--limit\r\nContent-Disposition: form-data; name="file"; filename="sample.txt"'
+              b'\r\nContent-Type: text/plain\r\n\r\n')
+    first = header + b'a' * 1024
+    second = b'b' * (1024 * 1024 + 2048)
+    chunks = iter((first, second, b'\r\n--limit--\r\n'))
+    received = 0
+    opened = []
+    create_spool = formparsers.SpooledTemporaryFile
+
+    def track_spool(*args, **kwargs):
+        spool = create_spool(*args, **kwargs)
+        opened.append(spool)
+        return spool
+
+    async def receive():
+        nonlocal received
+        body = next(chunks)
+        received += 1
+        return {"type": "http.request", "body": body, "more_body": received < 3}
+
+    monkeypatch.setattr(formparsers, "SpooledTemporaryFile", track_spool)
+    request = Request({"type": "http", "headers": [(b"content-type", b"multipart/form-data; boundary=limit")]}, receive)
+    try:
+        with pytest.raises(CiceroError) as rejected:
+            await read_upload(request, 2048)
+        assert rejected.value.status == 413 and rejected.value.code == "too_large"
+        assert received == 2
+        assert len(opened) == 1 and opened[0].closed
+    finally:
+        for spool in opened:
+            spool.close()
+
+@pytest.mark.parametrize("language,message", [
+    ("es-ES", "El archivo supera el límite de 100 bytes."),
+    ("en-GB", "The file exceeds the limit of 100 bytes."),
+])
+def test_model_upload_uses_configured_limit(tmp_path, language, message):
+    svc = make_services(tmp_path, max_upload_bytes=100)
+    with TestClient(create_app(svc.config, svc), base_url="http://127.0.0.1") as client:
+        deck_id = client.post("/api/decks", json={"title": "Synthetic scene"}).json()["id"]
+        url = f"/api/decks/{deck_id}/models/upload"
+        scene = b'{"asset":{"version":"2.0"},"nodes":[{}]}'
+        rejected = client.post(url, files={"file": ("sample.gltf", scene.ljust(101), "model/gltf+json")},
+                               headers={"Accept-Language": language})
+        assert rejected.status_code == 413
+        assert rejected.json() == {"code": "too_large", "error": message}
+        assert not svc.config.assets_dir.exists()
+        accepted = client.post(url, files={"file": ("sample.gltf", scene.ljust(100), "model/gltf+json")})
+        assert accepted.status_code == 200 and accepted.json()["asset_id"]
 
 
 # ---------------- outline and slides ----------------

@@ -6,7 +6,7 @@ from urllib.parse import urlsplit,unquote
 from typing import Optional
 from pydantic import BaseModel
 from . import decks
-from .errors import CiceroError
+from .errors import CiceroError, UploadTooLarge
 from .hoard_link.ids import new_ulid
 from .hoard_link.atomic import write_bytes_atomic
 from .util import sha256_hex,jdump
@@ -121,7 +121,11 @@ def import_bytes(svc,deck_id,raw,filename,*,resource_root=None,entry=None):
 def run(svc,args):
     path=Path(args.path).expanduser().resolve()
     if not path.is_file():raise CiceroError('The local model file does not exist')
-    return import_bytes(svc,args.deck_id,path.read_bytes(),path.name,resource_root=args.resource_root or str(path.parent),entry=args.entry)
+    with path.open("rb") as file:
+        raw = file.read(svc.config.max_upload_bytes + 1)
+    if len(raw) > svc.config.max_upload_bytes:
+        raise UploadTooLarge(svc.config.max_upload_bytes)
+    return import_bytes(svc,args.deck_id,raw,path.name,resource_root=args.resource_root or str(path.parent),entry=args.entry)
 
 def render_data(block,assets):
     data=deepcopy(block);models={};extensions=set()

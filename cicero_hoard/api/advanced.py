@@ -1,9 +1,10 @@
 """Advanced authoring and evidence tools share the native agent implementations."""
 from pathlib import Path
-from fastapi import APIRouter,Request,WebSocket,WebSocketDisconnect,UploadFile,File
+from fastapi import APIRouter,Request,WebSocket,WebSocketDisconnect
 from fastapi.responses import HTMLResponse,FileResponse
 from fastapi.concurrency import run_in_threadpool
 from .deps import services,tool
+from .sources import read_upload
 from .. import visual_lab,advanced,scene3d,benchmark
 from ..errors import CiceroError,NotFound
 from pydantic import ValidationError
@@ -26,9 +27,21 @@ def blind_png(request:Request,deck_id:str,benchmark_id:str,token:str):
 async def model_import(request:Request,deck_id:str):
     return await run_in_threadpool(tool,request,'scene_model_import',**{**await request.json(),'deck_id':deck_id})
 
-@router.post('/decks/{deck_id}/models/upload')
-async def model_upload(request:Request,deck_id:str,file:UploadFile=File(...)):
-    return await run_in_threadpool(scene3d.import_bytes,services(request),deck_id,await file.read(),file.filename or 'model.glb')
+@router.post(
+    "/decks/{deck_id}/models/upload",
+    openapi_extra={"requestBody": {
+        "required": True,
+        "content": {"multipart/form-data": {"schema": {
+            "type": "object",
+            "required": ["file"],
+            "properties": {"file": {"type": "string", "format": "binary"}},
+        }}},
+    }},
+)
+async def model_upload(request: Request, deck_id: str):
+    svc = services(request)
+    data, filename, _ = await read_upload(request, svc.config.max_upload_bytes)
+    return await run_in_threadpool(scene3d.import_bytes, svc, deck_id, data, filename or "model.glb")
 
 @router.post('/decks/{deck_id}/design')
 async def design(request:Request,deck_id:str):

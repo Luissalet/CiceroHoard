@@ -37,6 +37,19 @@ class Refused(CiceroError):
     default_status = 403
 
 
+class UploadTooLarge(CiceroError):
+    """A file exceeds the configured request or import size (HTTP 413)."""
+
+    code = "too_large"
+    default_status = 413
+
+    def __init__(self, limit: int, *, spanish: bool = False):
+        mib = 1024 * 1024
+        size = f"{limit // mib} MB" if limit % mib == 0 else f"{limit} bytes"
+        message = f"El archivo supera el límite de {size}." if spanish else f"The file exceeds the limit of {size}."
+        super().__init__(message)
+
+
 class PdfUnavailable(CiceroError):
     """No Chromium could be started for the PDF export."""
 

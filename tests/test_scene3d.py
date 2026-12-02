@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from cicero_hoard import decks,scene3d
 from cicero_hoard.errors import CiceroError
-from conftest import new_deck,png_bytes
+from conftest import make_services, new_deck, png_bytes
 
 def model_fixture(root):
     root.mkdir(parents=True,exist_ok=True)
@@ -26,6 +26,25 @@ def model_fixture(root):
         'animations':[{'name':'Move','samplers':[{'input':2,'output':3,'interpolation':'LINEAR'}],
                        'channels':[{'sampler':0,'target':{'node':0,'path':'translation'}}]}]}
     path=root/'model.gltf';path.write_text(json.dumps(document),encoding='utf-8');return path,document,raw
+
+def test_agent_model_import_uses_configured_limit(tmp_path):
+    from cicero_hoard.agent_tools import call_tool
+
+    svc = make_services(tmp_path, max_upload_bytes=100)
+    try:
+        deck = new_deck(svc)
+        path = tmp_path / "synthetic.gltf"
+        scene = b'{"asset":{"version":"2.0"},"nodes":[{}]}'
+        path.write_bytes(scene.ljust(101))
+        with pytest.raises(CiceroError) as rejected:
+            call_tool(svc, "scene_model_import", {"deck_id": deck["id"], "path": str(path)})
+        assert rejected.value.status == 413 and rejected.value.code == "too_large"
+        assert not svc.config.assets_dir.exists()
+        path.write_bytes(scene.ljust(100))
+        assert call_tool(svc, "scene_model_import", {"deck_id": deck["id"], "path": str(path)})["offline"]
+    finally:
+        svc.stop()
+
 
 def test_full_resource_graph_import_and_deduplication(services,tmp_path):
     d=new_deck(services);path,original,_=model_fixture(tmp_path/'source')
