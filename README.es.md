@@ -30,7 +30,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - Comprobación de fuentes por diapositiva y un banco de pruebas que compara flujos completos de PPTX con un rasterizador común y una rúbrica fija.
 
 ### Temas y plantillas
-- Siete temas incluidos con contraste de al menos 4,5:1 en los colores de texto y acento comprobados contra el fondo y las tarjetas. Puedes crear temas a partir de un sistema de diseño o de un preajuste de Vitruvius (claro u oscuro, con sugerencias para el encargo) y borrar temas guardados.
+- Siete temas incluidos con contraste de al menos 4,5:1 en los colores de texto y acento comprobados contra el fondo y las tarjetas. Puedes crear temas a partir de un sistema de diseño o de un preajuste de Vitruvius (claro u oscuro) y borrar temas guardados. El selector de preajustes solicita tres sugerencias para el encargo por defecto.
 - Tus plantillas PPTX: se conservan patrones, diseños, fondos, logotipos y fuentes, con vínculos entre diseños y diapositivas de origen para plantillas poco habituales.
 - Numeración y barra de progreso (arriba o abajo), con un apéndice excluido del total.
 

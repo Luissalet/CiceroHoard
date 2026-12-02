@@ -30,7 +30,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - Per-slide source checking, plus a benchmark that compares complete PPTX workflows with a common rasteriser and a fixed rubric.
 
 ### Themes and templates
-- Seven built-in themes with at least 4.5:1 contrast for the checked text and accent colours against the background and cards. Create custom themes from a design system or from a Vitruvius preset (light or dark, with suggestions for the brief), or delete saved themes.
+- Seven built-in themes with at least 4.5:1 contrast for the checked text and accent colours against the background and cards. Create custom themes from a design system or from a Vitruvius preset (light or dark), or delete saved themes. The preset picker requests three suggestions for the brief by default.
 - Your own PPTX templates: masters, layouts, backgrounds, logos and fonts are kept, with layout-to-slide bindings for unusual templates.
 - Slide numbering and a progress bar (top or bottom), with an appendix excluded from the total.
 

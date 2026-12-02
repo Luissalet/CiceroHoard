@@ -85,7 +85,9 @@ The multipart body allows an additional 1 MiB for headers and form fields.
 
 Upload file types include `.txt`, `.text`, `.md`, `.markdown`, `.pdf`, `.docx` and `.pptx`. Adding a source by local
 path accepts the same types except `.text`. Source uploads are limited to 20 MiB and 400,000 characters
-of extracted text (longer text is cut and `truncated` is true). To turn an existing PPTX into its own editable deck, use `POST /api/import/pptx`
+of extracted text (longer text is cut and `truncated` is true).
+Source responses use `kind` values `text`, `markdown`, `pdf`, `docx` and `pptx`.
+To turn an existing PPTX into its own editable deck, use `POST /api/import/pptx`
 with a multipart `file` (optional `title`, `theme`, `language`) or the JSON arguments for `deck_import_pptx`.
 
 ## Outline
