@@ -3,7 +3,7 @@ import pytest
 from cicero_hoard import data_links as dl, datasets, decks
 from cicero_hoard.errors import RevisionConflict
 from cicero_hoard.presentation import start, state, StartArgs, StateArgs
-from conftest import new_deck
+from conftest import make_services, new_deck
 
 
 def setup(services, tmp_path, **changes):
@@ -164,3 +164,29 @@ def test_static_chart_added_after_binding_keeps_its_original_citation(services,t
     assert updated['blocks'][1]['series'][0]['values'][0]==99
     assert updated['blocks'][2]['series'][0]['values'][0]==12.5
     assert updated['sources']==[link['source_id'],result['source_id']]
+
+
+def test_worker_rechecks_pause_before_refresh(tmp_path, monkeypatch):
+    svc = make_services(tmp_path)
+    try:
+        path = tmp_path / "synthetic.csv"
+        path.write_text("Name,Value\nOne,1\n", encoding="utf-8")
+        deck = new_deck(svc)
+        link = dl.create(svc, dl.LinkArgs(deck_id=deck["id"], path=str(path)))
+        svc.db.execute("UPDATE data_links SET checked_ts=NULL WHERE id=?", (link["link_id"],))
+        path.write_text("Name,Value\nOne,2\n", encoding="utf-8")
+        query = svc.db.query
+
+        def pause_after_snapshot(sql, *args, **kwargs):
+            rows = query(sql, *args, **kwargs)
+            if "FROM data_links WHERE enabled=1" in sql:
+                dl.control(svc, dl.ControlArgs(deck_id=deck["id"], link_id=link["link_id"], action="pause"))
+            return rows
+
+        monkeypatch.setattr(svc.db, "query", pause_after_snapshot)
+        svc.data_link_worker.tick()
+        current = dl.inspect(svc, dl.RefArgs(deck_id=deck["id"], link_id=link["link_id"]))["items"][0]
+        assert not current["enabled"]
+        assert current["source_id"] == link["source_id"]
+    finally:
+        svc.stop()

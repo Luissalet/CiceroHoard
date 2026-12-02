@@ -266,11 +266,17 @@ class Worker:
         self.thread = None
 
     def tick(self):
-        for row in self.svc.db.query('SELECT id,deck_id,checked_ts,interval_s FROM data_links WHERE enabled=1'):
-            if self.stopping.is_set():
-                break
-            if row['checked_ts'] is None or self.svc.clock() - row['checked_ts'] >= row['interval_s']:
-                refresh(self.svc, row['deck_id'], row['id'])
+        due = 'enabled=1 AND (checked_ts IS NULL OR ? - checked_ts >= interval_s)'
+        candidates = self.svc.db.query(f'SELECT id FROM data_links WHERE {due}', (self.svc.clock(),))
+        for candidate in candidates:
+            with self.svc.data_link_lock:
+                if self.stopping.is_set():
+                    break
+                # A pause, unlink or manual refresh may have happened since the first query.
+                link_id = candidate['id']
+                current = self.svc.db.one(f'SELECT deck_id FROM data_links WHERE id=? AND {due}', (link_id, self.svc.clock()))
+                if current is not None:
+                    refresh(self.svc, current['deck_id'], link_id)
 
     def start(self):
         if self.thread is not None:
