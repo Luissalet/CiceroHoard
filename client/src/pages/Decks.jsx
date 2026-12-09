@@ -9,6 +9,12 @@ const EMPTY_FORM = { title: "", brief: "", audience: "", tone: "", language: "",
 export default function Decks() {
   const { t, notify, lang, refresh } = useApp();
   const [creating, setCreating] = useState(false);
+  const [duplicating, setDuplicating] = useState(null);
+  const duplicateLabel = lang === "en" ? "Duplicate presentation" : "Duplicar presentación";
+  const duplicatingLabel = lang === "en" ? "Duplicating…" : "Duplicando…";
+  const duplicateError = lang === "en"
+    ? "Could not duplicate the presentation. Try again."
+    : "No se ha podido duplicar la presentación. Inténtalo de nuevo.";
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [importing, setImporting] = useState(false);
@@ -50,6 +56,21 @@ export default function Decks() {
       notify(e.message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const duplicate = async (id) => {
+    setDuplicating(id);
+    try {
+      const response = await fetch(`/api/decks/${encodeURIComponent(id)}/duplicate`, { method: "POST" });
+      if (!response.ok) throw new Error(duplicateError);
+      const copied = await response.json();
+      refresh();
+      go(`deck/${copied.id}/${copied.slides.length ? "slides" : "brief"}`);
+    } catch {
+      notify(duplicateError);
+    } finally {
+      setDuplicating(null);
     }
   };
 
@@ -120,18 +141,26 @@ export default function Decks() {
       {!list.loading && !list.error && items.length === 0 && <Empty>{t("decks_empty")}</Empty>}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {items.map((d) => (
-          <a key={d.id} className="card" href={`#/deck/${d.id}/${d.slides > 0 ? "slides" : "brief"}`}>
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="text-[15px] font-semibold">{d.title}</h2>
-              <span className={STATUS_CHIP[d.status] || "chip"}>{t(`status_${d.status}`)}</span>
+          <article key={d.id} className="card flex min-w-0 flex-col">
+            <a className="block grow" href={`#/deck/${d.id}/${d.slides > 0 ? "slides" : "brief"}`}>
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="min-w-0 text-[15px] font-semibold [overflow-wrap:anywhere]">{d.title}</h2>
+                <span className={STATUS_CHIP[d.status] || "chip"}>{t(`status_${d.status}`)}</span>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5 text-[12px]">
+                <span className="chip num">{t("slides_approved", { a: d.approved ?? 0, n: d.slides ?? 0 })}</span>
+                <span className="chip">{d.language === "en" ? t("lang_en") : t("lang_es")}</span>
+                {d.theme && <span className="chip">{d.theme}</span>}
+              </div>
+              <div className="help mt-2 text-right">{t("updated")}: {clock(d.updated_at, lang)}</div>
+            </a>
+            <div className="mt-2">
+              <button type="button" className="btn btn-sm" aria-label={`${duplicateLabel}: ${d.title}`}
+                      disabled={duplicating !== null} onClick={() => duplicate(d.id)}>
+                {duplicating === d.id ? duplicatingLabel : duplicateLabel}
+              </button>
             </div>
-            <div className="mt-3 flex flex-wrap gap-1.5 text-[12px]">
-              <span className="chip num">{t("slides_approved", { a: d.approved ?? 0, n: d.slides ?? 0 })}</span>
-              <span className="chip">{d.language === "en" ? t("lang_en") : t("lang_es")}</span>
-              {d.theme && <span className="chip">{d.theme}</span>}
-            </div>
-            <div className="help mt-2 text-right">{t("updated")}: {clock(d.updated_at, lang)}</div>
-          </a>
+          </article>
         ))}
       </div>
     </div>

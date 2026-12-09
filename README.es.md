@@ -13,6 +13,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 ## Qué hace
 
 ### Presentaciones, fuentes y diapositivas
+- **Duplicar una presentación.** Crea desde la biblioteca una variante editable con sus diapositivas, notas, fuentes, recursos y tema. Los datos enlazados de la copia parten de las instantáneas guardadas.
 - Presentaciones con título, encargo, público, tono, idioma (español o inglés), un objetivo de 3 a 40 diapositivas y un tema. El estado se deriva del esquema y las diapositivas: borrador, esquema, revisión o listo (todas aprobadas). La interfaz también se puede cambiar entre castellano e inglés.
 - Fuentes: texto pegado o archivos `.txt`, `.text`, `.md`, `.markdown`, `.pdf`, `.docx` y `.pptx` subidos. El servicio de documentos de la familia puede leer PDF escaneados cuando está disponible. Las fuentes se numeran y las diapositivas pueden citarlas.
 - Esquema generado a partir del encargo y de extractos de las fuentes, o escrito a mano.
@@ -109,7 +110,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 <details>
 <summary>Herramientas MCP incluidas por grupos</summary>
 
-- Estado y presentaciones: `cicero_status`, `deck_list`, `deck_create`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Estado y presentaciones: `cicero_status`, `deck_list`, `deck_create`, `deck_duplicate`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Fuentes y esquema: `source_add`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Diapositivas: `slides_generate`, `slide_get`, `slide_add`, `slides_add`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Revisión y diseño: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.

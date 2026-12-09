@@ -44,6 +44,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | --- | --- | --- |
 | `GET /api/decks` | | `{items: [{id, title, status, language, slides, approved, updated_at, theme}]}` |
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
+| `POST /api/decks/{id}/duplicate` | | 201, an independent editable copy of the deck with linked data saved as snapshots |
 | `GET /api/decks/{id}` | | the deck: `{id, ref, title, brief, audience, tone, language, slide_count, theme, status, created_at, updated_at, model_used, sources[], outline[], slides[]}` |
 | `PATCH /api/decks/{id}` | any of the create fields | the deck |
 | `DELETE /api/decks/{id}?confirm=true` | | `{deleted: true, id}`; without `confirm=true` it answers 400 |

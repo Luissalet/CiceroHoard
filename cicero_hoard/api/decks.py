@@ -28,6 +28,11 @@ def decks_create(request: Request, body: DeckCreate):
     return tool(request, "deck_create", **body.model_dump(exclude_none=True))
 
 
+@router.post("/decks/{deck_id}/duplicate", status_code=201)
+def decks_duplicate(request: Request, deck_id: str):
+    return tool(request, "deck_duplicate", deck_id=deck_id)
+
+
 @router.get("/decks/{deck_id}")
 def decks_get(request: Request, deck_id: str):
     return tool(request, "deck_get", deck_id=deck_id, detail="full")

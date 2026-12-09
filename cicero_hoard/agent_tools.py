@@ -107,6 +107,16 @@ class DeckIdArgs(BaseModel):
     deck_id: str = DeckId
 
 
+class DeckDuplicateArgs(DeckIdArgs):
+    title: str | None = Field(None, min_length=1, max_length=200)
+
+
+def run_deck_duplicate(svc: Services, args: DeckDuplicateArgs) -> dict:
+    from .deck_copy import duplicate
+
+    return duplicate(svc, args.deck_id, args.title and args.title.strip())
+
+
 class RehearsalArgs(DeckIdArgs):
     language: Optional[Language] = Field(None, description="Language of the portable speaker script; defaults to the deck language.")
     duration_minutes: float = Field(15, ge=1, le=180)
@@ -569,6 +579,8 @@ TOOLS: list[Tool] = [
          "Create a presentation: title, brief, audience, tone, language (es/en), slide count, theme. Crear presentación.\n"
          "Sinónimos: nueva presentación, encargo, charla, guion, pase de diapositivas.\nKeywords: new deck, brief, audience, slides.",
          DeckCreate, _ann(False, False, False), run_deck_create),
+    Tool("deck_duplicate", "Duplicate a presentation as an independent editable copy. Duplicar una presentaci?n.",
+         DeckDuplicateArgs, _ann(False, False, False), run_deck_duplicate),
     Tool("deck_get",
          "One presentation with sources, outline and slides (summary or full). Ver presentación.\n"
          "Sinónimos: abrir presentación, estado, qué diapositivas hay, esquema.\nKeywords: deck, outline, slides, status.",
