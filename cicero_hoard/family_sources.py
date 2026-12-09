@@ -6,7 +6,7 @@ from . import decks
 from .errors import CiceroError, NotFound
 from .extract import MAX_TEXT_CHARS, normalize_text
 from .hoard_link import fam_know, fam_open
-from .models import DeckCreate
+from .models import DeckCreate, FamilyPassage
 
 
 def _memory_excerpt(address, app):
@@ -97,15 +97,26 @@ def add_passage(svc, deck_id, address, title, text):
 
 
 def create_from_passage(svc, address, title, text, language=None):
+    result = create_from_passages(svc, [FamilyPassage(uri=address, title=title, text=text)], language=language)
+    return {"deck": result["deck"], "source": result["sources"][0]}
+
+
+def create_from_passages(svc, passages, title="", language=None):
+    if not passages:
+        raise CiceroError("Choose at least one family passage.", code="source_empty")
     language = language or svc.default_language()
-    title = _passage_title(address, title, language)
-    data = DeckCreate(title=title[:200], language=language)
+    prepared = [(item.uri.strip(), _passage_title(item.uri, item.title, language), item.text) for item in passages]
+    data = DeckCreate(title=(title.strip() or prepared[0][1])[:200], language=language)
+    sources = {}
     with svc.db.transaction():
         deck_id = decks.create_deck(svc, data, announce=False)["id"]
-        source = _attach(svc, deck_id, address, title, text, link=False)
+        for address, name, text in prepared:
+            source = _attach(svc, deck_id, address, name, text, match_text=True, link=False)
+            sources[source["id"]] = source
     decks.emit_created(svc, deck_id, data.title)
-    _link(svc, deck_id, address, title)
-    return {"deck": decks.deck_view(svc, deck_id), "source": source}
+    for source in sources.values():
+        _link(svc, deck_id, source["origin_uri"], source["title"])
+    return {"deck": decks.deck_view(svc, deck_id), "sources": list(sources.values())}
 
 
 def _passage_title(address, title, language):

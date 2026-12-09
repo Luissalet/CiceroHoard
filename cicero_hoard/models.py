@@ -463,6 +463,12 @@ class FamilyDeckAddress(BaseModel):
     language: Language | None = None
 
 
+class FamilyDeckPassages(BaseModel):
+    passages: list[FamilyPassage]
+    title: str = ""
+    language: Language | None = None
+
+
 class FamilyDeck(FamilyPassage):
     language: Language | None = None
 

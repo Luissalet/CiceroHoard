@@ -129,3 +129,22 @@ def test_create_presentation_by_family_address_reads_the_document_and_saves_prov
     content = client.get(f"/api/decks/{deck['id']}/sources/{source['id']}").json()
     assert content["text"] == f"{address}\n\n# Sample memo\n\nAn invented finding."
     assert client.svc.hub.links[0][:3] == (f"hoard://cicero/deck/{deck['id']}", address, "uses_source")
+
+
+
+def test_create_presentation_with_several_family_passages_in_selected_order(client):
+    passages = [
+        {"uri": "hoard://kafka/document/sample#page:3", "title": "Sample closing", "text": "An invented closing."},
+        {"uri": "hoard://kafka/document/sample#page:1", "title": "Sample opening", "text": "An invented opening."},
+    ]
+    response = client.post("/api/decks/family-passages", json={
+        "title": "Sample brief", "language": "en", "passages": passages,
+    })
+    assert response.status_code == 201, response.json()
+    deck, sources = (response.json()[key] for key in ("deck", "sources"))
+    assert deck["title"] == "Sample brief" and deck["sources"] == sources
+    assert [source["origin_uri"] for source in sources] == [passage["uri"] for passage in passages]
+    for source, passage in zip(sources, passages):
+        stored = client.get(f"/api/decks/{deck['id']}/sources/{source['id']}").json()
+        assert stored["text"] == passage["uri"] + "\n\n" + passage["text"]
+    assert [link[1] for link in client.svc.hub.links] == [passage["uri"] for passage in passages]

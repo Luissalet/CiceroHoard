@@ -9,15 +9,21 @@ const labels = {
     loading: 'Buscando en la memoria central…', empty: 'No se han encontrado pasajes.',
     unavailable: 'La memoria central no ha podido contestar.', destination: 'Presentación de destino',
     add: 'Añadir pasaje', adding: 'Añadiendo…', addError: 'No se ha podido añadir el pasaje.',
-    original: 'Origen', untitled: 'Fuente de la familia',
+    original: 'Origen', untitled: 'Fuente de la familia', choose: 'Seleccionar pasaje',
+    selected: 'Pasajes seleccionados', remove: 'Quitar', batchTitle: 'Título de la presentación nueva',
+    batchCreate: 'Crear con los pasajes seleccionados',
     create: 'Crear presentación con este pasaje', creating: 'Creando presentación…', createError: 'No se ha podido crear la presentación.' },
   en: { title: 'Search for family sources', query: 'Words in the passage', search: 'Search',
     loading: 'Searching central memory…', empty: 'No passages found.',
     unavailable: 'The central memory could not answer.', destination: 'Destination presentation',
     add: 'Add passage', adding: 'Adding…', addError: 'Could not add the passage.',
-    original: 'Original', untitled: 'Family source',
+    original: 'Original', untitled: 'Family source', choose: 'Select passage',
+    selected: 'Selected passages', remove: 'Remove', batchTitle: 'New presentation title',
+    batchCreate: 'Create from selected passages',
     create: 'Create a presentation from this passage', creating: 'Creating presentation…', createError: 'Could not create the presentation.' },
 };
+
+const passageKey = item => JSON.stringify([item.uri, item.text]);
 
 export default function FamilySearch({ decks }) {
   const { lang, refresh } = useApp();
@@ -27,6 +33,10 @@ export default function FamilySearch({ decks }) {
   const [items, setItems] = useState(null);
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(null);
+  const [picked, setPicked] = useState([]);
+  const [batchTitle, setBatchTitle] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [batchError, setBatchError] = useState('');
   const [error, setError] = useState('');
   const deckId = decks.some(deck => deck.id === target) ? target : decks[0]?.id;
 
@@ -68,6 +78,34 @@ export default function FamilySearch({ decks }) {
     }
   };
 
+  function toggle(item) {
+    const key = passageKey(item);
+    setPicked(current => current.some(entry => passageKey(entry) === key)
+      ? current.filter(entry => passageKey(entry) !== key)
+      : [...current, item]);
+  }
+
+  async function createBatch(event) {
+    event.preventDefault();
+    setCreating(true);
+    setBatchError('');
+    try {
+      const response = await fetch('/api/decks/family-passages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passages: picked, title: batchTitle, language: lang }),
+      });
+      if (!response.ok) throw new Error(copy.createError);
+      const result = await response.json();
+      refresh();
+      go('deck/' + encodeURIComponent(result.deck.id) + '/brief');
+    } catch {
+      setBatchError(copy.createError);
+    } finally {
+      setCreating(false);
+    }
+  }
+
   return (
     <details className="panel">
       <summary className="cursor-pointer font-semibold">{copy.title}</summary>
@@ -78,7 +116,7 @@ export default function FamilySearch({ decks }) {
           </Field>
         </div>
         <button type="submit" className="btn min-h-11 sm:min-h-0"
-                disabled={!query.trim() || loading || adding !== null}>{copy.search}</button>
+                disabled={!query.trim() || loading || adding !== null || creating}>{copy.search}</button>
       </form>
       <FamilyAddressForm />
       {loading && <div className="mt-3"><Busy label={copy.loading} /></div>}
@@ -92,18 +130,25 @@ export default function FamilySearch({ decks }) {
         </Field>}
         <ul className="space-y-3">
           {items.map((item, index) => <li key={index} className="space-y-1 border-t border-[var(--line)] pt-3">
-            <h3 className="font-semibold [overflow-wrap:anywhere]">{item.title || copy.untitled}</h3>
+            <h3 className="font-semibold [overflow-wrap:anywhere]">
+              <label className="flex min-h-11 items-center gap-2 sm:min-h-0">
+                <input type="checkbox" className="shrink-0" aria-label={copy.choose + ' · ' + (item.title || copy.untitled)}
+                       disabled={creating || adding !== null} onChange={() => toggle(item)}
+                       checked={picked.some(entry => passageKey(entry) === passageKey(item))} />
+                <span className="min-w-0">{item.title || copy.untitled}</span>
+              </label>
+            </h3>
             <p className="text-sm [overflow-wrap:anywhere]">{item.text}</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <FamilyLinks className="min-w-0 text-sm [overflow-wrap:anywhere]" lang={lang}>
                 {`${copy.original} · ${item.uri}`}
               </FamilyLinks>
               <div className="flex flex-wrap gap-2">
-                {deckId && <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={adding !== null}
+                {deckId && <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={adding !== null || creating}
                                    onClick={() => apply(item, index)}>
                   {adding?.index === index && !adding.create ? copy.adding : copy.add}
                 </button>}
-                <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={adding !== null}
+                <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={adding !== null || creating}
                         onClick={() => apply(item, index, true)}>
                   {adding?.index === index && adding.create ? copy.creating : copy.create}
                 </button>
@@ -112,6 +157,25 @@ export default function FamilySearch({ decks }) {
           </li>)}
         </ul>
       </div>}
+      {!!picked.length && <form className="mt-4 space-y-3 border-t border-[var(--line)] pt-3"
+                               aria-label={copy.selected} onSubmit={createBatch}>
+        <h3 className="font-semibold">{copy.selected} ({picked.length})</h3>
+        <ol className="space-y-1">
+          {picked.map(item => <li key={passageKey(item)} className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{item.title || copy.untitled}</span>
+            <button type="button" className="btn btn-sm" aria-label={copy.remove + ' · ' + (item.title || copy.untitled)}
+                    disabled={creating} onClick={() => toggle(item)}>{copy.remove}</button>
+          </li>)}
+        </ol>
+        <Field label={copy.batchTitle}>
+          <input className="field" placeholder={picked[0].title || copy.untitled} value={batchTitle}
+                 disabled={creating} onChange={event => setBatchTitle(event.target.value)} />
+        </Field>
+        <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={creating || adding !== null}>
+          {creating ? copy.creating : copy.batchCreate}
+        </button>
+        {batchError && <p className="help" role="alert">{batchError}</p>}
+      </form>}
     </details>
   );
 }

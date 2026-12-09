@@ -52,3 +52,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `slides_move` mueve una selección ordenada dentro de su presentación. Indica `before_id` para colocarla antes de otra diapositiva o deja ese campo vacío para añadirla al final. Las diapositivas conservan sus identificadores y enlaces.
+
+
+`deck_from_family_passages` crea una sola presentación con varios pasajes de la memoria central. Acepta un título opcional y conserva la dirección exacta de cada fuente, en el orden de selección.
