@@ -57,7 +57,7 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 `deck_from_family_passages` crea una sola presentación con varios pasajes de la memoria central. Acepta un título opcional y conserva la dirección exacta de cada fuente, en el orden de selección.
 
 
-`deck_from_sections` recibe secciones en el sobre de la familia y crea una presentación editable con referencias a las citas y figuras exactas. `family_delivery_get` recupera el recibo confirmado por su clave de petición.
+`deck_from_sections` recibe secciones en el sobre de la familia y crea una presentación editable con referencias a las citas y figuras exactas. `family_delivery_get` recupera el recibo confirmado por su clave de petición. `family_deliveries` lista las entregas recibidas y devuelve enlaces a sus diapositivas, con filtro opcional por presentación.
 
 
 `deck_family_ref` devuelve la revisión de la presentación y `apply_style_revision` crea una variante con la paleta y las tipografías recibidas. Requiere la revisión base indicada en el contrato de familia.

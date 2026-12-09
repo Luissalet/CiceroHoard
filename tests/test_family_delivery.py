@@ -281,3 +281,19 @@ def test_renew_figure_from_an_atlas_address_resolves_the_available_revision(clie
     updated = decks.get_slide(client.svc, deck_id, slide["id"])
     assert updated["notes"] == slide["notes"]
     assert client.get(f"/api/assets/{updated['blocks'][0]['asset_id']}").content == replacement
+
+
+def test_list_confirmed_receipts_reopens_the_sections_of_a_deck(client):
+    sections = [{"key": str(n), "heading": f"Invented section {n}", "body": "Example.",
+                 "citations": [], "figures": []} for n in range(1, 4)]
+    args = sample_envelope({"sections": sections, "deck_title": "Invented review"}, "history-sample")
+    assert client.get("/api/family/deliveries").json() == {"items": [], "next_offset": None}
+    receipt = client.post("/api/decks/family-sections", json=args).json()
+    deck_id = receipt["details"]["deck_id"]
+    result = client.get("/api/family/deliveries", params={"deck_id": deck_id}).json()
+    row, = result["items"]
+    assert row["kind"] == "sections" and row["request_id"] == "history-sample"
+    assert row["origin"] == args["origin"] and row["result"] == receipt["result"]
+    assert row["sections"][1]["heading"] == sections[1]["heading"]
+    assert row["sections"][1]["slide_ids"] == receipt["details"]["sections"][1]["slide_ids"]
+    assert client.get("/api/family/deliveries", params={"deck_id": "unrelated"}).json()["items"] == []

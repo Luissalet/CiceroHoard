@@ -38,6 +38,11 @@ def decks_create(request: Request, body: DeckCreate):
     return tool(request, "deck_create", **body.model_dump(exclude_none=True))
 
 
+@router.get("/family/deliveries")
+def family_deliveries(request: Request, deck_id: str | None = None, offset: int = 0):
+    return tool(request, "family_deliveries", deck_id=deck_id, offset=offset)
+
+
 @router.get("/family/deliveries/{request_id}")
 def family_delivery(request: Request, request_id: str):
     return tool(request, "family_delivery_get", request_id=request_id)

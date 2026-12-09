@@ -5,6 +5,7 @@ import { go, useApp } from "../App.jsx";
 import { Busy, Empty, Field, useAsync } from "../components/ui.jsx";
 import { STATUS_CHIP, clock } from "../format.js";
 import FamilyActions from "./deck/FamilyActions.jsx";
+import FamilyInbox from "./deck/FamilyInbox.jsx";
 import FamilyReceiptForm, { sectionLabels } from "./deck/FamilyReceiptForm.jsx";
 import MarkdownImport, { markdownLabels } from "./deck/MarkdownImport.jsx";
 import DeckQuickPreview, { quickPreviewLabel } from "./deck/DeckQuickPreview.jsx";
@@ -146,6 +147,7 @@ export default function Decks() {
         </div>
       </div>
       <p className="help max-w-3xl">{t("decks_intro")}</p>
+      <FamilyInbox />
       <FamilyReceiptForm action={sectionLabels} url="/api/decks/family-sections" />
       {markdownImport && <MarkdownImport onClose={() => setMarkdownImport(false)} />}
       {importing && (

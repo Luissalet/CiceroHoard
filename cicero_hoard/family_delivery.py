@@ -79,6 +79,33 @@ def received(svc, request_id):
     return jload(row["receipt"], {}) if row else {"status": "missing", "request_id": request_id}
 
 
+def list_received(svc, deck_id=None, offset=0):
+    page_size = 10
+    offset = max(0, offset)
+    target = f"hoard://cicero/deck/{deck_id}" if deck_id else None
+    rows = svc.db.query(
+        """SELECT receipt, envelope, decks.title FROM family_receipts
+           JOIN decks ON decks.id = json_extract(receipt, '$.details.deck_id')
+           WHERE ? IS NULL OR decks.id = ? OR json_extract(receipt, '$.details.target.uri') = ?
+           ORDER BY family_receipts.rowid DESC LIMIT ? OFFSET ?""",
+        (deck_id, deck_id, target, page_size + 1, offset),
+    )
+    items = []
+    for row in rows[:page_size]:
+        receipt = jload(row["receipt"], {})
+        details = receipt["details"]
+        origin = details.get("origin") or details["figure"]["file"]
+        sections = details.get("sections", [])
+        kind = "sections" if sections else "style" if "theme_id" in details else "figure"
+        headings = jload(row["envelope"], {})["payload"].get("sections", [])
+        items.append({
+            **receipt, "kind": kind, "deck_title": row["title"], "origin": origin,
+            "sections": [{**section, "heading": original["heading"]}
+                         for section, original in zip(sections, headings)],
+        })
+    return {"items": items, "next_offset": offset + page_size if len(rows) > page_size else None}
+
+
 def fingerprint(operation, args):
     return sha256_hex(json.dumps([operation, args], sort_keys=True, ensure_ascii=False, separators=(",", ":")))
 

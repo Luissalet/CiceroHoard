@@ -21,7 +21,7 @@ from .services import Services
 from . import family_outbox
 from .figure_handoff import FigureRevision, apply as apply_figure, figures as family_figures
 from .slide_evidence import evidence as slide_evidence
-from .family_delivery import Envelope, deck_ref as family_deck_ref, received
+from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received
 from .section_handoff import Sections, create as create_sections
 from .style_handoff import StyleRevision, apply as apply_style
 from . import custom_themes
@@ -118,6 +118,15 @@ class DeckIdArgs(BaseModel):
 
 class DeliveryLookupArgs(BaseModel):
     request_id: str
+
+
+class DeliveryListArgs(BaseModel):
+    deck_id: str | None = None
+    offset: int = 0
+
+
+def run_family_deliveries(svc: Services, args: DeliveryListArgs) -> dict:
+    return list_received(svc, args.deck_id, args.offset)
 
 
 def run_family_delivery_get(svc: Services, args: DeliveryLookupArgs) -> dict:
@@ -839,6 +848,8 @@ TOOLS: list[Tool] = [
          SlideRefArgs, _ann(True), run_slide_evidence),
     Tool("slide_family_figures", "Read the exact family figure revisions of a slide. Consultar figuras.",
          SlideRefArgs, _ann(True), run_slide_family_figures),
+    Tool("family_deliveries", "List confirmed family arrivals with their origins and direct links. Ver entregas recibidas.",
+         DeliveryListArgs, _ann(True), run_family_deliveries),
     Tool("family_delivery_get", "Recover a family delivery receipt by request ID. Consultar recibo.",
          DeliveryLookupArgs, _ann(True), run_family_delivery_get),
     Tool("deck_from_markdown", "Create editable slides from pasted Markdown. Crear una presentación desde Markdown.",

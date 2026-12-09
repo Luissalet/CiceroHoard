@@ -46,6 +46,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/decks` | Query: `query?` (title words), `status?`, `pinned?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme, pinned}]}` |
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
 | `POST /api/decks/family-sections` | Family v1 envelope with `sections` and `deck_title` in its payload | Delivery receipt with the created deck and slide references |
+| GET /api/family/deliveries | Query: deck_id?, offset? | Confirmed receipts with origin, result, section links and next_offset |
 | `GET /api/family/deliveries/{request_id}` | | Confirmed family receipt or `status: missing` |
 | `POST /api/decks/markdown` | `{markdown, title?, language?}` | 201, `{deck_id, slide_ids, title}` for the editable drafts |
 | `POST /api/decks/family-address` | `{uri, language?}` | 201, `{deck, source}` after reading a record by its family address |
