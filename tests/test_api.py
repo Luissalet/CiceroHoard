@@ -615,3 +615,18 @@ def test_markdown_import_creates_editable_slides_with_notes(client):
     assert second["blocks"] == [{"type": "text", "text": "A mock finding."}]
     changed = client.patch(f"/api/decks/{deck['id']}/slides/{first['id']}", json={"title": "Editable sample"})
     assert changed.status_code == 200 and changed.json()["title"] == "Editable sample"
+
+
+
+def test_library_quick_preview_returns_neighbours_in_presentation_order(client):
+    deck_id = client.post("/api/decks", json={"title": "Sample preview"}).json()["id"]
+    route = f"/api/decks/{deck_id}"
+    one, two, three = [client.post(f"{route}/slides", json={"title": title}).json()["id"]
+                       for title in ("Opening", "Body", "Close")]
+    first = client.get(f"{route}/quick-preview").json()
+    assert first["navigation"] == {"previous_id": None, "next_id": two, "total": 3}
+    middle = client.get(f"{route}/quick-preview", params={"slide_id": two}).json()
+    assert middle["navigation"] == {"previous_id": one, "next_id": three, "total": 3}
+    last = client.get(f"{route}/quick-preview", params={"slide_id": three}).json()
+    assert last["navigation"] == {"previous_id": two, "next_id": None, "total": 3}
+    assert last["editor_url"] == f"#/deck/{deck_id}/slides?slide={three}"

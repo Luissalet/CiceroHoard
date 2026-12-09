@@ -122,19 +122,21 @@ def deck_view(svc: Any, deck_id: str) -> dict[str, Any]:
 
 def quick_preview(svc: Any, deck_id: str, slide_id: str | None = None) -> dict[str, Any]:
     _deck_row(svc, deck_id)
-    row = None
-    if slide_id:
-        row = svc.db.one("SELECT id, position, title, revision FROM slides WHERE deck_id = ? AND id = ?",
-                         (deck_id, slide_id))
-    if row is None:
-        row = svc.db.one("SELECT id, position, title, revision FROM slides WHERE deck_id = ? ORDER BY position LIMIT 1",
-                         (deck_id,))
+    row = svc.db.one(
+        "WITH navigation AS ("
+        " SELECT id, position, title, revision, "
+        " LAG(id) OVER (ORDER BY position) AS previous_id, LEAD(id) OVER (ORDER BY position) AS next_id, "
+        " COUNT(*) OVER () AS total FROM slides WHERE deck_id = ?"
+        ") SELECT * FROM navigation ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, position LIMIT 1",
+        (deck_id, slide_id),
+    )
     if row is None:
         return {"deck_id": deck_id, "slide": None}
     sid = row["id"]
     return {
         "deck_id": deck_id,
-        "slide": dict(row),
+        "slide": {key: row[key] for key in ("id", "position", "title", "revision")},
+        "navigation": {key: row[key] for key in ("previous_id", "next_id", "total")},
         "preview_url": f"/api/decks/{deck_id}/slides/{sid}/preview.html",
         "editor_url": f"#/deck/{deck_id}/slides?slide={sid}",
     }
