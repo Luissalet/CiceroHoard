@@ -63,7 +63,7 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 `deck_family_ref` devuelve la revisión de la presentación y `apply_style_revision` crea una variante con la paleta y las tipografías recibidas. Requiere la revisión base indicada en el contrato de familia.
 
 
-`deck_family_send` envía una revisión al expediente documental, a una campaña o a una producción mediante Atlas. `deck_family_sends` conserva la dirección, el localizador y la revisión que devuelve el destino. `deck_family_send_retry` reanuda el mismo envío.
+`deck_family_send` envía una revisión completa o una selección ordenada con `slide_ids` al expediente documental, a una campaña o a una producción mediante Atlas. `deck_family_sends` conserva la dirección, el localizador y la revisión que devuelve el destino. `deck_family_send_retry` reanuda el mismo envío.
 
 
 `replace_family_figure` renueva la figura de una diapositiva con la revisión de Atlas indicada en el sobre. Los gráficos editables aceptan un archivo JSON con sus categorías y series. `slide_family_figures` devuelve la procedencia guardada de cada visual.

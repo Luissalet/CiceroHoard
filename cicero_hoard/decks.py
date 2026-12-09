@@ -333,6 +333,20 @@ def ordered_selection(rows, slide_ids):
         raise NotFound("A selected slide is no longer in this presentation.") from error
 
 
+def deck_export_selection(deck: dict[str, Any], slide_ids: list[str]) -> dict[str, Any]:
+    picked = ordered_selection(deck["slides"], slide_ids)
+    retained = set(slide_ids)
+    slides = []
+    for position, slide in enumerate(picked, start=1):
+        blocks = [dict(block) for block in slide["blocks"]]
+        for block in blocks:
+            action = block.get("action") or {}
+            if action.get("kind") == "slide" and action.get("slide_id") not in retained:
+                block.pop("action", None)
+        slides.append({**slide, "position": position, "blocks": blocks})
+    return {**deck, "slides": slides}
+
+
 def _slide_row(svc: Any, deck_id: str, slide_id: str) -> Any:
     row = svc.db.one("SELECT * FROM slides WHERE id = ? AND deck_id = ?", (slide_id, deck_id))
     if row is None:

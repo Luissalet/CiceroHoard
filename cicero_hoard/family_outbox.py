@@ -34,6 +34,7 @@ class SendBody(BaseModel):
     dossier: Ref | None = None
     previous: Ref | None = None
     slide_id: str | None = None
+    slide_ids: list[str] | None = None
     channel: str = "social"
     caption: str = ""
     frame_rate: float = 25
@@ -58,16 +59,23 @@ def list_sent(svc, deck_id):
     source = svc.db.one("SELECT envelope FROM family_receipts WHERE json_extract(receipt, '$.details.deck_id') = ? "
                         "ORDER BY rowid DESC LIMIT 1", (deck_id,))
     context = jload(source["envelope"], {}) if source else {}
-    return {"project": context.get("project"), "scope": context.get("scope"),
-            "items": [{"destination": jload(row["options"], {})["destination"],
-                       "receipt": jload(row["receipt"], {})} for row in _rows(svc, deck_id)]}
+    items = []
+    for row in _rows(svc, deck_id):
+        options = jload(row["options"], {})
+        item = {"destination": options["destination"], "receipt": jload(row["receipt"], {})}
+        if options.get("slide_ids") is not None:
+            item["slide_ids"] = options["slide_ids"]
+        items.append(item)
+    return {"project": context.get("project"), "scope": context.get("scope"), "items": items}
 
 
-def _cached_previous(svc, deck_id, dossier):
+def _cached_previous(svc, deck_id, dossier, slide_ids):
     for row in _rows(svc, deck_id):
         options, receipt = jload(row["options"], {}), jload(row["receipt"], {})
+        saved = options.get("slide_ids")
+        same_selection = saved is None if slide_ids is None else saved is not None and set(saved) == set(slide_ids)
         if (options["destination"] == "archive" and (options.get("dossier") or {}).get("uri") == dossier["uri"]
-                and receipt["status"] == "done"):
+                and same_selection and receipt["status"] == "done"):
             return receipt["result"]
     return None
 
@@ -110,6 +118,8 @@ def _pngs(svc, deck):
 
 
 def _prepare(svc, deck, args, stamp, request_id):
+    if args.slide_ids is not None:
+        deck = decks.deck_export_selection(deck, args.slide_ids)
     if not deck["slides"]:
         raise DeliveryProblem("no_slides")
     source = stamp["origin"]
@@ -119,15 +129,26 @@ def _prepare(svc, deck, args, stamp, request_id):
         if args.dossier is None:
             raise DeliveryProblem("dossier_required")
         dossier = args.dossier.model_dump(exclude_none=True)
-        citations = [source["origin_quote"] for source in deck["sources"] if source.get("origin_quote")]
+        sources = deck["sources"]
+        if args.slide_ids is not None:
+            by_id = {source["id"]: source for source in sources}
+            cited = dict.fromkeys(source_id for slide in deck["slides"] for source_id in slide["sources"])
+            sources = [by_id[source_id] for source_id in cited if source_id in by_id]
+        else:
+            sources = sorted(sources, key=lambda source: not bool(source.get("origin_quote")))
+        citations = []
         # Other sources still have a precise local text snapshot when no original revision was recorded.
-        for item in deck["sources"]:
-            if not item.get("origin_quote"):
+        for item in sources:
+            if item.get("origin_quote"):
+                citations.append(item["origin_quote"])
+            else:
                 row = svc.db.one("SELECT text, sha256 FROM sources WHERE id = ?", (item["id"],))
                 citations.append({"source": {"uri": f"hoard://cicero/source/{item['id']}", "revision": row["sha256"]},
                                   "excerpt": row["text"][:1500]})
         payload = {"dossier": dossier, "citations": citations}
-        previous = args.previous.model_dump(exclude_none=True) if args.previous else _cached_previous(svc, deck["id"], dossier)
+        previous = args.previous.model_dump(exclude_none=True) if args.previous else _cached_previous(
+            svc, deck["id"], dossier, args.slide_ids,
+        )
         if previous:
             payload["previous"] = previous
         items.append((name + ".pdf", "application/pdf", source, _pdf(svc, deck)))

@@ -7,6 +7,7 @@ import CopySelectedSlides from './CopySelectedSlides.jsx';
 import MoveSelection from './MoveSelection.jsx';
 import ExportSelection from './ExportSelection.jsx';
 import ArchiveTextButton from './ArchiveTextButton.jsx';
+import FamilyOutbox from './FamilyOutbox.jsx';
 
 const labels = {
   es: { select: 'Seleccionar diapositivas', all: 'Seleccionar todas', clear: 'Limpiar selección',
@@ -109,6 +110,8 @@ export default function SlideSelection({ slides, onApproval }) {
         <CopySelectedSlides selected={selected} lang={lang} />
         <ExportSelection key={selected.join(',')} slides={selected} />
         <ArchiveTextButton key={'archive-' + selected.join(',')} slides={selected} />
+        <FamilyOutbox key={'family-' + selected.join(',')} deckId={deckId} lang={lang}
+                      slides={selected.map(id => byId.get(id))} />
       </>}
     </details>
   );

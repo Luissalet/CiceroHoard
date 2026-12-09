@@ -3,7 +3,8 @@ import { Field } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 
 const labels = {
-  es: { title: 'Enviar a otras aplicaciones', action: 'Enviar revisión', destination: 'Destino',
+  es: { title: 'Enviar a otras aplicaciones', selected: 'Enviar selección a otras aplicaciones',
+    action: 'Enviar revisión', destination: 'Destino', creative: 'Diapositiva de campaña', selection: 'Diapositivas',
     archive: 'Expediente documental', campaign: 'Borrador de campaña', production: 'Montaje',
     project: 'Dirección del proyecto de Atlas', projectRevision: 'Revisión del proyecto', dossier: 'Dirección del expediente',
     dossierRevision: 'Revisión del expediente', channel: 'Canal', caption: 'Texto de la campaña',
@@ -13,7 +14,8 @@ const labels = {
     empty: 'Aún no hay envíos.', destination_unavailable: 'El destino no ha podido recibir la revisión.',
     atlas_unavailable: 'Atlas no ha podido guardar el material.', project_address: 'Escribe la dirección de un proyecto de Atlas.',
     no_slides: 'Añade alguna diapositiva antes de enviar.', dossier_required: 'Indica el expediente que recibirá el PDF.' },
-  en: { title: 'Send to family apps', action: 'Send revision', destination: 'Destination',
+  en: { title: 'Send to family apps', selected: 'Send selected slides to family apps',
+    action: 'Send revision', destination: 'Destination', creative: 'Campaign slide', selection: 'Slides',
     archive: 'Document dossier', campaign: 'Campaign draft', production: 'Production board',
     project: 'Atlas project address', projectRevision: 'Project revision', dossier: 'Dossier address',
     dossierRevision: 'Dossier revision', channel: 'Channel', caption: 'Campaign caption',
@@ -25,14 +27,17 @@ const labels = {
     no_slides: 'Add a slide before sending.', dossier_required: 'Enter the dossier that will receive the PDF.' },
 };
 
-export default function FamilyOutbox({ deckId, lang }) {
+export default function FamilyOutbox({ deckId, lang, slides }) {
   const copy = labels[lang] || labels.es;
   const url = '/api/decks/' + encodeURIComponent(deckId) + '/family-sends';
+  const heading = slides ? copy.selected : copy.title;
+  const slideIds = slides?.map(slide => slide.id);
   const [values, setValues] = useState({
     destination: 'archive', project: '', projectRevision: '', dossier: '', dossierRevision: '',
-    channel: 'social', caption: '', duration: 5, rate: 25,
+    channel: 'social', caption: '', duration: 5, rate: 25, creative: slides?.[0]?.id || '',
   });
   const [history, setHistory] = useState(null);
+  const receipts = slides ? history?.filter(item => item.slide_ids?.join(',') === slideIds.join(',')) : history;
   const [context, setContext] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -66,10 +71,13 @@ export default function FamilyOutbox({ deckId, lang }) {
     const target = item ? url + '/' + encodeURIComponent(item.receipt.request_id) + '/retry' : url;
     const body = item ? undefined : {
       destination,
+      ...(slideIds && { slide_ids: slideIds }),
       project: ref(values.project, values.projectRevision),
       ...(context?.project?.uri === values.project.trim() && context.scope && { scope: context.scope }),
       ...(destination === 'archive' && { dossier: ref(values.dossier, values.dossierRevision) }),
-      ...(destination === 'campaign' && { channel: values.channel.trim(), caption: values.caption.trim() }),
+      ...(destination === 'campaign' && {
+        channel: values.channel.trim(), caption: values.caption.trim(), ...(values.creative && { slide_id: values.creative }),
+      }),
       ...(destination === 'production' && { duration_ms: Math.round(Number(values.duration) * 1000), frame_rate: Number(values.rate) }),
     };
     try {
@@ -96,8 +104,8 @@ export default function FamilyOutbox({ deckId, lang }) {
   return <details className="panel mt-2" onToggle={event => {
     if (event.currentTarget.open && history === null && !busy) load();
   }}>
-    <summary className="cursor-pointer font-semibold">{copy.title}</summary>
-    <form className="mt-3 space-y-3" aria-label={copy.title} onSubmit={send}>
+    <summary className="cursor-pointer font-semibold">{heading}</summary>
+    <form className="mt-3 space-y-3" aria-label={heading} onSubmit={send}>
       <Field label={copy.destination}>
         <select className="field w-full" value={values.destination} disabled={!!busy} onChange={update('destination')}>
           {['archive', 'campaign', 'production'].map(item => <option value={item} key={item}>{copy[item]}</option>)}
@@ -110,6 +118,11 @@ export default function FamilyOutbox({ deckId, lang }) {
         {field('dossierRevision', 'text', true)}
       </>}
       {values.destination === 'campaign' && <>
+        {slides?.length > 1 && <Field label={copy.creative}>
+          <select className="field w-full" value={values.creative} disabled={!!busy} onChange={update('creative')}>
+            {slides.map(slide => <option value={slide.id} key={slide.id}>{slide.position}. {slide.title}</option>)}
+          </select>
+        </Field>}
         {field('channel', 'text', true)}
         {field('caption')}
       </>}
@@ -121,14 +134,16 @@ export default function FamilyOutbox({ deckId, lang }) {
     </form>
     {busy && <p className="help mt-2" role="status">{copy[busy]}</p>}
     {error && <p className="help mt-2" role="alert">{error}</p>}
-    {history?.length === 0 && <p className="help mt-2">{copy.empty}</p>}
-    {!!history?.length && <ul className="mt-3 space-y-2">
-      {history.map(item => {
+    {receipts?.length === 0 && <p className="help mt-2">{copy.empty}</p>}
+    {!!receipts?.length && <ul className="mt-3 space-y-2">
+      {receipts.map(item => {
         const { receipt, destination } = item;
         const result = receipt.result;
         const address = result?.uri + (result?.locator ? '#' + encodeURIComponent(result.locator) : '');
         return <li key={receipt.request_id} className="space-y-1">
-          <p className="help">{copy[destination]} · {copy[receipt.status]}</p>
+          <p className="help">{copy[destination]} · {copy[receipt.status]}
+            {item.slide_ids && (' · ' + copy.selection + ' ' + item.slide_ids.length)}
+          </p>
           {result?.uri && <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{address}</FamilyLinks>}
           {(receipt.status === 'pending' || receipt.retryable) && (
             <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => send(null, item)}>{copy.retry}</button>

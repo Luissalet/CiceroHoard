@@ -201,3 +201,48 @@ def test_slide_evidence_matches_cited_numbers_and_keeps_visual_provenance(client
     assert result["sources"][0]["origin"] == quote["source"]
     assert result["sources"][0]["address"] == "hoard://writer/document/sample#line:88"
     assert result["visuals"][0]["asset"] == figure
+
+
+def test_family_send_uses_only_the_chosen_slides_and_their_citations(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample selection send"}).json()["id"]
+    cited = decks.add_source_text(client.svc, deck_id, "Sample citation", "The count was 12.")
+    other = decks.add_source_text(client.svc, deck_id, "Excluded citation", "The count was 88.")
+    first = decks.add_slide(client.svc, deck_id, title="Sample opening", sources=[cited["id"]])
+    decks.add_slide(client.svc, deck_id, title="Excluded slide", sources=[other["id"]])
+    third = decks.add_slide(client.svc, deck_id, title="Sample results")
+    rendered, payloads = [], []
+
+    def pdf(svc, deck):
+        rendered.append([(slide["id"], slide["position"]) for slide in deck["slides"]])
+        return b"sample revision"
+
+    def pngs(svc, deck):
+        rendered.append([(slide["id"], slide["position"]) for slide in deck["slides"]])
+        return [image_bytes() for slide in deck["slides"]]
+
+    def upload(svc, project_id, envelope, record, index):
+        return {"file": {"uri": f"hoard://atlas/file/sample-{index}", "revision": "bytes"},
+                **{key: record[key] for key in ("mime", "sha256", "size_bytes")}}
+
+    def proxy(app, tool, args, timeout):
+        payloads.append(args["payload"])
+        return {"ok": True, "result": {"status": "done", "request_id": args["request_id"],
+                                       "result": {"uri": f"hoard://{app}/record/sample", "revision": "sample"}}}
+
+    monkeypatch.setattr(family_outbox, "_pdf", pdf)
+    monkeypatch.setattr(family_outbox, "_pngs", pngs)
+    monkeypatch.setattr(family_outbox, "_upload", upload)
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    route = f"/api/decks/{deck_id}/family-sends"
+    selection = [third["id"], first["id"]]
+    request = {"project": {"uri": "hoard://atlas/project/sample", "revision": "project"},
+               "dossier": {"uri": "hoard://kafka/dossier/sample", "revision": "dossier"}, "slide_ids": selection}
+    for target in ("archive", "campaign", "production"):
+        assert client.post(route, json={**request, "destination": target}).json()["status"] == "done"
+    assert rendered == [[(third["id"], 1), (first["id"], 2)], [(third["id"], 1)], [(third["id"], 1), (first["id"], 2)]]
+    assert [citation["excerpt"] for citation in payloads[0]["citations"]] == ["The count was 12."]
+    assert payloads[1]["creative"]["uri"].endswith(third["id"])
+    assert [shot["key"] for shot in payloads[2]["shots"]] == selection
+    assert all(item["slide_ids"] == selection for item in client.get(route).json()["items"])

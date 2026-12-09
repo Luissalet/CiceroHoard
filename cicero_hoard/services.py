@@ -314,14 +314,7 @@ class Services:
             raise CiceroError(f"Unknown export format {fmt!r}. Use one of: {', '.join(EXPORT_FORMATS)}.")
         deck = store.deck_view(self, deck_id)
         if slide_ids is not None:
-            deck["slides"] = store.ordered_selection(deck["slides"], slide_ids)
-            retained = set(slide_ids)
-            for position, slide in enumerate(deck["slides"], start=1):
-                slide["position"] = position
-                for block in slide["blocks"]:
-                    action = block.get("action") or {}
-                    if action.get("kind") == "slide" and action.get("slide_id") not in retained:
-                        block.pop("action", None)
+            deck = store.deck_export_selection(deck, slide_ids)
         if not deck["slides"]:
             raise CiceroError("The presentation has no slides to export.", code="no_slides")
         from .advanced import hydrate,static_deck
