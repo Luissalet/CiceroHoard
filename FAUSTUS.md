@@ -54,7 +54,7 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 `slides_move` mueve una selección ordenada dentro de su presentación. Indica `before_id` para colocarla antes de otra diapositiva o deja ese campo vacío para añadirla al final. Las diapositivas conservan sus identificadores y enlaces.
 
 
-`deck_from_family_passages` crea una sola presentación con varios pasajes de la memoria central. Acepta un título opcional y conserva la dirección exacta de cada fuente, en el orden de selección.
+`deck_from_family_passages` crea una sola presentación con varios pasajes de la memoria central. Acepta un título opcional y conserva la dirección exacta de cada fuente, en el orden de selección. Con `as_slides=true` crea diapositivas editables que citan el pasaje correspondiente.
 
 
 `deck_from_sections` recibe secciones en el sobre de la familia y crea una presentación editable con referencias a las citas y figuras exactas. Una figura de Atlas en JSON con categorías y series se incorpora como gráfico nativo con su revisión citada. `append_family_sections` inserta las secciones en una presentación existente tras la diapositiva indicada y devuelve los enlaces a las nuevas. `family_delivery_get` recupera el recibo confirmado por su clave de petición. `family_deliveries` lista las entregas recibidas y devuelve enlaces a sus diapositivas, con filtro opcional por presentación.

@@ -6,7 +6,7 @@ from . import decks
 from .errors import CiceroError, NotFound, RevisionConflict
 from .extract import MAX_TEXT_CHARS, normalize_text
 from .hoard_link import fam_know, fam_open
-from .models import DeckCreate, FamilyPassage, SlideFamilyPassage
+from .models import MAX_BLOCKS, MAX_TEXT_CHARS as SLIDE_TEXT_LIMIT, DeckCreate, FamilyPassage, SlideFamilyPassage
 
 
 def _memory_excerpt(address, app):
@@ -118,22 +118,38 @@ def create_from_passage(svc, address, title, text, language=None):
     return {"deck": result["deck"], "source": result["sources"][0]}
 
 
-def create_from_passages(svc, passages, title="", language=None):
+def _add_passage_slides(svc, deck_id, title, text, source_id):
+    blocks = [{"type": "text", "text": text[start:start + SLIDE_TEXT_LIMIT]}
+              for start in range(0, len(text), SLIDE_TEXT_LIMIT)]
+    slides = []
+    for offset in range(0, len(blocks), MAX_BLOCKS):
+        suffix = f" ({offset // MAX_BLOCKS + 1})" if offset else ""
+        slide = decks.add_slide(svc, deck_id, title=title[:200 - len(suffix)] + suffix,
+                                blocks=blocks[offset:offset + MAX_BLOCKS], sources=[source_id])
+        slides.append(slide["id"])
+    return slides
+
+
+def create_from_passages(svc, passages, title="", language=None, as_slides=False):
     if not passages:
         raise CiceroError("Choose at least one family passage.", code="source_empty")
     language = language or svc.default_language()
     prepared = [(item.uri.strip(), _passage_title(item.uri, item.title, language), item.text) for item in passages]
     data = DeckCreate(title=(title.strip() or prepared[0][1])[:200], language=language)
     sources = {}
+    slides = []
     with svc.db.transaction():
         deck_id = decks.create_deck(svc, data, announce=False)["id"]
         for address, name, text in prepared:
             source = _attach(svc, deck_id, address, name, text, match_text=True, link=False)
             sources[source["id"]] = source
+            if as_slides:
+                slides.extend(_add_passage_slides(svc, deck_id, name, text, source["id"]))
     decks.emit_created(svc, deck_id, data.title)
     for source in sources.values():
         _link(svc, deck_id, source["origin_uri"], source["title"])
-    return {"deck": decks.deck_view(svc, deck_id), "sources": list(sources.values())}
+    return {"deck": decks.deck_view(svc, deck_id), "sources": list(sources.values()),
+            **({"slide_ids": slides} if as_slides else {})}
 
 
 def _passage_title(address, title, language):

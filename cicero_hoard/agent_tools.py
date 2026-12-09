@@ -313,7 +313,7 @@ def run_create_from_family_address(svc: Services, args: FamilyDeckAddress) -> di
 def run_create_from_family_passages(svc: Services, args: FamilyDeckPassages) -> dict:
     from .family_sources import create_from_passages
 
-    return create_from_passages(svc, args.passages, args.title, args.language)
+    return create_from_passages(svc, args.passages, args.title, args.language, as_slides=args.as_slides)
 
 
 def run_create_family_deck(svc: Services, args: FamilyDeck) -> dict:

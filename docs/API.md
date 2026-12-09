@@ -53,7 +53,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/family/deliveries/{request_id}` | | Confirmed family receipt or `status: missing` |
 | `POST /api/decks/markdown` | `{markdown, title?, language?}` | 201, `{deck_id, slide_ids, title}` for the editable drafts |
 | `POST /api/decks/family-address` | `{uri, language?}` | 201, `{deck, source}` after reading a record by its family address |
-| `POST /api/decks/family-passages` | `{passages: [{uri, title?, text}], title?, language?}` | 201, `{deck, sources}` in selection order |
+| `POST /api/decks/family-passages` | `{passages: [{uri, title?, text}], title?, language?, as_slides?}` | 201, `{deck, sources, slide_ids?}` in selection order. Editable slides cite their original passages |
 | `POST /api/decks/family` | `{uri, title?, text, language?}` | 201, `{deck, source}` for a new presentation and its first source |
 | `POST /api/decks/{id}/duplicate` | Optional `{title?, slide_ids?}` with slide IDs in the requested order | 201, an independent editable copy of the deck with linked data saved as snapshots |
 | `PATCH /api/decks/{id}/slides/move` | `{slide_ids, before_id?}` in the requested order | the updated presentation with the selected slides moved before the given slide or to the end |

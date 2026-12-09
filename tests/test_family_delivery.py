@@ -511,3 +511,16 @@ def test_append_family_sections_preserves_the_deck_order_and_exact_citations(cli
     assert receipt["details"]["open_url"].endswith("?slide=" + slides[1]["id"])
     data = client.get(f"{route}/slides/{slides[1]['id']}/evidence").json()
     assert data["sources"][0]["origin"] == citation["source"]
+
+
+def test_create_editable_slides_from_selected_family_passages_with_exact_links(client):
+    passages = [{"uri": "hoard://writer/project/sample#section:4", "title": "Sample second", "text": "The example recorded 42 points."},
+                {"uri": "hoard://writer/project/sample#section:2", "title": "Sample first", "text": "The example recorded 24 points."}]
+    answer = client.post("/api/decks/family-passages", json={"title": "Example review", "passages": passages, "as_slides": True})
+    assert answer.status_code == 201
+    result = answer.json()
+    slides = result["deck"]["slides"]
+    assert result["slide_ids"] == [slide["id"] for slide in slides]
+    for slide, passage, source in zip(slides, passages, result["sources"], strict=True):
+        assert slide["title"] == passage["title"] and slide["blocks"][0]["text"] == passage["text"]
+        assert slide["sources"] == [source["id"]] and source["origin_uri"] == passage["uri"]

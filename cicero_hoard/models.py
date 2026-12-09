@@ -467,6 +467,7 @@ class FamilyDeckPassages(BaseModel):
     passages: list[FamilyPassage]
     title: str = ""
     language: Language | None = None
+    as_slides: bool = False
 
 
 class SlideFamilyPassage(FamilyPassage):

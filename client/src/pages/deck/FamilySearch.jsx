@@ -11,7 +11,7 @@ const labels = {
     add: 'Añadir pasaje', adding: 'Añadiendo…', addError: 'No se ha podido añadir el pasaje.',
     original: 'Origen', untitled: 'Fuente de la familia', choose: 'Seleccionar pasaje',
     selected: 'Pasajes seleccionados', remove: 'Quitar', batchTitle: 'Título de la presentación nueva',
-    batchCreate: 'Crear con los pasajes seleccionados',
+    batchCreate: 'Crear con los pasajes seleccionados', batchSlides: 'Crear diapositivas editables',
     create: 'Crear presentación con este pasaje', creating: 'Creando presentación…', createError: 'No se ha podido crear la presentación.' },
   en: { title: 'Search for family sources', query: 'Words in the passage', search: 'Search',
     loading: 'Searching central memory…', empty: 'No passages found.',
@@ -19,7 +19,7 @@ const labels = {
     add: 'Add passage', adding: 'Adding…', addError: 'Could not add the passage.',
     original: 'Original', untitled: 'Family source', choose: 'Select passage',
     selected: 'Selected passages', remove: 'Remove', batchTitle: 'New presentation title',
-    batchCreate: 'Create from selected passages',
+    batchCreate: 'Create from selected passages', batchSlides: 'Create editable slides',
     create: 'Create a presentation from this passage', creating: 'Creating presentation…', createError: 'Could not create the presentation.' },
 };
 
@@ -85,7 +85,7 @@ export default function FamilySearch({ decks }) {
       : [...current, item]);
   }
 
-  async function createBatch(event) {
+  async function createBatch(event, asSlides) {
     event.preventDefault();
     setCreating(true);
     setBatchError('');
@@ -93,12 +93,13 @@ export default function FamilySearch({ decks }) {
       const response = await fetch('/api/decks/family-passages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passages: picked, title: batchTitle, language: lang }),
+        body: JSON.stringify({ passages: picked, title: batchTitle, language: lang, as_slides: asSlides }),
       });
       if (!response.ok) throw new Error(copy.createError);
       const result = await response.json();
       refresh();
-      go('deck/' + encodeURIComponent(result.deck.id) + '/brief');
+      const first = result.slide_ids?.[0];
+      go('deck/' + encodeURIComponent(result.deck.id) + (first ? '/slides?slide=' + encodeURIComponent(first) : '/brief'));
     } catch {
       setBatchError(copy.createError);
     } finally {
@@ -158,7 +159,7 @@ export default function FamilySearch({ decks }) {
         </ul>
       </div>}
       {!!picked.length && <form className="mt-4 space-y-3 border-t border-[var(--line)] pt-3"
-                               aria-label={copy.selected} onSubmit={createBatch}>
+                               aria-label={copy.selected} onSubmit={event => createBatch(event, true)}>
         <h3 className="font-semibold">{copy.selected} ({picked.length})</h3>
         <ol className="space-y-1">
           {picked.map(item => <li key={passageKey(item)} className="flex flex-wrap items-center gap-2">
@@ -171,9 +172,13 @@ export default function FamilySearch({ decks }) {
           <input className="field" placeholder={picked[0].title || copy.untitled} value={batchTitle}
                  disabled={creating} onChange={event => setBatchTitle(event.target.value)} />
         </Field>
-        <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={creating || adding !== null}>
-          {creating ? copy.creating : copy.batchCreate}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={creating || adding !== null}>
+            {creating ? copy.creating : copy.batchSlides}
+          </button>
+          <button type="button" className="btn min-h-11 sm:min-h-0" disabled={creating || adding !== null}
+            onClick={event => createBatch(event, false)}>{copy.batchCreate}</button>
+        </div>
         {batchError && <p className="help" role="alert">{batchError}</p>}
       </form>}
     </details>
