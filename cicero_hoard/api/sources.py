@@ -11,7 +11,7 @@ from starlette.requests import ClientDisconnect
 
 from .. import decks as store
 from ..errors import CiceroError, NotFound, UploadTooLarge
-from ..models import SourceText
+from ..models import FamilyPassage, SourceText
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
@@ -90,6 +90,16 @@ async def sources_add(request: Request, deck_id: str):
 async def sources_add_family(request: Request, deck_id: str):
     body = SourceFamily.model_validate(await request.json())
     return await run_in_threadpool(tool, request, "source_add_family", deck_id=deck_id, uri=body.uri)
+
+
+@router.get("/family/sources")
+def search_family(request: Request, query: str):
+    return tool(request, "source_search_family", query=query)
+
+
+@router.post("/decks/{deck_id}/sources/family/passage", status_code=201)
+def add_family_passage(request: Request, deck_id: str, body: FamilyPassage):
+    return tool(request, "source_add_family_passage", deck_id=deck_id, **body.model_dump())
 
 
 @router.get("/decks/{deck_id}/sources")

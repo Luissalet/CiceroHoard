@@ -27,3 +27,29 @@ def test_import_family_source_preserves_provenance_and_reuses_the_source(client,
     assert client.svc.hub.links[0][:3] == (
         f"hoard://cicero/deck/{deck_id}", address, "uses_source",
     )
+
+
+def test_search_and_attach_the_selected_family_passage(client, monkeypatch):
+    address = "hoard://kafka/document/sample"
+    calls = []
+
+    def recall(query, **options):
+        calls.append(query)
+        assert options["granularity"] == "passage"
+        return {"ok": True, "result": {"hits": [
+            {"uri": address, "locator": "page:4", "title": "Sample report", "snippet": "The example recorded four results."},
+            {"uri": address, "locator": "page:7", "title": "Sample report", "snippet": "The example was reviewed twice."},
+        ]}}
+
+    monkeypatch.setattr(fam_know, "recall", recall)
+    deck_id = client.post("/api/decks", json={"title": "Sample deck"}).json()["id"]
+    result = client.get("/api/family/sources", params={"query": "example"}).json()
+    assert [item["uri"] for item in result["items"]] == [address + "#page:4", address + "#page:7"]
+    route = f"/api/decks/{deck_id}/sources/family/passage"
+    passage = result["items"][1]
+    created = client.post(route, json=passage).json()
+    assert created["origin_uri"] == address + "#page:7"
+    assert client.post(route, json=passage).json()["id"] == created["id"]
+    saved = client.get(f"/api/decks/{deck_id}/sources/{created['id']}").json()
+    assert saved["text"] == passage["uri"] + "\n\n" + passage["text"]
+    assert calls == ["example"]

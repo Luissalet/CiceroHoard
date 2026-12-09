@@ -4,6 +4,7 @@ import { go, useApp } from "../App.jsx";
 import { Busy, Empty, Field, useAsync } from "../components/ui.jsx";
 import { STATUS_CHIP, clock } from "../format.js";
 import FamilyActions from "./deck/FamilyActions.jsx";
+import FamilySearch from "./deck/FamilySearch.jsx";
 import { lastSlide } from "./deck/deckVisit.js";
 
 const foldTitle = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -168,6 +169,7 @@ export default function Decks() {
           </div>
         </form>
       )}
+      {items.length > 0 && <FamilySearch decks={items} />}
       {list.loading && <Busy label={t("loading")} />}
       {list.error && <Empty>
         <p role="alert">{list.error.code === "network" ? t("network_error") : list.error.message}</p>

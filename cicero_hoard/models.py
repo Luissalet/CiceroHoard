@@ -441,6 +441,12 @@ class DeckCreate(_Body):
     theme: Optional[str] = Field(None, max_length=40)
 
 
+class FamilyPassage(BaseModel):
+    uri: str
+    title: str = ""
+    text: str
+
+
 class DeckDuplicate(BaseModel):
     title: str | None = Field(None, min_length=1, max_length=200)
     slide_ids: list[str] | None = None

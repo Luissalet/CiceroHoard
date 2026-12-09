@@ -14,7 +14,7 @@ from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
-    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
+    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
     OutlineItemIn, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
@@ -141,6 +141,26 @@ def run_rehearsal_notes(svc: Services, args: RehearsalNotesArgs) -> dict:
                               {"notes": change.notes, "expected_revision": change.expected_revision},
                               reason="edited in rehearsal")
         return store.deck_view(svc, args.deck_id)
+
+
+class FamilySearchArgs(BaseModel):
+    query: str
+
+
+class FamilyPassageArgs(DeckIdArgs, FamilyPassage):
+    pass
+
+
+def run_family_search(svc: Services, args: FamilySearchArgs) -> dict:
+    from .family_sources import search
+
+    return search(args.query)
+
+
+def run_family_passage(svc: Services, args: FamilyPassageArgs) -> dict:
+    from .family_sources import add_passage
+
+    return add_passage(svc, args.deck_id, args.uri, args.title, args.text)
 
 
 class FamilySourceArgs(DeckIdArgs):
@@ -654,6 +674,10 @@ TOOLS: list[Tool] = [
          "Add a source to a presentation: pasted text or a local txt/md/pdf/docx/pptx file. Añadir fuente.\n"
          "Figures on slides must come from sources. Sinónimos: documento, material, pegar texto, adjuntar.\nKeywords: source, document, text, file.",
          SourceAddArgs, _ann(False, False, False), run_source_add),
+    Tool("source_search_family", "Search central memory for citeable passages. Buscar fuentes en la familia.",
+         FamilySearchArgs, _ann(True), run_family_search),
+    Tool("source_add_family_passage", "Attach a selected family passage as a source. Añadir un pasaje de la familia.",
+         FamilyPassageArgs, _ann(False, False, True), run_family_passage),
     Tool("source_add_family", "Attach citeable material from a family address. Incorporar una fuente de la familia.",
          FamilySourceArgs, _ann(False, False, True), run_family_source),
     Tool("source_list",
