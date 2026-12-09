@@ -16,6 +16,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - **Compare revisions.** See a saved slide beside the current slide and read both sets of speaker notes before restoring a version.
 - **Library.** Search by title, filter by status and resume the last slide you opened on this browser. Pin presentations to keep them first or filter the library to pinned items.
 - **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.
+- **Direct relationships.** Open Family on a library card to link a record by its address, including a page or passage. Open the linked item from the card or remove the manual link. Existing source and archive relationships also appear here.
 - **Family sources.** Add a document from a family address in a library card. Cicero keeps its address with the source so you can open the original from the brief. Search central memory from the library and add a selected passage with its precise origin. You can also start a new presentation with that passage as its first source.
 - **Duplicate a presentation.** Start an editable variant from the library with its slides, notes, sources, assets and theme. Linked data in the copy starts from the saved snapshots. In Review, select and reorder slides to create an editable version for another audience. Approve a selection or return it to draft in one operation.
 - Decks with title, brief, audience, tone, language (Spanish or English), a target of 3 to 40 slides and a theme. The status is derived from the outline and slides: draft, outline, review or ready (every slide approved). The interface also switches between Spanish and English.
@@ -118,7 +119,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 <details>
 <summary>Built-in MCP tools by group</summary>
 
-- Status and decks: `cicero_status`, `deck_list`, `deck_create`, `deck_from_family_passage`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Status and decks: `cicero_status`, `deck_list`, `deck_create`, `deck_from_family_passage`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Sources and outline: `source_add`, `source_add_family`, `source_search_family`, `source_add_family_passage`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Slides: `slides_generate`, `slide_get`, `slide_add`, `slides_add`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revision_compare`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Review and design: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.

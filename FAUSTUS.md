@@ -25,3 +25,6 @@ Con `source_search_family` puedes buscar pasajes de la memoria central. Entrega 
 Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nightingale en `uri` cuando `kind` es `nightingale`. Usa `dataset_bind` con el vínculo resultante para mantener el visual actualizado con las instantáneas de origen.
 
 `slide_revision_compare` devuelve una revisión guardada, la diapositiva actual y los campos que cambian. Incluye la previsualización de ambas y permite examinar las notas antes de restaurar.
+
+
+`deck_family_links` consulta las relaciones de la presentación en la familia. `deck_family_link_add` relaciona un elemento por su dirección, con su fragmento si lo hay, y `deck_family_link_remove` quita una relación manual.

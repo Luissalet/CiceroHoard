@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { go, useApp } from '../../App.jsx';
+import DeckRelations from './DeckRelations.jsx';
 
 const labels = {
   es: { family: 'Familia', address: 'Dirección del elemento', add: 'Añadir como fuente',
@@ -80,6 +81,7 @@ export default function FamilyActions({ deckId }) {
       </button>
       {publishState && publishState !== 'publishing' &&
         <p className="help mt-1" role={publishState === 'publishFailed' ? 'alert' : 'status'}>{copy[publishState]}</p>}
+      <DeckRelations deckId={deckId} lang={lang} />
     </details>
   );
 }

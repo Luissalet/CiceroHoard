@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, SlideApprovalBatch
+from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyLinkBody, SlideApprovalBatch
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
@@ -37,6 +37,21 @@ def decks_create_from_family(request: Request, body: FamilyDeck):
 def decks_duplicate(request: Request, deck_id: str, body: DeckDuplicate | None = None):
     arguments = body.model_dump(exclude_none=True) if body else {}
     return tool(request, "deck_duplicate", deck_id=deck_id, **arguments)
+
+
+@router.get("/decks/{deck_id}/family-links")
+def deck_family_links(request: Request, deck_id: str):
+    return tool(request, "deck_family_links", deck_id=deck_id)
+
+
+@router.post("/decks/{deck_id}/family-links", status_code=201)
+def deck_family_link_add(request: Request, deck_id: str, body: FamilyLinkBody):
+    return tool(request, "deck_family_link_add", deck_id=deck_id, **body.model_dump())
+
+
+@router.delete("/decks/{deck_id}/family-links")
+def deck_family_link_remove(request: Request, deck_id: str, uri: str):
+    return tool(request, "deck_family_link_remove", deck_id=deck_id, uri=uri)
 
 
 @router.post("/decks/{deck_id}/memory")

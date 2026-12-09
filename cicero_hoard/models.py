@@ -441,6 +441,11 @@ class DeckCreate(_Body):
     theme: Optional[str] = Field(None, max_length=40)
 
 
+class FamilyLinkBody(BaseModel):
+    uri: str
+    label: str = ""
+
+
 class FamilyPassage(BaseModel):
     uri: str
     title: str = ""

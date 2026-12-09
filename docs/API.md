@@ -46,6 +46,9 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
 | `POST /api/decks/family` | `{uri, title?, text, language?}` | 201, `{deck, source}` for a new presentation and its first source |
 | `POST /api/decks/{id}/duplicate` | Optional `{title?, slide_ids?}` with slide IDs in the requested order | 201, an independent editable copy of the deck with linked data saved as snapshots |
+| `GET /api/decks/{id}/family-links` | | `{items: [{uri, label, relation, removable}]}` with relationships from the Hub |
+| `POST /api/decks/{id}/family-links` | `{uri, label?}` | 201, the manual relationship and its precise address |
+| `DELETE /api/decks/{id}/family-links?uri=…` | | `{removed: true}` for a manual relationship |
 | `POST /api/decks/{id}/memory` | | the family URI and publication status (`published` or `queued`) |
 | `GET /api/decks/{id}` | | the deck: `{id, ref, title, brief, audience, tone, language, slide_count, theme, status, pinned, created_at, updated_at, model_used, sources[], outline[], slides[]}` |
 | `PATCH /api/decks/{id}` | any of the create fields or `pinned` | the deck |

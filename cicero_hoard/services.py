@@ -204,12 +204,12 @@ class Services:
         except Exception as error:  # noqa: BLE001
             return {"ok": False, "app": app, "tool": tool, "error": f"{type(error).__name__}: {error}"}
 
-    def refs_link(self, from_uri: str, to_uri: str, rel: str, **labels: str) -> None:
-        """Tell the hub two records are connected (a hint: never raises, never blocks the work)."""
+    def refs_link(self, from_uri: str, to_uri: str, rel: str, **labels: str) -> dict[str, Any]:
+        """Tell the hub two records are connected and return its result."""
         try:
-            (self._refs_link_fn or fam_refs.link)(from_uri, to_uri, rel, **labels)
+            return (self._refs_link_fn or fam_refs.link)(from_uri, to_uri, rel, **labels)
         except Exception:  # noqa: BLE001
-            pass
+            return {"ok": False}
 
     def design_systems(self) -> list[dict[str, Any]]:
         return custom_themes.list_design_systems(self)

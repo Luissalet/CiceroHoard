@@ -14,7 +14,7 @@ from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
-    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
+    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyLinkBody, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
@@ -108,6 +108,28 @@ class SourceRemoveArgs(SourceRefArgs):
 
 class DeckIdArgs(BaseModel):
     deck_id: str = DeckId
+
+
+class DeckFamilyLinkArgs(DeckIdArgs, FamilyLinkBody):
+    pass
+
+
+def run_deck_family_links(svc: Services, args: DeckIdArgs) -> dict:
+    from .deck_relations import list_links
+
+    return list_links(svc, args.deck_id)
+
+
+def run_deck_family_link_add(svc: Services, args: DeckFamilyLinkArgs) -> dict:
+    from .deck_relations import add
+
+    return add(svc, args.deck_id, args.uri, args.label)
+
+
+def run_deck_family_link_remove(svc: Services, args: DeckFamilyLinkArgs) -> dict:
+    from .deck_relations import remove
+
+    return remove(svc, args.deck_id, args.uri)
 
 
 class DeckDuplicateArgs(DeckIdArgs, DeckDuplicate):
@@ -685,6 +707,12 @@ TOOLS: list[Tool] = [
          DeckCreate, _ann(False, False, False), run_deck_create),
     Tool("deck_duplicate", "Duplicate all or selected slides into a new deck. Duplicar una selección de diapositivas.",
          DeckDuplicateArgs, _ann(False, False, False), run_deck_duplicate),
+    Tool("deck_family_links", "List records linked to a presentation across the family. Ver relaciones de familia.",
+         DeckIdArgs, _ann(True), run_deck_family_links),
+    Tool("deck_family_link_add", "Link a presentation to another record. Relacionar una presentación.",
+         DeckFamilyLinkArgs, _ann(False, False, True), run_deck_family_link_add),
+    Tool("deck_family_link_remove", "Remove a presentation's manual family link. Quitar una relación manual.",
+         DeckFamilyLinkArgs, _ann(False, True, True), run_deck_family_link_remove),
     Tool("deck_publish_memory", "Publish the shareable card of a presentation to central memory. Publicar una ficha en la memoria central.",
          DeckIdArgs, _ann(False, False, True), run_family_publish),
     Tool("deck_archive_text", "Archive visible slide text as a family document. Archivar el texto de las diapositivas.",

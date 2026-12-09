@@ -67,3 +67,44 @@ def test_create_deck_with_its_first_family_source(client):
     rejected = client.post(route, json={**body, "text": " "})
     assert rejected.status_code == 400
     assert [item["id"] for item in client.get("/api/decks").json()["items"]] == [deck["id"]]
+
+
+
+def test_manual_relationship_preserves_locator_and_keeps_source_edges(client, monkeypatch):
+    from cicero_hoard import deck_relations
+
+    address = "hoard://kafka/document/sample"
+    deck_id = client.post("/api/decks", json={"title": "Sample deck"}).json()["id"]
+    root = f"hoard://cicero/deck/{deck_id}"
+    edges = {
+        (root, address, "uses_source"): {
+            "from": root, "to": address, "rel": "uses_source", "to_label": "Sample source",
+        }
+    }
+
+    def link(orig, target, rel, **labels):
+        assert target == address
+        edge = {"from": orig, "to": target, "rel": rel, **labels}
+        edges[orig, target, rel] = edge
+        return {"ok": True, "edge": edge}
+
+    def unlink(orig, target, rel):
+        edge = edges.pop((orig, target, rel), None)
+        return {"ok": bool(edge), "status": 200 if edge else 404}
+
+    monkeypatch.setattr(client.svc, "_refs_link_fn", link)
+    monkeypatch.setattr(deck_relations.fam_refs, "around", lambda *a, **k: {"ok": True, "edges": list(edges.values())})
+    monkeypatch.setattr(deck_relations.fam_refs, "unlink", unlink)
+    route = f"/api/decks/{deck_id}/family-links"
+    exact = address + "#page:4"
+    created = client.post(route, json={"uri": exact, "label": "Sample passage"})
+    assert created.status_code == 201, created.json()
+    assert created.json() == {
+        "uri": exact, "label": "Sample passage", "relation": "presentation_link", "removable": True,
+    }
+    assert edges[root, address, "presentation_link"]["note"] == "locator:page:4"
+    assert client.get(route).json()["items"][1] == created.json()
+    assert client.delete(route, params={"uri": exact}).json() == {"removed": True}
+    assert client.get(route).json()["items"] == [{
+        "uri": address, "label": "Sample source", "relation": "uses_source", "removable": False,
+    }]
