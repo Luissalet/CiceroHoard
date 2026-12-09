@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody
 from ..family_delivery import Envelope
 from ..section_handoff import Sections
+from ..style_handoff import StyleRevision
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
@@ -79,6 +80,18 @@ def deck_slide_move(request: Request, deck_id: str, body: SlideMoveBody):
 @router.post("/decks/{deck_id}/slides/copy", status_code=201)
 def deck_slide_copy(request: Request, deck_id: str, body: SlideCopyBody):
     return tool(request, "slides_copy_to_deck", deck_id=deck_id, **body.model_dump())
+
+
+@router.get("/decks/{deck_id}/family-ref")
+def deck_family_ref(request: Request, deck_id: str):
+    return tool(request, "deck_family_ref", deck_id=deck_id)
+
+
+@router.post("/decks/{deck_id}/family-style")
+def deck_family_style(request: Request, deck_id: str, body: Envelope[StyleRevision]):
+    if body.payload.target.uri != f"hoard://cicero/deck/{deck_id}":
+        return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
+    return tool(request, "apply_style_revision", **body.model_dump(exclude_none=True))
 
 
 @router.get("/decks/{deck_id}/quick-preview")

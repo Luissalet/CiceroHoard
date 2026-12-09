@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { go, useApp } from '../../App.jsx';
 import DeckRelations from './DeckRelations.jsx';
+import FamilyReceiptForm, { styleLabels } from './FamilyReceiptForm.jsx';
 
 const labels = {
   es: { family: 'Familia', address: 'Dirección del elemento', add: 'Añadir como fuente',
@@ -82,6 +83,8 @@ export default function FamilyActions({ deckId }) {
       {publishState && publishState !== 'publishing' &&
         <p className="help mt-1" role={publishState === 'publishFailed' ? 'alert' : 'status'}>{copy[publishState]}</p>}
       <DeckRelations deckId={deckId} lang={lang} />
+      <FamilyReceiptForm action={styleLabels} url={'/api/decks/' + encodeURIComponent(deckId) + '/family-style'}
+                         referenceUrl={'/api/decks/' + encodeURIComponent(deckId) + '/family-ref'} />
     </details>
   );
 }

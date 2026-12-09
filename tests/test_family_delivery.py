@@ -60,3 +60,28 @@ def test_receive_sections_with_figures_and_exact_citations(client, monkeypatch):
     figure_row = client.svc.db.one("SELECT asset FROM family_figures WHERE block_id = ?", (block["id"],))
     assert "figure:2" in figure_row["asset"]
     assert client.get(f"/api/assets/{block['asset_id']}").content == image
+
+
+def test_family_style_creates_an_editable_variant_of_the_exact_base(client):
+    from cicero_hoard import decks
+
+    base = client.post("/api/decks", json={"title": "Sample style base", "language": "en"}).json()
+    slide = decks.add_slide(client.svc, base["id"], title="Sample opening", notes="Keep these notes.")
+    route = f"/api/decks/{base['id']}"
+    target = client.get(route + "/family-ref").json()
+    payload = {"target": target, "base_revision": target["revision"],
+               "palette": ["#e6f4f3", "#eeeeee", "#222222"], "typefaces": ["Arial", "Calibri"]}
+    envelope = sample_envelope(payload, "style-sample")
+    envelope["origin"] = {"uri": "hoard://vitruvius/project/sample-style", "revision": "style-2"}
+    done = client.post(route + "/family-style", json=envelope).json()
+    assert done["status"] == "done" and done["result"]["uri"] != target["uri"]
+    variant = client.get("/api/decks/" + done["details"]["deck_id"]).json()
+    assert variant["theme_def"]["colors"]["background"] == "#e6f4f3"
+    assert variant["theme_def"]["fonts"] == {"heading": "Arial", "body": "Calibri"}
+    assert variant["slides"][0]["notes"] == "Keep these notes." and variant["slides"][0]["id"] != slide["id"]
+    assert client.post(route + "/family-style", json=envelope).json() == done
+    assert client.get(route).json()["theme"] == base["theme"]
+    client.patch(f"{route}/slides/{slide['id']}", json={"notes": "A newer note."})
+    stale = client.post(route + "/family-style", json={**envelope, "request_id": "style-stale"}).json()
+    assert stale["code"] == "revision_unavailable"
+    assert client.get(f"{route}/slides/{slide['id']}").json()["notes"] == "A newer note."

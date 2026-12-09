@@ -41,6 +41,8 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - Comprobación de fuentes por diapositiva y un banco de pruebas que compara flujos completos de PPTX con un rasterizador común y una rúbrica fija.
 
 ### Temas y plantillas
+
+- **Variantes de estilo de la familia.** Recibe una paleta y tipografías para una revisión exacta y abre una copia editable con el estilo aplicado.
 - Siete temas incluidos con contraste de al menos 4,5:1 en los colores de texto y acento comprobados contra el fondo y las tarjetas. Puedes crear temas a partir de un sistema de diseño o de un preajuste de Vitruvius (claro u oscuro) y borrar temas guardados. El selector de preajustes solicita tres sugerencias para el encargo por defecto.
 - Tus plantillas PPTX: se conservan patrones, diseños, fondos, logotipos y fuentes, con vínculos entre diseños y diapositivas de origen para plantillas poco habituales.
 - Numeración y barra de progreso (arriba o abajo), con un apéndice excluido del total.
@@ -126,7 +128,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 <details>
 <summary>Herramientas MCP incluidas por grupos</summary>
 
-- Estado y presentaciones: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_markdown`, `deck_from_sections`, `family_delivery_get`, `deck_from_family_address`, `deck_from_family_passage`, `deck_from_family_passages`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Estado y presentaciones: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_markdown`, `deck_from_sections`, `family_delivery_get`, `deck_family_ref`, `apply_style_revision`, `deck_from_family_address`, `deck_from_family_passage`, `deck_from_family_passages`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Fuentes y esquema: `source_add`, `source_add_family`, `source_search_family`, `source_add_family_passage`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Diapositivas: `slides_generate`, `slide_search`, `slide_get`, `slide_add`, `slides_add`, `slides_copy_to_deck`, `slides_move`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revision_compare`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Revisión y diseño: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.

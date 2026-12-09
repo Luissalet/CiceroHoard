@@ -18,8 +18,9 @@ from .models import (
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
-from .family_delivery import Envelope, received
+from .family_delivery import Envelope, deck_ref as family_deck_ref, received
 from .section_handoff import Sections, create as create_sections
+from .style_handoff import StyleRevision, apply as apply_style
 from . import custom_themes
 from . import craft_apps
 from . import agent_undo
@@ -118,6 +119,10 @@ class DeliveryLookupArgs(BaseModel):
 
 def run_family_delivery_get(svc: Services, args: DeliveryLookupArgs) -> dict:
     return received(svc, args.request_id)
+
+
+def run_deck_family_ref(svc: Services, args: DeckIdArgs) -> dict:
+    return family_deck_ref(svc, args.deck_id)
 
 
 class SlideSearchArgs(BaseModel):
@@ -787,6 +792,10 @@ TOOLS: list[Tool] = [
          DeckListArgs, _ann(True), run_deck_list),
     Tool("deck_from_sections", "Create editable slides from family sections and cited figures. Recibir secciones.",
          Envelope[Sections], _ann(False, False, True), create_sections, timeout_s=120),
+    Tool("apply_style_revision", "Create a deck variant from a family style revision. Aplicar una revisión de estilo.",
+         Envelope[StyleRevision], _ann(False, False, True), apply_style),
+    Tool("deck_family_ref", "Read the stable address and revision of a presentation. Consultar referencia.",
+         DeckIdArgs, _ann(True), run_deck_family_ref),
     Tool("family_delivery_get", "Recover a family delivery receipt by request ID. Consultar recibo.",
          DeliveryLookupArgs, _ann(True), run_family_delivery_get),
     Tool("deck_from_markdown", "Create editable slides from pasted Markdown. Crear una presentación desde Markdown.",

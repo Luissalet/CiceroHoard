@@ -7,6 +7,11 @@ export const sectionLabels = {
   en: { title: 'Receive family sections', create: 'Create a presentation from the sections' },
 };
 
+export const styleLabels = {
+  es: { title: 'Recibir revisión de estilo', create: 'Crear variante de estilo', reference: 'Referencia de esta presentación' },
+  en: { title: 'Receive a style revision', create: 'Create a style variant', reference: 'Presentation reference' },
+};
+
 const labels = {
   es: { envelope: 'Entrega de la familia (JSON)', busy: 'Recibiendo…', completed: 'Entrega guardada.',
     open: 'Abrir presentación', badJson: 'Pega el contenido JSON de la entrega.', error: 'No se ha podido recibir la entrega.',
@@ -18,7 +23,7 @@ const labels = {
     atlas_unavailable: 'Atlas could not deliver the requested file.' },
 };
 
-export default function FamilyReceiptForm({ action, url }) {
+export default function FamilyReceiptForm({ action, url, referenceUrl }) {
   const { lang, refresh } = useApp();
   const copy = labels[lang] || labels.es;
   const item = action[lang] || action.es;
@@ -26,6 +31,22 @@ export default function FamilyReceiptForm({ action, url }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState(null);
+  const [reference, setReference] = useState('');
+  const [referenceFailed, setReferenceFailed] = useState(false);
+
+  async function loadReference(event) {
+    if (!referenceUrl || !event.currentTarget.open) return;
+    setReferenceFailed(false);
+    try {
+      const response = await fetch(referenceUrl);
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      setReference(JSON.stringify(result));
+    } catch {
+      setReference('');
+      setReferenceFailed(true);
+    }
+  }
 
   async function send(event) {
     event.preventDefault();
@@ -57,9 +78,13 @@ export default function FamilyReceiptForm({ action, url }) {
     }
   }
 
-  return <details className="panel mt-2">
+  return <details className="panel mt-2" onToggle={loadReference}>
     <summary className="cursor-pointer font-semibold">{item.title}</summary>
     <form className="mt-3 space-y-3" aria-label={item.title} onSubmit={send}>
+      {reference && <Field label={item.reference}>
+        <input className="field font-mono" readOnly value={reference} onFocus={event => event.currentTarget.select()} />
+      </Field>}
+      {referenceFailed && <p className="help" role="alert">{copy.error}</p>}
       <Field label={copy.envelope}>
         <textarea className="field font-mono" rows={6} value={text} disabled={busy}
                   onChange={event => setText(event.target.value)} />

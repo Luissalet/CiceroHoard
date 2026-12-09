@@ -30,6 +30,9 @@ def _copy_sources(svc, deck_id, copy_id, now, needed=None):
             (copy_id, row["title"], row["kind"], row["chars"], row["text"], row["sha256"], row["truncated"], now, row["origin_uri"]),
         )
         ids[row["id"]] = result.lastrowid
+        quote = svc.db.one("SELECT quote FROM family_quotes WHERE source_id = ?", (row["id"],))
+        if quote:
+            svc.db.execute("INSERT INTO family_quotes VALUES (?, ?)", (result.lastrowid, quote["quote"]))
     for row in sources:
         if row["kind"] != "dataset":
             continue
@@ -125,6 +128,9 @@ def _insert_slides(svc, target_id, slides, first_position, now, source_ids, asse
              row["notes"], status, jdump(citations), row["image_prompt"], outline_id, now, now),
         )
         decks._write_revision(svc, slide_id, "duplicated")
+        for record in svc.db.query("SELECT block_id, asset FROM family_figures WHERE slide_id = ?", (row["id"],)):
+            if any(block.get("id") == record["block_id"] for block in blocks):
+                svc.db.execute("INSERT INTO family_figures VALUES (?, ?, ?)", (slide_id, record["block_id"], record["asset"]))
     return copied_ids
 
 
@@ -157,9 +163,10 @@ def append_selection(svc, deck_id, target_id, slide_ids):
     return {"deck_id": target_id, "slide_ids": list(ids.values())}
 
 
-def duplicate(svc, deck_id, title=None, slide_ids=None):
+def duplicate(svc, deck_id, title=None, slide_ids=None, *, theme=None, keep_template=True, announce=True, written=None):
     copy_id, now = decks.new_id(), svc.clock()
-    written = []
+    if written is None:
+        written = []
     try:
         with svc.db.transaction():
             original = decks._deck_row(svc, deck_id)
@@ -184,8 +191,8 @@ def duplicate(svc, deck_id, title=None, slide_ids=None):
                 "INSERT INTO decks(id,title,brief,audience,tone,language,slide_count,theme,status,outline,model_used,template,created_ts,updated_ts) "
                 "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (copy_id, title, original["brief"], original["audience"], original["tone"], original["language"],
-                 target_count, original["theme"], status, jdump(outline), original["model_used"],
-                 original["template"], now, now),
+                 target_count, theme or original["theme"], status, jdump(outline), original["model_used"],
+                 original["template"] if keep_template else None, now, now),
             )
             source_ids = _copy_sources(svc, deck_id, copy_id, now)
             asset_ids = _copy_assets(svc, deck_id, copy_id, now, written)
@@ -210,5 +217,6 @@ def duplicate(svc, deck_id, title=None, slide_ids=None):
         for path in written:
             path.unlink(missing_ok=True)
         raise
-    decks.emit_created(svc, copy_id, title)
+    if announce:
+        decks.emit_created(svc, copy_id, title)
     return decks.deck_view(svc, copy_id)
