@@ -11,6 +11,7 @@ import { blockToApi, blockToDraft, duplicateSlideBody, newBlock } from "./blocks
 import {Play,Eye} from 'lucide-react';
 import DataPanel from './DataPanel.jsx';
 import LinkedData from './LinkedData.jsx';
+import FamilyFigure from './FamilyFigure.jsx';
 import { rememberSlide } from './deckVisit.js';
 
 const toDraft = (slide) => ({
@@ -148,7 +149,8 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
     if (['blocks', 'sources', 'layout'].some(key => key in patch)) patch.expected_revision = slide.revision;
     return patch;
   };
-  const saveInner = async () => { await api.slideUpdate(deckId, slide.id, patchBody()); await reload(); };
+  const saveDraft = () => api.slideUpdate(deckId, slide.id, patchBody());
+  const saveInner = async () => { await saveDraft(); await reload(); };
 
   const save = () => run(t("busy_saving"), async () => { await saveInner(); notify(t("saved")); return true; });
   const duplicate = async () => {
@@ -261,6 +263,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
         <FamilyLinksOf text={draft.notes} label={t("family_links_in_notes")} />
       </Section>
       <LinkedData slide={slide} disabled={off||dirty}/>
+      <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft} />
 
       <Section title={t("regenerate")}>
         <Field label={t("regenerate_feedback")} help={dirty ? t("regenerate_dirty") : t("regenerate_help")}>

@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody
 from ..family_delivery import Envelope
 from ..family_outbox import SendBody
+from ..figure_handoff import FigureRevision
 from ..section_handoff import Sections
 from ..style_handoff import StyleRevision
 from .deps import services, tool
@@ -108,6 +109,19 @@ def deck_family_send(request: Request, deck_id: str, body: SendBody):
 @router.post("/decks/{deck_id}/family-sends/{request_id}/retry")
 def deck_family_send_retry(request: Request, deck_id: str, request_id: str):
     return tool(request, "deck_family_send_retry", deck_id=deck_id, request_id=request_id)
+
+
+@router.get("/decks/{deck_id}/slides/{slide_id}/family-figures")
+def slide_family_figures(request: Request, deck_id: str, slide_id: str):
+    return tool(request, "slide_family_figures", deck_id=deck_id, slide_id=slide_id)
+
+
+@router.post("/decks/{deck_id}/slides/{slide_id}/family-figures")
+def update_family_figure(request: Request, deck_id: str, slide_id: str, body: Envelope[FigureRevision]):
+    if body.payload.target.uri != f"hoard://cicero/slide/{slide_id}":
+        return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
+    tool(request, 'slide_family_figures', deck_id=deck_id, slide_id=slide_id)
+    return tool(request, "replace_family_figure", **body.model_dump(exclude_none=True))
 
 
 @router.get("/decks/{deck_id}/quick-preview")

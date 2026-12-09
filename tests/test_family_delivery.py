@@ -133,3 +133,46 @@ def test_family_sends_prepare_native_material_and_keep_destination_receipts(clie
     assert len(registrations) == 4
     receipts = [item["receipt"] for item in client.get(route).json()["items"]]
     assert len(receipts) == 3 and all(item["result"]["locator"] == "part:2" for item in receipts)
+
+
+def test_update_family_figure_keeps_slide_notes_and_composition(client, monkeypatch):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample figure deck"}).json()["id"]
+    existing = decks.add_asset(client.svc, deck_id, image_bytes(), "initial.png")
+    frame = [0.2, 0.1, 0.5, 0.6]
+    slide = decks.add_slide(client.svc, deck_id, title="Sample figure", notes="Keep the explanation.",
+                           blocks=[{"id": "sample-visual", "type": "image", "asset_id": existing["asset_id"],
+                                    "caption": "Keep the caption", "frame": frame}])
+    replacement = image_bytes("lime")
+    monkeypatch.setattr(family_delivery, "download", lambda svc, asset: (replacement, "replacement.png"))
+    figure = sample_asset(replacement, "figure-8", "figure:3")
+    payload = {"target": family_delivery.slide_ref(slide), "block_id": "sample-visual", "figure": figure}
+    args = sample_envelope(payload, "figure-sample")
+    route = f"/api/decks/{deck_id}/slides/{slide['id']}"
+    receipt = client.post(route + "/family-figures", json=args).json()
+    assert receipt["status"] == "done" and receipt["result"]["revision"] == "2"
+    assert client.post(route + "/family-figures", json=args).json() == receipt
+    updated = client.get(route).json()
+    assert updated["notes"] == slide["notes"] and updated["title"] == slide["title"]
+    block = updated["blocks"][0]
+    assert block["id"] == "sample-visual" and block["frame"] == frame and block["caption"] == "Keep the caption"
+    assert client.get(f"/api/assets/{block['asset_id']}").content == replacement
+    assert client.get(route + "/family-figures").json()["items"][0]["asset"] == figure
+
+
+    chart = decks.add_slide(client.svc, deck_id, title="Sample chart", notes="Keep the chart notes.", blocks=[{
+        "id": "sample-chart", "type": "chart", "chart": "bar", "title": "Keep the chart title", "frame": frame,
+        "categories": ["Before"], "series": [{"name": "Sample", "values": [4], "color": "#223344"}],
+    }])
+    chart_data = b'{"categories":["After"],"series":[{"name":"Sample","values":[7]}]}'
+    monkeypatch.setattr(family_delivery, "download", lambda svc, asset: (chart_data, "sample-chart.json"))
+    chart_asset = {**sample_asset(chart_data, "chart-2"), "mime": "application/json"}
+    chart_payload = {"target": family_delivery.slide_ref(chart), "block_id": "sample-chart", "figure": chart_asset}
+    chart_route = f"/api/decks/{deck_id}/slides/{chart['id']}"
+    done = client.post(chart_route + "/family-figures", json=sample_envelope(chart_payload, "chart-sample")).json()
+    assert done["status"] == "done"
+    chart_view = client.get(chart_route).json()
+    assert chart_view["notes"] == chart["notes"] and chart_view["sources"]
+    assert chart_view["blocks"][0]["frame"] == frame and chart_view["blocks"][0]["title"] == "Keep the chart title"
+    assert chart_view["blocks"][0]["series"] == [{"name": "Sample", "values": [7.0], "color": "#223344"}]

@@ -19,6 +19,7 @@ from .models import (
 )
 from .services import Services
 from . import family_outbox
+from .figure_handoff import FigureRevision, apply as apply_figure, figures as family_figures
 from .family_delivery import Envelope, deck_ref as family_deck_ref, received
 from .section_handoff import Sections, create as create_sections
 from .style_handoff import StyleRevision, apply as apply_style
@@ -349,6 +350,10 @@ class SlidesGenerateArgs(BaseModel):
 class SlideRefArgs(BaseModel):
     deck_id: str = DeckId
     slide_id: str = Field(..., min_length=1, max_length=40)
+
+
+def run_slide_family_figures(svc: Services, args: SlideRefArgs) -> dict:
+    return family_figures(svc, args.deck_id, args.slide_id)
 
 
 class SlideUpdateArgs(SlidePatch):
@@ -823,6 +828,10 @@ TOOLS: list[Tool] = [
          DeckIdArgs, _ann(True), run_deck_family_sends),
     Tool("deck_family_send_retry", "Resume a saved family send. Reanudar un envío.",
          RetryDeckSendArgs, _ann(False, False, True), run_deck_family_retry, timeout_s=600),
+    Tool("replace_family_figure", "Replace a saved figure or chart with an exact revision. Renovar una figura.",
+         Envelope[FigureRevision], _ann(False, False, True), apply_figure, timeout_s=120),
+    Tool("slide_family_figures", "Read the exact family figure revisions of a slide. Consultar figuras.",
+         SlideRefArgs, _ann(True), run_slide_family_figures),
     Tool("family_delivery_get", "Recover a family delivery receipt by request ID. Consultar recibo.",
          DeliveryLookupArgs, _ann(True), run_family_delivery_get),
     Tool("deck_from_markdown", "Create editable slides from pasted Markdown. Crear una presentación desde Markdown.",
