@@ -51,6 +51,8 @@ class Services:
             pass
         self.db = Database(config.db_path)
         self.shadow = Shadow(config.data_dir)  # idle unless knowledge.backend is shadow/mopple
+        self._knowledge_backend: Optional[str] = None  # the setting, kept in memory so /api/health reports it for free
+        self.knowledge_backend()
         self._injected_link = link
         self._link: Any = None
         self.link_sync: Any = link if link is not None else self._build_link()
@@ -142,6 +144,7 @@ class Services:
             if patch["knowledge_backend"] not in KNOWLEDGE_BACKENDS:
                 raise CiceroError("knowledge_backend must be 'local', 'shadow' or 'mopple'.")
             self.db.set_setting(KNOWLEDGE_SETTING, patch["knowledge_backend"])
+            self._knowledge_backend = patch["knowledge_backend"]
         if "model" in patch:
             model = (patch["model"] or "").strip()
             self.db.set_setting("model", model)
@@ -152,8 +155,15 @@ class Services:
 
     # ---------------- knowledge backend ----------------
     def knowledge_backend(self) -> str:
-        value = self.db.get_setting(KNOWLEDGE_SETTING, "local")
-        return value if value in KNOWLEDGE_BACKENDS else "local"
+        """Read once from the settings table, then from memory (update_settings keeps it current)."""
+        if self._knowledge_backend is None:
+            value = self.db.get_setting(KNOWLEDGE_SETTING, "local")
+            self._knowledge_backend = value if value in KNOWLEDGE_BACKENDS else "local"
+        return self._knowledge_backend
+
+    def knowledge_summary(self) -> dict[str, Any]:
+        """The central memory block. Memory only (no query, no file, no network), so /api/health can carry it."""
+        return self.shadow.summary(self.knowledge_backend())
 
     def knowledge_observe(self, deck_id: str, query: str, source_ids: list[int], local_ms: float) -> None:
         """After a local excerpt retrieval. ``local`` (default): nothing else runs; ``shadow``/``mopple``: the same query goes to
@@ -176,7 +186,7 @@ class Services:
         except Exception as error:  # noqa: BLE001
             model = {"error": f"{type(error).__name__}: {error}"}
         return {"service": SERVICE, "version": __version__, "counts": self.counts(), "model": model, "pdf_available": self.pdf_available(),
-                "family": family.status(), "knowledge": self.shadow.summary(self.knowledge_backend()), "uptime_s": int(time.time() - self.started_at),
+                "family": family.status(), "knowledge": self.knowledge_summary(), "uptime_s": int(time.time() - self.started_at),
                 "db": str(self.config.db_path) if self.config.data_dir_configured else "data/cicero.db", "schema": self.db.schema_version}
 
     # ---------------- rendering and export ----------------

@@ -217,3 +217,28 @@ def test_mopple_backend_behaves_as_shadow(svc):
     use(svc, fake, backend="mopple")
     assert outline(svc, d["id"]) == before
     assert svc.shadow.drain() and len(fake.calls) == 1
+
+
+def test_health_carries_the_block_from_memory(client, monkeypatch):
+    """The hub's central memory panel reads /api/health first: the block is there, equal to /api/status, and costs no query."""
+    health = client.get("/api/health").json()["knowledge"]
+    assert health["backend"] == "local" and health["effective"] == "local" and health["comparisons"] == 0
+    assert health == client.get("/api/status").json()["knowledge"]
+    assert client.patch("/api/settings", json={"knowledge_backend": "shadow"}).status_code == 200
+
+    def no_query(*args, **kwargs):
+        raise AssertionError("the knowledge block must not read the settings table")
+    with monkeypatch.context() as m:
+        m.setattr(client.svc.db, "get_setting", no_query)
+        block = client.svc.knowledge_summary()
+    assert block["backend"] == "shadow" and block["effective"] == "shadow"
+    assert client.get("/api/health").json()["knowledge"] == block
+
+
+def test_health_answers_before_the_services_exist(tmp_path):
+    from fastapi.testclient import TestClient
+    from cicero_hoard.main import create_app
+    svc = make_services(tmp_path)
+    plain = TestClient(create_app(svc.config), base_url="http://127.0.0.1")     # no lifespan: no services yet
+    body = plain.get("/api/health").json()
+    assert body["service"] and body["counts"] == {} and "knowledge" not in body

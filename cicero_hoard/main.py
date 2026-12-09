@@ -52,9 +52,14 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     async def unknown(_, exc: KeyError):
         return JSONResponse({"error": str(exc.args[0]) if exc.args else "Not found.", "code": "not_found"}, status_code=404)
 
-    app.include_router(health_router(SERVICE, __version__, extra=lambda: {
-        "dataDirConfigured": config.data_dir_configured,
-        "counts": getattr(app.state, "services").counts() if getattr(app.state, "services", None) else {}}))
+    def health_extra() -> dict:
+        svc = getattr(app.state, "services", None)  # None until the lifespan has built the services
+        extra = {"dataDirConfigured": config.data_dir_configured, "counts": svc.counts() if svc else {}}
+        if svc is not None:
+            extra["knowledge"] = svc.knowledge_summary()  # memory only: the hub's central memory panel reads it here
+        return extra
+
+    app.include_router(health_router(SERVICE, __version__, extra=health_extra))
     for router in ROUTERS:
         app.include_router(router)
     from .api.copilot import create_router as copilot_router
