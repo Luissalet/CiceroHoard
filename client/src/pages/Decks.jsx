@@ -1,15 +1,40 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
-import { Empty, Field, useAsync } from "../components/ui.jsx";
+import { Busy, Empty, Field, useAsync } from "../components/ui.jsx";
 import { STATUS_CHIP, clock } from "../format.js";
 import FamilyActions from "./deck/FamilyActions.jsx";
+import { lastSlide } from "./deck/deckVisit.js";
+
+const foldTitle = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const filters = { title: "", status: "" };
+
+function readFilters() {
+  try {
+    return { ...filters, ...JSON.parse(window.sessionStorage.getItem("cicero-deck-filters")) };
+  } catch {
+    return filters;
+  }
+}
 
 const EMPTY_FORM = { title: "", brief: "", audience: "", tone: "", language: "", slide_count: 10, theme: "" };
 
 export default function Decks() {
   const { t, notify, lang, refresh } = useApp();
   const [creating, setCreating] = useState(false);
+  const [libraryFilters, setLibraryFilters] = useState(readFilters);
+  const libraryText = lang === "en"
+    ? { search: "Search by title", status: "Status", all: "All statuses", none: "No presentations match your search.", resume: "Resume last slide" }
+    : { search: "Buscar por título", status: "Estado", all: "Todos los estados", none: "Ninguna presentación coincide con la búsqueda.", resume: "Retomar última diapositiva" };
+  const changeFilter = (key, value) => {
+    const next = { ...libraryFilters, [key]: value };
+    setLibraryFilters(next);
+    try {
+      window.sessionStorage.setItem("cicero-deck-filters", JSON.stringify(next));
+    } catch {
+      // Filtering still works for the current page without browser storage.
+    }
+  };
   const [duplicating, setDuplicating] = useState(null);
   const duplicateLabel = lang === "en" ? "Duplicate presentation" : "Duplicar presentación";
   const duplicatingLabel = lang === "en" ? "Duplicating…" : "Duplicando…";
@@ -76,6 +101,11 @@ export default function Decks() {
   };
 
   const items = list.data?.items || [];
+  const query = foldTitle(libraryFilters.title).trim().split(/\s+/).filter(Boolean);
+  const visible = items.filter(deck =>
+    (!libraryFilters.status || deck.status === libraryFilters.status) &&
+    query.every(word => foldTitle(deck.title).includes(word))
+  );
   const themeItems = themes.data?.items || [];
   return (
     <div className="space-y-4">
@@ -138,11 +168,32 @@ export default function Decks() {
           </div>
         </form>
       )}
-      {list.error && <Empty>{list.error.code === "network" ? t("network_error") : list.error.message}</Empty>}
+      {list.loading && <Busy label={t("loading")} />}
+      {list.error && <Empty>
+        <p role="alert">{list.error.code === "network" ? t("network_error") : list.error.message}</p>
+        <button type="button" className="btn btn-sm mt-2" onClick={list.reload}>{t("retry")}</button>
+      </Empty>}
       {!list.loading && !list.error && items.length === 0 && <Empty>{t("decks_empty")}</Empty>}
+      {items.length > 0 && (
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" role="search" aria-label={libraryText.search}>
+          <Field label={libraryText.search}>
+            <input type="search" className="field min-h-11 sm:min-h-0" value={libraryFilters.title}
+                   onChange={event => changeFilter("title", event.target.value)} />
+          </Field>
+          <Field label={libraryText.status}>
+            <select className="field min-h-11 sm:min-h-0" value={libraryFilters.status}
+                    onChange={event => changeFilter("status", event.target.value)}>
+              <option value="">{libraryText.all}</option>
+              {Object.keys(STATUS_CHIP).map(status => <option key={status} value={status}>{t(`status_${status}`)}</option>)}
+            </select>
+          </Field>
+        </div>
+      )}
+      {items.length > 0 && visible.length === 0 && <Empty><p role="status">{libraryText.none}</p></Empty>}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {items.map((d) => (
-          <article key={d.id} className="card flex min-w-0 flex-col">
+        {visible.map((d) => {
+          const visited = d.slides > 0 ? lastSlide(d.id) : null;
+          return <article key={d.id} className="card flex min-w-0 flex-col">
             <a className="block grow" href={`#/deck/${d.id}/${d.slides > 0 ? "slides" : "brief"}`}>
               <div className="flex items-start justify-between gap-2">
                 <h2 className="min-w-0 text-[15px] font-semibold [overflow-wrap:anywhere]">{d.title}</h2>
@@ -156,14 +207,17 @@ export default function Decks() {
               <div className="help mt-2 text-right">{t("updated")}: {clock(d.updated_at, lang)}</div>
             </a>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className="btn btn-sm" aria-label={`${duplicateLabel}: ${d.title}`}
+              {visited && <a className="btn btn-sm min-h-11 sm:min-h-0" href={`#/deck/${d.id}/slides?slide=${encodeURIComponent(visited)}`}>
+                {libraryText.resume}
+              </a>}
+              <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" aria-label={`${duplicateLabel}: ${d.title}`}
                       disabled={duplicating !== null} onClick={() => duplicate(d.id)}>
                 {duplicating === d.id ? duplicatingLabel : duplicateLabel}
               </button>
             </div>
             <FamilyActions deckId={d.id} />
-          </article>
-        ))}
+          </article>;
+        })}
       </div>
     </div>
   );

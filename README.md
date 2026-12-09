@@ -13,6 +13,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 ## What it does
 
 ### Decks, sources and slides
+- **Library.** Search by title, filter by status and resume the last slide you opened on this browser.
 - **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.
 - **Family sources.** Add a document from a family address in a library card. Cicero keeps its address with the source so you can open the original from the brief.
 - **Duplicate a presentation.** Start an editable variant from the library with its slides, notes, sources, assets and theme. Linked data in the copy starts from the saved snapshots.

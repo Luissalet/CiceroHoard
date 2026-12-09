@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ..models import DeckCreate, DeckPatch
+from ..models import DeckCreate, DeckPatch, DeckStatus
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
@@ -19,8 +19,8 @@ PREVIEW_HEADERS = {
 
 
 @router.get("/decks")
-def decks_list(request: Request):
-    return tool(request, "deck_list")
+def decks_list(request: Request, query: str = "", status: DeckStatus | None = None):
+    return tool(request, "deck_list", query=query, status=status)
 
 
 @router.post("/decks", status_code=201)

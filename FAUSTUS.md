@@ -11,3 +11,5 @@ Usa `deck_duplicate` para crear una variante editable de una presentación exist
 `deck_publish_memory` actualiza la ficha de una presentación en la memoria central. La respuesta distingue la publicación completada de la que queda en cola. La ficha recoge un resumen del encargo y los enlaces de procedencia.
 
 `deck_archive_text` crea un documento de familia con el texto visible de las diapositivas y devuelve su dirección. Conserva en el archivo la dirección de la presentación.
+
+`deck_list` admite una consulta por palabras del título y un filtro por estado. Sin filtros devuelve la biblioteca completa.

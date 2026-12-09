@@ -10,6 +10,7 @@ import { blockToApi, blockToDraft, duplicateSlideBody, newBlock } from "./blocks
 import {Play,Eye} from 'lucide-react';
 import DataPanel from './DataPanel.jsx';
 import LinkedData from './LinkedData.jsx';
+import { rememberSlide } from './deckVisit.js';
 
 const toDraft = (slide) => ({
   layout: slide.layout || "bullets",
@@ -69,6 +70,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const [blockType, setBlockType] = useState("bullets");
   const [variants,setVariants]=useState(null);
   useEffect(() => setDraft(initial), [initial]);
+  useEffect(() => rememberSlide(deckId, slide.id), [deckId, slide.id]);
   const dirty = JSON.stringify(draft) !== initialKey;
   useDirty(dirty);
   useEffect(() => {

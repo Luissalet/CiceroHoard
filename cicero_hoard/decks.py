@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import json
 import shutil
+import unicodedata
 from pathlib import Path
 from typing import Any, Optional
 
@@ -130,13 +131,18 @@ def create_deck(svc: Any, data: DeckCreate) -> dict[str, Any]:
     return deck_view(svc, deck_id)
 
 
-def list_decks(svc: Any) -> dict[str, Any]:
+def list_decks(svc: Any, query: str = "", status: str | None = None) -> dict[str, Any]:
+    def fold(text: str) -> str:
+        return "".join(char for char in unicodedata.normalize("NFD", text.casefold()) if not unicodedata.combining(char))
+
+    terms = fold(query).split()
     rows = svc.db.query(
         "SELECT d.*, (SELECT COUNT(*) FROM slides s WHERE s.deck_id = d.id) AS n_slides, "
         "(SELECT COUNT(*) FROM slides s WHERE s.deck_id = d.id AND s.status = 'approved') AS n_approved "
         "FROM decks d ORDER BY d.updated_ts DESC, d.created_ts DESC")
     return {"items": [{"id": r["id"], "title": r["title"], "status": r["status"], "language": r["language"], "slides": r["n_slides"],
-                       "approved": r["n_approved"], "updated_at": iso_stamp(r["updated_ts"]), "theme": r["theme"]} for r in rows]}
+                       "approved": r["n_approved"], "updated_at": iso_stamp(r["updated_ts"]), "theme": r["theme"]} for r in rows
+                      if (status is None or r["status"] == status) and all(term in fold(r["title"]) for term in terms)]}
 
 
 def update_deck(svc: Any, deck_id: str, patch: DeckPatch | dict[str, Any]) -> dict[str, Any]:

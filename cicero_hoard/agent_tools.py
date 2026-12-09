@@ -428,8 +428,13 @@ def run_status(svc: Services, args: Empty) -> dict:
     return svc.status()
 
 
-def run_deck_list(svc: Services, args: Empty) -> dict:
-    return store.list_decks(svc)
+class DeckListArgs(BaseModel):
+    query: str = ""
+    status: Literal["draft", "outline", "review", "ready"] | None = None
+
+
+def run_deck_list(svc: Services, args: DeckListArgs) -> dict:
+    return store.list_decks(svc, args.query, args.status)
 
 
 def run_deck_create(svc: Services, a: DeckCreate) -> dict:
@@ -617,9 +622,9 @@ TOOLS: list[Tool] = [
          "Sinónimos: estado, salud, ¿funciona?, modelo disponible.\nKeywords: status, health, counts.",
          Empty, _ann(True), run_status),
     Tool("deck_list",
-         "List presentations with status, slides approved/total and last update. Listar presentaciones.\n"
+         "List presentations with optional title words and status filters, including slide approval counts and last update. Listar presentaciones.\n"
          "Sinónimos: presentaciones, diapositivas, mis decks, buscar presentación.\nKeywords: decks, list, presentations.",
-         Empty, _ann(True), run_deck_list),
+         DeckListArgs, _ann(True), run_deck_list),
     Tool("deck_create",
          "Create a presentation: title, brief, audience, tone, language (es/en), slide count, theme. Crear presentación.\n"
          "Sinónimos: nueva presentación, encargo, charla, guion, pase de diapositivas.\nKeywords: new deck, brief, audience, slides.",

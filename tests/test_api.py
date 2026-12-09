@@ -462,3 +462,11 @@ def test_spa_without_a_built_client(tmp_path, monkeypatch):
     client = _client_with_static(tmp_path, monkeypatch, tmp_path / "nothing")
     r = client.get("/")
     assert r.status_code == 503 and "error" in r.json()
+
+
+def test_filter_library_by_words_and_status(client):
+    target = client.post("/api/decks", json={"title": "Resumen técnico trimestral"}).json()
+    other = client.post("/api/decks", json={"title": "Resumen técnico anual"}).json()
+    client.post(f"/api/decks/{other['id']}/slides", json={"title": "Example"})
+    result = client.get("/api/decks", params={"query": "TECNICO resumen", "status": "draft"})
+    assert result.status_code == 200 and [deck["id"] for deck in result.json()["items"]] == [target["id"]]
