@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { go, useApp } from '../../App.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 import { Busy, Field } from '../../components/ui.jsx';
+import FamilyAddressForm from './FamilyAddressForm.jsx';
 
 const labels = {
   es: { title: 'Buscar fuentes en la familia', query: 'Palabras del pasaje', search: 'Buscar',
@@ -79,6 +80,7 @@ export default function FamilySearch({ decks }) {
         <button type="submit" className="btn min-h-11 sm:min-h-0"
                 disabled={!query.trim() || loading || adding !== null}>{copy.search}</button>
       </form>
+      <FamilyAddressForm />
       {loading && <div className="mt-3"><Busy label={copy.loading} /></div>}
       {error && <p className="help mt-3" role="alert">{error}</p>}
       {items?.length === 0 && <p className="help mt-3" role="status">{copy.empty}</p>}

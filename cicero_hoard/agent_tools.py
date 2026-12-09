@@ -14,7 +14,7 @@ from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
-    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyLinkBody, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
+    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyLinkBody, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
@@ -212,6 +212,12 @@ def run_family_passage(svc: Services, args: FamilyPassageArgs) -> dict:
     from .family_sources import add_passage
 
     return add_passage(svc, args.deck_id, args.uri, args.title, args.text)
+
+
+def run_create_from_family_address(svc: Services, args: FamilyDeckAddress) -> dict:
+    from .family_sources import create_from_address
+
+    return create_from_address(svc, args.uri, args.language)
 
 
 def run_create_family_deck(svc: Services, args: FamilyDeck) -> dict:
@@ -768,6 +774,8 @@ TOOLS: list[Tool] = [
          RehearsalArgs, _ann(False, False, False), run_rehearsal_archive),
     Tool("deck_archive_text", "Archive visible slide text as a family document. Archivar el texto de las diapositivas.",
          DeckIdArgs, _ann(False, False, True), run_family_archive),
+    Tool("deck_from_family_address", "Start a presentation from a family address. Crear desde una dirección.",
+         FamilyDeckAddress, _ann(False, False, False), run_create_from_family_address),
     Tool("deck_from_family_passage", "Prepare a deck with its first family source. Crear una presentación con su primera fuente.",
          FamilyDeck, _ann(False, False, False), run_create_family_deck),
     Tool("deck_get",

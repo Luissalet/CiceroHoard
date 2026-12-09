@@ -25,35 +25,47 @@ def _memory_excerpt(address, app):
     return card["title"], "\n\n".join(excerpts)
 
 
-def add(svc, deck_id, address):
-    deck = decks._deck_row(svc, deck_id)
-    address = address.strip()
+def _record(address):
     uri = urlsplit(address)
     kind, _, key = uri.path.strip("/").partition("/")
     if uri.scheme != "hoard" or not (uri.netloc and kind and key):
         raise CiceroError("Enter a family address (hoard://app/type/id).", code="source_address")
+    return uri, kind, key
 
-    def existing():
-        return svc.db.one("SELECT * FROM sources WHERE deck_id = ? AND origin_uri = ?", (deck_id, address))
 
-    source = existing()
+def _read(svc, uri, kind, key, language):
+    if uri.netloc != "kafka" or kind != "document":
+        return _memory_excerpt(uri._replace(fragment="").geturl(), uri.netloc)
+
+    result = svc.family_call("kafka", "doc_structure", {
+        "doc": unquote(key), "reason": "Read the selected document as a presentation source",
+    }, timeout=10)
+    if not result.get("ok"):
+        raise CiceroError("The document could not be read from its app.", code="source_unavailable")
+    document = result.get("result") or {}
+    text = document.get("markdown") or (document.get("structure") or {}).get("markdown") or ""
+    heading = next((line.lstrip("# ").strip() for line in text.splitlines() if line.startswith("# ")), "")
+    fallback = "Documento de la familia" if language == "es" else "Family document"
+    return document.get("title") or heading or fallback, text
+
+
+def add(svc, deck_id, address):
+    deck = decks._deck_row(svc, deck_id)
+    address = address.strip()
+    uri, kind, key = _record(address)
+    source = svc.db.one("SELECT * FROM sources WHERE deck_id = ? AND origin_uri = ?", (deck_id, address))
     if source is not None:
         return decks._source_dict(source)
-
-    if uri.netloc == "kafka" and kind == "document":
-        result = svc.family_call("kafka", "doc_structure", {
-            "doc": unquote(key), "reason": "Add the selected document as a presentation source",
-        }, timeout=10)
-        if not result.get("ok"):
-            raise CiceroError("The document could not be read from its app.", code="source_unavailable")
-        document = result.get("result") or {}
-        text = document.get("markdown") or (document.get("structure") or {}).get("markdown") or ""
-        heading = next((line.lstrip("# ").strip() for line in text.splitlines() if line.startswith("# ")), "")
-        title = document.get("title") or heading or ("Documento de la familia" if deck["language"] == "es" else "Family document")
-    else:
-        title, text = _memory_excerpt(address, uri.netloc)
-
+    title, text = _read(svc, uri, kind, key, deck["language"])
     return _attach(svc, deck_id, address, title, text)
+
+
+def create_from_address(svc, address, language=None):
+    address = address.strip()
+    uri, kind, key = _record(address)
+    language = language or svc.default_language()
+    title, text = _read(svc, uri, kind, key, language)
+    return create_from_passage(svc, address, title, text, language)
 
 
 def search(query):

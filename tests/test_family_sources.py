@@ -108,3 +108,24 @@ def test_manual_relationship_preserves_locator_and_keeps_source_edges(client, mo
     assert client.get(route).json()["items"] == [{
         "uri": address, "label": "Sample source", "relation": "uses_source", "removable": False,
     }]
+
+
+
+def test_create_presentation_by_family_address_reads_the_document_and_saves_provenance(client, monkeypatch):
+    address = "hoard://kafka/document/sample-record#page:3"
+    calls = []
+
+    def read(app, name, args, timeout):
+        calls.append((app, name, args["doc"]))
+        return {"ok": True, "result": {"structure": {"markdown": "# Sample memo\n\nAn invented finding."}}}
+
+    monkeypatch.setattr(client.svc, "family_call", read)
+    response = client.post("/api/decks/family-address", json={"uri": address, "language": "en"})
+    assert response.status_code == 201, response.json()
+    deck, source = (response.json()[key] for key in ("deck", "source"))
+    assert calls == [("kafka", "doc_structure", "sample-record")]
+    assert deck["title"] == "Sample memo" and deck["language"] == "en"
+    assert deck["sources"] == [source] and source["origin_uri"] == address
+    content = client.get(f"/api/decks/{deck['id']}/sources/{source['id']}").json()
+    assert content["text"] == f"{address}\n\n# Sample memo\n\nAn invented finding."
+    assert client.svc.hub.links[0][:3] == (f"hoard://cicero/deck/{deck['id']}", address, "uses_source")

@@ -43,3 +43,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `deck_export` acepta `slide_ids` para exportar una selección en ese orden y devolver el enlace de descarga. Si se omite, exporta la presentación completa.
+
+
+`deck_from_family_address` lee un documento del archivo o recupera el texto que sirve la memoria para la dirección indicada. Crea una presentación con ese texto como primera fuente y conserva la dirección de origen.

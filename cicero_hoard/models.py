@@ -452,6 +452,11 @@ class FamilyPassage(BaseModel):
     text: str
 
 
+class FamilyDeckAddress(BaseModel):
+    uri: str
+    language: Language | None = None
+
+
 class FamilyDeck(FamilyPassage):
     language: Language | None = None
 
