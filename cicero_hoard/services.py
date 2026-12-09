@@ -245,12 +245,21 @@ class Services:
             return {"started": False, "running": True, **design_audit.enable_design(self)}
         return {**design_audit.start_vitruvius(self)}
 
-    def preview_html(self, deck_id: str, slide_id: Optional[str] = None, mode: str = 'stacked',layout: Optional[str] = None) -> str:
+    def preview_html(self, deck_id: str, slide_id: Optional[str] = None, mode: str = 'stacked',
+                     layout: Optional[str] = None, *, revision: int | None = None) -> str:
         deck = store.deck_view(self, deck_id)
         from .advanced import hydrate
-        deck=hydrate(self,deck)
+
         if slide_id is not None:
-            store.get_slide(self, deck_id, slide_id)  # NotFound when it is not in this deck
+            if revision is None:
+                store.get_slide(self, deck_id, slide_id)  # NotFound when it is not in this deck
+            else:
+                snapshot = store.revision_snapshot(self, deck_id, slide_id, revision)
+                slide = next(item for item in deck["slides"] if item["id"] == slide_id)
+                slide.update({key: snapshot[key] for key in store.SLIDE_FIELDS if key in snapshot})
+                slide["revision"] = revision
+                slide["blocks"] = store._available_blocks(self, deck_id, slide["blocks"])
+        deck = hydrate(self, deck)
         if layout:
             from .models import LAYOUTS
             if not slide_id or layout not in LAYOUTS:raise CiceroError('Choose a slide and a supported composition.')

@@ -13,6 +13,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 ## Qué hace
 
 ### Presentaciones, fuentes y diapositivas
+- **Comparar revisiones.** Desde el historial puedes ver una diapositiva guardada junto a la actual y leer las notas de las dos antes de restaurar una versión.
 - **Biblioteca.** Busca por título, filtra por estado y retoma la última diapositiva que abriste en este navegador. Fija las presentaciones para verlas primero o mostrar solo las fijadas.
 - **Memoria central.** Publica o actualiza desde la biblioteca una ficha con la dirección de la presentación, título, resumen del encargo, idioma y enlaces a las fuentes aportadas por la familia.
 - **Fuentes de la familia.** Añade un documento desde una dirección de familia en la tarjeta de la biblioteca. Cicero guarda la dirección junto a la fuente para abrir el original desde el encargo. Desde la biblioteca puedes buscar en la memoria central y añadir el pasaje que elijas con su enlace al fragmento original. También puedes crear una presentación con ese pasaje como primera fuente.
@@ -119,7 +120,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 
 - Estado y presentaciones: `cicero_status`, `deck_list`, `deck_create`, `deck_from_family_passage`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Fuentes y esquema: `source_add`, `source_add_family`, `source_search_family`, `source_add_family_passage`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
-- Diapositivas: `slides_generate`, `slide_get`, `slide_add`, `slides_add`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
+- Diapositivas: `slides_generate`, `slide_get`, `slide_add`, `slides_add`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revision_compare`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Revisión y diseño: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.
 - Temas y plantillas: `deck_theme`, `theme_from_tokens`, `deck_theme_from_preset`, `theme_delete`, `template_inspect`, `deck_template`, `deck_chrome`.
 - Visuales: `visual_catalog`, `slide_visual_update`, `slide_variants`, `deck_scene`, `deck_present`.

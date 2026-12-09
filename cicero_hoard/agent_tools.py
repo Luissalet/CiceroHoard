@@ -310,6 +310,14 @@ class SlideApproveArgs(SlideRefArgs):
     approved: bool = Field(True, description="false removes the approval.")
 
 
+class SlideCompareArgs(SlideRefArgs):
+    revision: int
+
+
+def run_slide_compare(svc: Services, args: SlideCompareArgs) -> dict:
+    return store.compare_revision(svc, args.deck_id, args.slide_id, args.revision)
+
+
 class SlideRevertArgs(SlideRefArgs):
     revision: Optional[int] = Field(None, ge=1, description="Restore this revision as a new one; omit to list the revisions.")
 
@@ -753,6 +761,8 @@ TOOLS: list[Tool] = [
          "Approve a slide the person accepted (approved=false removes it). Aprobar diapositiva.\n"
          "The deck is ready when all slides are approved. Sinónimos: dar por buena, validar, revisar.\nKeywords: approve, review.",
          SlideApproveArgs, _ann(False, False, True), run_slide_approve),
+    Tool("slide_revision_compare", "Compare a saved slide revision with the current slide. Comparar revisiones.",
+         SlideCompareArgs, _ann(True), run_slide_compare, capped=False),
     Tool("slide_revert",
          "List a slide's revisions, or restore one as a new revision. Revisiones y deshacer.\n"
          "Sinónimos: versiones, volver atrás, deshacer cambios, historial.\nKeywords: revisions, revert, undo, history.",

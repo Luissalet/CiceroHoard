@@ -510,6 +510,27 @@ def list_revisions(svc: Any, deck_id: str, slide_id: str) -> dict[str, Any]:
                        "snapshot": jload(r["snapshot"], {})} for r in rows]}
 
 
+def revision_snapshot(svc: Any, deck_id: str, slide_id: str, revision: int) -> dict[str, Any]:
+    _slide_row(svc, deck_id, slide_id)
+    row = svc.db.one("SELECT snapshot FROM revisions WHERE slide_id = ? AND revision = ?", (slide_id, revision))
+    if row is None:
+        raise NotFound(f"Revision {revision} of slide {slide_id} does not exist.")
+    return jload(row["snapshot"], {})
+
+
+def compare_revision(svc: Any, deck_id: str, slide_id: str, revision: int) -> dict[str, Any]:
+    from urllib.parse import quote
+
+    before = revision_snapshot(svc, deck_id, slide_id, revision)
+    current = get_slide(svc, deck_id, slide_id)
+    base = f"/api/decks/{quote(deck_id, safe='')}/slides/{quote(slide_id, safe='')}"
+    return {
+        "before": {**before, "preview_url": f"{base}/revisions/{revision}/preview.html"},
+        "current": {**current, "preview_url": f"{base}/preview.html"},
+        "changed_fields": [field for field in SLIDE_FIELDS if before.get(field) != current.get(field)],
+    }
+
+
 def revert_slide(svc: Any, deck_id: str, slide_id: str, revision: int) -> dict[str, Any]:
     row = _slide_row(svc, deck_id, slide_id)
     target = svc.db.one("SELECT snapshot FROM revisions WHERE slide_id = ? AND revision = ?", (slide_id, revision))

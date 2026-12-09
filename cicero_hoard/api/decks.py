@@ -80,6 +80,16 @@ def slide_preview(request: Request, deck_id: str, slide_id: str):
     return HTMLResponse(services(request).preview_html(deck_id, slide_id), headers=PREVIEW_HEADERS)
 
 
+@router.get("/decks/{deck_id}/slides/{slide_id}/revisions/{revision}/compare")
+def compare_slide_revision(request: Request, deck_id: str, slide_id: str, revision: int):
+    return tool(request, "slide_revision_compare", deck_id=deck_id, slide_id=slide_id, revision=revision)
+
+
+@router.get("/decks/{deck_id}/slides/{slide_id}/revisions/{revision}/preview.html", response_class=HTMLResponse)
+def preview_slide_revision(request: Request, deck_id: str, slide_id: str, revision: int):
+    return HTMLResponse(services(request).preview_html(deck_id, slide_id, revision=revision), headers=PREVIEW_HEADERS)
+
+
 @router.get('/decks/{deck_id}/slides/{slide_id}/variant.html',response_class=HTMLResponse)
 def variant_preview(request: Request,deck_id: str,slide_id: str,layout: str):
     return HTMLResponse(services(request).preview_html(deck_id,slide_id,layout=layout),headers=PREVIEW_HEADERS)

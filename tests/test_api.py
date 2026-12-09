@@ -505,3 +505,23 @@ def test_presentation_pins_persist_and_sort_the_library(client, monkeypatch):
     assert [item["id"] for item in pinned_only] == [earlier["id"]]
     assert client.patch(route, json={"pinned": False}).json()["pinned"] is False
     assert client.get("/api/decks", params={"pinned": True}).json()["items"] == []
+
+
+def test_revision_comparison_renders_the_saved_slide_without_changing_current_state(client):
+    deck_id = client.post("/api/decks", json={"title": "Sample revision deck"}).json()["id"]
+    route = f"/api/decks/{deck_id}/slides"
+    slide = client.post(route, json={"title": "Earlier sample heading", "notes": "Earlier notes"}).json()
+    slide_route = f"{route}/{slide['id']}"
+    updated = client.patch(slide_route, json={"title": "Current sample heading", "notes": "Current notes"}).json()
+
+    response = client.get(f"{slide_route}/revisions/1/compare")
+    assert response.status_code == 200
+    comparison = response.json()
+    assert comparison["changed_fields"] == ["title", "notes"]
+    assert comparison["before"]["notes"] == "Earlier notes"
+    assert comparison["current"]["notes"] == "Current notes"
+    earlier_html = client.get(comparison["before"]["preview_url"]).text
+    current_html = client.get(comparison["current"]["preview_url"]).text
+    assert "Earlier sample heading" in earlier_html and "Current sample heading" not in earlier_html
+    assert "Current sample heading" in current_html
+    assert client.get(slide_route).json()["revision"] == updated["revision"]

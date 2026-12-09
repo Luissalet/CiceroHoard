@@ -5,7 +5,8 @@ import { useDeck, useDirty } from "../../components/deckContext.js";
 import { ConfirmButton, Field, Section } from "../../components/ui.jsx";
 import { BLOCK_TYPES, LAYOUTS, clock } from "../../format.js";
 import BlockEditor from "./BlockEditor.jsx";
-import { FamilyLinksOf } from "../../components/FamilyLinks.jsx";
+import FamilyLinks, { FamilyLinksOf } from "../../components/FamilyLinks.jsx";
+import SlideFrame from "../../components/SlideFrame.jsx";
 import { blockToApi, blockToDraft, duplicateSlideBody, newBlock } from "./blocks.js";
 import {Play,Eye} from 'lucide-react';
 import DataPanel from './DataPanel.jsx';
@@ -24,8 +25,25 @@ const toDraft = (slide) => ({
 
 function Revisions({ slide }) {
   const { t, lang } = useApp();
-  const { deckId, run, busy, reload } = useDeck();
+  const { deck, deckId, run, busy, reload } = useDeck();
   const [items, setItems] = useState(null);
+  const [comparison, setComparison] = useState(null);
+  const labels = lang === "en"
+    ? { compare: "Compare", section: "Revision comparison", current: "Current saved slide", failed: "Could not load the comparison." }
+    : { compare: "Comparar", section: "Comparación de revisiones", current: "Diapositiva guardada actual", failed: "No se ha podido cargar la comparación." };
+  const compare = async revision => {
+    if (comparison?.before.revision === revision) {
+      setComparison(null);
+      return;
+    }
+    const result = await run(t("busy_loading"), async () => {
+      const base = `/api/decks/${encodeURIComponent(deckId)}/slides/${encodeURIComponent(slide.id)}`;
+      const response = await fetch(`${base}/revisions/${revision}/compare`);
+      if (!response.ok) throw new Error(labels.failed);
+      return response.json();
+    });
+    if (result) setComparison(result);
+  };
   const load = async () => {
     const res = await run(t("busy_loading"), () => api.slideRevisions(deckId, slide.id));
     if (res) setItems((res.items || []).slice().sort((a, b) => b.revision - a.revision));
@@ -45,16 +63,39 @@ function Revisions({ slide }) {
               <span className="chip num">{t("revision_n", { n: r.revision })}</span>
               <span>{t(`reason_${r.reason}`)}</span>
               <span className="help">{clock(r.created_at, lang)}</span>
-              <span className="ml-auto">
+              <span className="ml-auto flex flex-wrap gap-2">
                 {r.revision === slide.revision ? (
                   <span className="chip chip-ok">{t("revision_current")}</span>
                 ) : (
-                  <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => revert(r.revision)} aria-label={t("revision_restore_n", { n: r.revision })}>{t("revision_restore")}</button>
+                  <>
+                    <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy}
+                            aria-label={`${labels.compare} ${t("revision_n", { n: r.revision })}`}
+                            aria-pressed={comparison?.before.revision === r.revision}
+                            onClick={() => compare(r.revision)}>{labels.compare}</button>
+                    <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy}
+                            onClick={() => revert(r.revision)}
+                            aria-label={t("revision_restore_n", { n: r.revision })}>{t("revision_restore")}</button>
+                  </>
                 )}
               </span>
             </li>
           ))}
         </ul>
+        {comparison && <section className="mt-4 grid gap-3 md:grid-cols-2" aria-label={labels.section}>
+          {[comparison.before, comparison.current].map((version, index) => {
+            const title = index === 0 ? t("revision_n", { n: version.revision }) : labels.current;
+            return (
+              <div key={version.revision} className="min-w-0 space-y-2">
+                <h3 className="font-semibold">{title}</h3>
+                <SlideFrame key={version.preview_url} deckId={deckId} slide={version} theme={deck.theme}
+                            title={title} src={version.preview_url} />
+                <FamilyLinks className="help whitespace-pre-wrap [overflow-wrap:anywhere]" lang={lang}>
+                  {version.notes || t("notes_empty")}
+                </FamilyLinks>
+              </div>
+            );
+          })}
+        </section>}
       </div>
     </details>
   );

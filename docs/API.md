@@ -121,6 +121,8 @@ when there is no brief and no source to work from. When no model is reachable it
 | `PATCH /api/decks/{id}/slides/approval` | `{approved?, slide_ids?}` | updated deck and number of changed slides. Omit IDs to apply to all slides. |
 | `POST /api/decks/{id}/slides/{slide}/approve` | | the slide, `status: "approved"` |
 | `POST /api/decks/{id}/slides/{slide}/unapprove` | | the slide, `status: "draft"` |
+| `GET /api/decks/{id}/slides/{slide}/revisions/{revision}/compare` | | the snapshots, changed fields and preview URLs |
+| `GET /api/decks/{id}/slides/{slide}/revisions/{revision}/preview.html` | | the saved slide rendered with the presentation theme |
 | `GET /api/decks/{id}/slides/{slide}/revisions` | | `{items: [{slide_id, revision, created_at, reason, snapshot}]}`, newest first |
 | `POST /api/decks/{id}/slides/{slide}/revert` | `{revision}` | the slide, restored as a new revision with reason `reverted` |
 | `POST /api/decks/{id}/slides/{slide}/image` | `{prompt?}` | the slide with the generated picture; 400 `image_studio_unavailable` without a studio |
