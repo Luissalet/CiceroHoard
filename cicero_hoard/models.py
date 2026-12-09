@@ -441,6 +441,12 @@ class DeckCreate(_Body):
     theme: Optional[str] = Field(None, max_length=40)
 
 
+class MarkdownDeckBody(BaseModel):
+    markdown: str
+    title: str = ""
+    language: Language | None = None
+
+
 class FamilyLinkBody(BaseModel):
     uri: str
     label: str = ""

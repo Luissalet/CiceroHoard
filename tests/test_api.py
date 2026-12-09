@@ -595,3 +595,23 @@ def test_search_result_preview_renders_only_its_matching_slide(client):
     response = client.get(result["preview_url"])
     assert response.status_code == 200
     assert "Selected heading" in response.text and "Alternate heading" not in response.text
+
+
+
+def test_markdown_import_creates_editable_slides_with_notes(client):
+    markdown = (
+        "# Sample opening\n## The first part\n\n- One point\n- Another point\n"
+        "<!-- Notes: Keep this note. -->\n\n---\n\n# Sample results\n\nA mock finding."
+    )
+    response = client.post("/api/decks/markdown", json={"markdown": markdown, "language": "en"})
+    assert response.status_code == 201, response.json()
+    imported = response.json()
+    deck = client.get(f"/api/decks/{imported['deck_id']}").json()
+    assert deck["title"] == "Sample opening"
+    first, second = deck["slides"]
+    assert imported["slide_ids"] == [first["id"], second["id"]]
+    assert first["subtitle"] == "The first part" and first["notes"] == "Keep this note."
+    assert first["blocks"] == [{"type": "bullets", "items": ["One point", "Another point"]}]
+    assert second["blocks"] == [{"type": "text", "text": "A mock finding."}]
+    changed = client.patch(f"/api/decks/{deck['id']}/slides/{first['id']}", json={"title": "Editable sample"})
+    assert changed.status_code == 200 and changed.json()["title"] == "Editable sample"

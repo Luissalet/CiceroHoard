@@ -16,6 +16,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - **Compare revisions.** See a saved slide beside the current slide and read both sets of speaker notes before restoring a version.
 - **Library.** Search by title, filter by status and resume the last slide you opened on this browser. Pin presentations to keep them first or filter the library to pinned items.
 - **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.
+- **Import Markdown.** Paste a draft from the library to turn headings, subtitles, bullet lists, paragraphs and speaker notes into editable slides.
 - **Reuse slides.** Select and order slides in Review to copy them as editable drafts at the end of another presentation. The copies keep their notes, cited sources and assets.
 - **Search inside slides.** Search saved titles, visible text and speaker notes from the library. Preview a result in the library or open the exact slide in the editor.
 - **Quick preview.** Open a slide from its library card to see the last slide you visited, or the first slide, and jump straight into its editor.
@@ -124,7 +125,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 <details>
 <summary>Built-in MCP tools by group</summary>
 
-- Status and decks: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_family_address`, `deck_from_family_passage`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Status and decks: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_markdown`, `deck_from_family_address`, `deck_from_family_passage`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Sources and outline: `source_add`, `source_add_family`, `source_search_family`, `source_add_family_passage`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Slides: `slides_generate`, `slide_search`, `slide_get`, `slide_add`, `slides_add`, `slides_copy_to_deck`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revision_compare`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Review and design: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.

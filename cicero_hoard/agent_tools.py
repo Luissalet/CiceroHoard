@@ -14,7 +14,7 @@ from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
-    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyLinkBody, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
+    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyLinkBody, FamilyPassage, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES,
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
@@ -562,6 +562,12 @@ def run_deck_list(svc: Services, args: DeckListArgs) -> dict:
     return store.list_decks(svc, args.query, args.status, args.pinned)
 
 
+def run_deck_from_markdown(svc: Services, args: MarkdownDeckBody) -> dict:
+    from .markdown_import import create
+
+    return create(svc, args.markdown, args.title, args.language)
+
+
 def run_deck_create(svc: Services, a: DeckCreate) -> dict:
     return store.create_deck(svc, a)
 
@@ -750,6 +756,8 @@ TOOLS: list[Tool] = [
          "List presentations by title, status or pin, with approval counts. Listar presentaciones.\n"
          "Sinónimos: presentaciones, diapositivas, mis decks, buscar presentación.\nKeywords: decks, list, presentations.",
          DeckListArgs, _ann(True), run_deck_list),
+    Tool("deck_from_markdown", "Create editable slides from pasted Markdown. Crear una presentación desde Markdown.",
+         MarkdownDeckBody, _ann(False, False, False), run_deck_from_markdown),
     Tool("deck_create",
          "Create a presentation: title, brief, audience, tone, language (es/en), slide count, theme. Crear presentación.\n"
          "Sinónimos: nueva presentación, encargo, charla, guion, pase de diapositivas.\nKeywords: new deck, brief, audience, slides.",

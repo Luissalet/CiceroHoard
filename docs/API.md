@@ -45,6 +45,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/slides/search?query=…&offset=0` | | `{items, next_offset}`. Items include the deck and slide IDs, matched field, excerpt and direct preview and editor URLs. |
 | `GET /api/decks` | Query: `query?` (title words), `status?`, `pinned?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme, pinned}]}` |
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
+| `POST /api/decks/markdown` | `{markdown, title?, language?}` | 201, `{deck_id, slide_ids, title}` for the editable drafts |
 | `POST /api/decks/family-address` | `{uri, language?}` | 201, `{deck, source}` after reading a record by its family address |
 | `POST /api/decks/family` | `{uri, title?, text, language?}` | 201, `{deck, source}` for a new presentation and its first source |
 | `POST /api/decks/{id}/duplicate` | Optional `{title?, slide_ids?}` with slide IDs in the requested order | 201, an independent editable copy of the deck with linked data saved as snapshots |

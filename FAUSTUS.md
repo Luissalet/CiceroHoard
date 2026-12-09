@@ -46,3 +46,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `deck_from_family_address` lee un documento del archivo o recupera el texto que sirve la memoria para la dirección indicada. Crea una presentación con ese texto como primera fuente y conserva la dirección de origen.
+
+
+`deck_from_markdown` convierte un borrador Markdown en diapositivas editables y devuelve la presentación y los identificadores para abrirlas. Usa `#` para los títulos, `##` para los subtítulos y `<!-- Notas: … -->` para las notas del orador.
