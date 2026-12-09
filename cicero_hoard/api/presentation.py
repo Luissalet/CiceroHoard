@@ -11,6 +11,11 @@ router=APIRouter(prefix='/api')
 async def rehearsal(request:Request,deck_id:str):
     return tool(request,'deck_rehearsal',**{**await request.json(),'deck_id':deck_id})
 
+@router.patch('/decks/{deck_id}/rehearsal/notes')
+async def rehearsal_notes(request: Request, deck_id: str):
+    return tool(request, 'deck_rehearsal_notes', **{**await request.json(), 'deck_id': deck_id})
+
+
 @router.get('/decks/{deck_id}/rehearsal.txt',response_class=PlainTextResponse)
 def rehearsal_download(request:Request,deck_id:str):
     plan = tool(request,'deck_rehearsal',**{**dict(request.query_params),'deck_id':deck_id})

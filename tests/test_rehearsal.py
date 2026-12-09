@@ -98,3 +98,28 @@ def test_optimistic_assumptions_cannot_make_a_long_speech_look_safe():
 @pytest.mark.parametrize('ratio',[-0.1,1,1.5])
 def test_invalid_reserve_is_rejected(ratio):
     with pytest.raises(CiceroError):rehearsal_plan(_deck(['x']),reserve_ratio=ratio)
+
+
+def test_save_speaker_script_updates_notes_as_one_operation(client):
+    from cicero_hoard import decks
+
+    svc = client.svc
+    deck_id = client.post("/api/decks", json={"title": "Sample rehearsal"}).json()["id"]
+    first = decks.add_slide(svc, deck_id, title="First slide", notes="Original opening")
+    second = decks.add_slide(svc, deck_id, title="Second slide", notes="Original closing")
+    body = {"changes": [
+        {"slide_id": first["id"], "expected_revision": first["revision"], "notes": "A longer opening for the rehearsal"},
+        {"slide_id": second["id"], "expected_revision": second["revision"] + 1, "notes": "A new conclusion"},
+    ]}
+    route = f"/api/decks/{deck_id}/rehearsal/notes"
+    assert client.patch(route, json=body).status_code == 409
+    assert decks.get_slide(svc, deck_id, first["id"])["notes"] == "Original opening"
+
+    body["changes"][1]["expected_revision"] = second["revision"]
+    saved = client.patch(route, json=body)
+    assert saved.status_code == 200, saved.json()
+    assert [slide["notes"] for slide in saved.json()["slides"]] == [
+        change["notes"] for change in body["changes"]
+    ]
+    plan = client.post(f"/api/decks/{deck_id}/rehearsal", json={}).json()
+    assert [item["word_count"] for item in plan["timeline"]] == [6, 3]

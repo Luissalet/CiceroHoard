@@ -117,6 +117,29 @@ def run_deck_duplicate(svc: Services, args: DeckDuplicateArgs) -> dict:
     return duplicate(svc, args.deck_id, args.title and args.title.strip())
 
 
+class SpeakerNoteChange(BaseModel):
+    slide_id: str
+    notes: str = Field(..., max_length=6000)
+    expected_revision: int
+
+
+class RehearsalNotesArgs(DeckIdArgs):
+    changes: list[SpeakerNoteChange]
+
+
+def run_rehearsal_notes(svc: Services, args: RehearsalNotesArgs) -> dict:
+    with svc.db.transaction():
+        store._deck_row(svc, args.deck_id)
+        for change in args.changes:
+            slide = store.get_slide(svc, args.deck_id, change.slide_id)
+            if slide["notes"] == change.notes:
+                continue
+            store.patch_slide(svc, args.deck_id, change.slide_id,
+                              {"notes": change.notes, "expected_revision": change.expected_revision},
+                              reason="edited in rehearsal")
+        return store.deck_view(svc, args.deck_id)
+
+
 class RehearsalArgs(DeckIdArgs):
     language: Optional[Language] = Field(None, description="Language of the portable speaker script; defaults to the deck language.")
     duration_minutes: float = Field(15, ge=1, le=180)
@@ -667,6 +690,8 @@ TOOLS: list[Tool] = [
          "Reorder the slides: pass every slide id in the new order. Reordenar diapositivas.\n"
          "Sinónimos: mover, cambiar el orden, subir, bajar.\nKeywords: reorder, move, order.",
          ReorderArgs, _ann(False, False, True), run_slides_reorder),
+    Tool("deck_rehearsal_notes", "Save speaker notes for several slides in one operation. Guardar el guion del orador.",
+         RehearsalNotesArgs, _ann(False, False, True), run_rehearsal_notes),
     Tool("deck_rehearsal", "Plan a timed rehearsal from speaker notes; separate the main talk from support slides.\n"
          "Returns a target schedule, a speech estimate and portable text with saved notes (language: es/en). Does not measure actual speech or change the deck.\n"
          "Keywords: rehearsal, timed talk, speaker schedule. Ensayo, guion cronometrado, diapositivas de apoyo.",

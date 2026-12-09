@@ -5,6 +5,7 @@ import { useDeck } from '../../components/deckContext.js';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 import { Empty } from '../../components/ui.jsx';
 import MeasuredRuns from './MeasuredRuns.jsx';
+import SpeakerScript from './SpeakerScript.jsx';
 
 function clock(seconds) {
   const amount = Math.abs(seconds);
@@ -35,7 +36,7 @@ export default function Rehearsal() {
     }));
     if (result) setPlan(result);
   };
-  useEffect(() => { if (slides.length) void calculate(); }, [deckId, deck.updated_at, lang]);
+  useEffect(() => { if (slides.length) void calculate(); }, [deckId, deck.content_version, lang]);
   const copy = async () => {
     try { await navigator.clipboard.writeText(plan.text); notify(t('rehearsal_copied')); }
     catch { notify(t('rehearsal_copy_failed')); }
@@ -50,6 +51,7 @@ export default function Rehearsal() {
   return <section className="rehearsal-page" aria-labelledby="rehearsal-title">
     <h2 id="rehearsal-title" className="text-lg font-semibold">{t('rehearsal_title')}</h2>
     <p className="help mt-1 mb-5">{t('rehearsal_help')}</p>
+    <SpeakerScript pace={Number(options.words_per_minute) || 130} onOpenSlide={edit} />
     <form onSubmit={calculate} className="rehearsal-settings">
       <label><span className="label">{t('target_minutes')}</span><input className="field" name="duration_minutes" type="number" min="1" max="180" step="0.5" required disabled={!!busy} value={options.duration_minutes} onChange={change}/></label>
       <label><span className="label">{t('rehearsal_pace')}</span><input className="field" name="words_per_minute" type="number" min="80" max="240" required disabled={!!busy} value={options.words_per_minute} onChange={change}/></label>

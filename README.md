@@ -42,6 +42,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - Images: upload your own or ask Prospero's Hoard for one per slide.
 
 ### Data and live presentation
+- **Speaker script.** Edit the notes of several slides from Rehearsal, with a reading time estimate for each. Saving updates the timing plan.
 - Import CSV, TSV and XLSX as immutable datasets, filter, group and sort them reproducibly, map them to charts and tables, and link them to local or URL sources, spreadsheets, SQL queries or a Nightingale chart or table that refresh as snapshots; a Nightingale source keeps its dataset, version, query and fingerprint in the snapshot's origin.
 - Live presentation with separate presenter and audience URLs, stages, blackout, timer and audience polls. The audience view omits speaker notes. The editor supports collaborative slide editing and presence.
 - Timed rehearsal planning from the speaker notes, and measured rehearsals from the presenter console compared with the plan.
@@ -119,7 +120,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 - Motion, navigation and media: `deck_animations`, `deck_transitions`, `deck_navigation`, `deck_media_control`, `media_import`, `media_get`, `scene_model_import`.
 - Data: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`.
 - Live and collaboration: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
-- Rehearsal and export: `deck_rehearsal`, `deck_rehearsal_runs`, `deck_export`, `deck_handout_designcraft`.
+- Rehearsal and export: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_rehearsal_runs`, `deck_export`, `deck_handout_designcraft`.
 - Defects from a rehearsal: `deck_defects_receive`, `deck_defects`.
 - Craft apps: `craft_discover`, `craft_call`, `vector_figure_create`.
 

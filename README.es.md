@@ -42,6 +42,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - Imágenes: sube las tuyas o pide una por diapositiva a Prospero's Hoard.
 
 ### Datos y presentación en directo
+- **Guion del orador.** Edita las notas de varias diapositivas en Ensayo con el tiempo estimado de lectura. Al guardar se actualiza el plan de tiempos.
 - Importa CSV, TSV y XLSX como conjuntos inmutables, fíltralos, agrúpalos y ordénalos de forma reproducible, asócialos a gráficos y tablas y enlázalos a fuentes locales o URL, hojas de cálculo, consultas SQL o un gráfico o tabla de Nightingale que se refrescan como instantáneas; una fuente de Nightingale guarda en el origen de la instantánea su conjunto de datos, versión, consulta y huella.
 - Presentación en directo con URL separadas para presentador y público, pasos, pantalla en negro, cronómetro y encuestas al público. La vista del público omite las notas del orador. El editor permite editar diapositivas en colaboración y ver quién está presente.
 - Planificación de ensayos con tiempo a partir de las notas del orador y ensayos medidos desde la consola del presentador, comparados con el plan.
@@ -119,7 +120,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 - Movimiento, navegación y medios: `deck_animations`, `deck_transitions`, `deck_navigation`, `deck_media_control`, `media_import`, `media_get`, `scene_model_import`.
 - Datos: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`.
 - Directo y colaboración: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
-- Ensayo y exportación: `deck_rehearsal`, `deck_rehearsal_runs`, `deck_export`, `deck_handout_designcraft`.
+- Ensayo y exportación: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_rehearsal_runs`, `deck_export`, `deck_handout_designcraft`.
 - Defectos de un ensayo: `deck_defects_receive`, `deck_defects`.
 - Apps Craft: `craft_discover`, `craft_call`, `vector_figure_create`.
 
