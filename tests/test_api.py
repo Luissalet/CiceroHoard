@@ -559,6 +559,7 @@ def test_library_search_opens_a_saved_slide_by_its_notes_or_content(client):
         "deck_id": deck_id, "deck_title": "Sample library", "slide_id": slide["id"], "position": 2,
         "title": "Experiment", "field": "notes", "excerpt": "Comprobar el cubo de cobalto.",
         "editor_url": f"#/deck/{deck_id}/slides?slide={slide['id']}",
+        "preview_url": f"/api/decks/{deck_id}/slides/{slide['id']}/preview.html",
     }]
     body = client.get(search, params={"query": "caida grava"}).json()["items"]
     assert [item["slide_id"] for item in body] == [slide["id"]] and body[0]["field"] == "body"
@@ -583,3 +584,14 @@ def test_export_selected_slides_keeps_order_and_editable_notes(client):
     assert [slide.shapes.title.text for slide in presentation.slides] == ["Sample evidence", "Sample opening"]
     assert [slide.notes_slide.notes_text_frame.text for slide in presentation.slides] == ["Keep this note.", "Opening note."]
     assert [slide["id"] for slide in client.get(route).json()["slides"]] == [slide["id"] for slide in slides]
+
+
+def test_search_result_preview_renders_only_its_matching_slide(client):
+    deck_id = client.post("/api/decks", json={"title": "Sample preview search"}).json()["id"]
+    route = f"/api/decks/{deck_id}/slides"
+    client.post(route, json={"title": "Alternate heading", "notes": "Mock item"})
+    client.post(route, json={"title": "Selected heading", "notes": "Mock item"})
+    result = client.get("/api/slides/search", params={"query": "mock item"}).json()["items"][1]
+    response = client.get(result["preview_url"])
+    assert response.status_code == 200
+    assert "Selected heading" in response.text and "Alternate heading" not in response.text

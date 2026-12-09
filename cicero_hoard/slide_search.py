@@ -55,5 +55,6 @@ def search(svc, query, offset=0):
             "deck_id": deck_id, "deck_title": row["deck_title"], "slide_id": slide_id,
             "position": row["position"], "title": title, "field": kind, "excerpt": _excerpt(text, matched),
             "editor_url": f"#/deck/{deck_id}/slides?slide={slide_id}",
+            "preview_url": f"/api/decks/{deck_id}/slides/{slide_id}/preview.html",
         })
     return {"items": items, "next_offset": None}

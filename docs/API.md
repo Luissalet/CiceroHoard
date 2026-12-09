@@ -42,7 +42,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 
 | method and path | body | answer |
 | --- | --- | --- |
-| `GET /api/slides/search?query=…&offset=0` | | `{items, next_offset}`. Items include the deck and slide IDs, matched field, excerpt and direct editor URL. |
+| `GET /api/slides/search?query=…&offset=0` | | `{items, next_offset}`. Items include the deck and slide IDs, matched field, excerpt and direct preview and editor URLs. |
 | `GET /api/decks` | Query: `query?` (title words), `status?`, `pinned?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme, pinned}]}` |
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
 | `POST /api/decks/family-address` | `{uri, language?}` | 201, `{deck, source}` after reading a record by its family address |

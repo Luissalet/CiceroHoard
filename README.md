@@ -17,7 +17,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - **Library.** Search by title, filter by status and resume the last slide you opened on this browser. Pin presentations to keep them first or filter the library to pinned items.
 - **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.
 - **Reuse slides.** Select and order slides in Review to copy them as editable drafts at the end of another presentation. The copies keep their notes, cited sources and assets.
-- **Search inside slides.** Search saved titles, visible text and speaker notes from the library. Results open the exact slide in the editor.
+- **Search inside slides.** Search saved titles, visible text and speaker notes from the library. Preview a result in the library or open the exact slide in the editor.
 - **Quick preview.** Open a slide from its library card to see the last slide you visited, or the first slide, and jump straight into its editor.
 - **Direct relationships.** Open Family on a library card to link a record by its address, including a page or passage. Open the linked item from the card or remove the manual link. Existing source and archive relationships also appear here.
 - **Family sources.** Add a document from a family address in a library card. Cicero keeps its address with the source so you can open the original from the brief. Search central memory from the library and add a selected passage with its precise origin. You can also start a new presentation with that passage as its first source. You can also paste a known family address to create a presentation and attach its document as the first source.
