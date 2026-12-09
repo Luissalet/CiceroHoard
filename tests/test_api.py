@@ -541,3 +541,25 @@ def test_library_quick_preview_uses_the_requested_slide_or_falls_back_to_the_cov
     assert selected["editor_url"] == f"#/deck/{deck_id}/slides?slide={detail['id']}"
     assert "Sample details" in client.get(selected["preview_url"]).text
     assert client.get(route, params={"slide_id": "missing"}).json()["slide"]["id"] == cover["id"]
+
+
+def test_library_search_opens_a_saved_slide_by_its_notes_or_content(client):
+    deck_id = client.post("/api/decks", json={"title": "Sample library"}).json()["id"]
+    route = f"/api/decks/{deck_id}/slides"
+    client.post(route, json={"title": "Unrelated slide", "notes": "Sample opening."})
+    slide = client.post(route, json={
+        "title": "Experiment", "notes": "Comprobar el cubo de cobalto.",
+        "blocks": [{"type": "text", "text": "Se observó la caída sobre grava."}],
+    }).json()
+
+    search = "/api/slides/search"
+    notes = client.get(search, params={"query": "COBALTO"}).json()
+    assert notes["next_offset"] is None
+    assert notes["items"] == [{
+        "deck_id": deck_id, "deck_title": "Sample library", "slide_id": slide["id"], "position": 2,
+        "title": "Experiment", "field": "notes", "excerpt": "Comprobar el cubo de cobalto.",
+        "editor_url": f"#/deck/{deck_id}/slides?slide={slide['id']}",
+    }]
+    body = client.get(search, params={"query": "caida grava"}).json()["items"]
+    assert [item["slide_id"] for item in body] == [slide["id"]] and body[0]["field"] == "body"
+    assert client.get(search, params={"query": "missing"}).json()["items"] == []

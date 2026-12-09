@@ -37,3 +37,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `deck_archive_script` envía las notas guardadas y los tiempos estimados de Ensayo al archivo documental. Devuelve la dirección del documento, que incluye la dirección de la presentación de origen.
+
+
+`slide_search` busca términos en el título, el texto visible y las notas guardadas de las diapositivas. Devuelve coincidencias con su fragmento, posición y acceso directo al editor.

@@ -18,6 +18,11 @@ PREVIEW_HEADERS = {
 }
 
 
+@router.get("/slides/search")
+def slide_search(request: Request, query: str, offset: int = 0):
+    return tool(request, "slide_search", query=query, offset=offset)
+
+
 @router.get("/decks")
 def decks_list(request: Request, query: str = "", status: DeckStatus | None = None, pinned: bool | None = None):
     return tool(request, "deck_list", query=query, status=status, pinned=pinned)

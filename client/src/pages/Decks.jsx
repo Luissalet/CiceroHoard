@@ -7,6 +7,7 @@ import { STATUS_CHIP, clock } from "../format.js";
 import FamilyActions from "./deck/FamilyActions.jsx";
 import DeckQuickPreview, { quickPreviewLabel } from "./deck/DeckQuickPreview.jsx";
 import FamilySearch from "./deck/FamilySearch.jsx";
+import SlideSearch from "./deck/SlideSearch.jsx";
 import { lastSlide } from "./deck/deckVisit.js";
 
 const foldTitle = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -189,6 +190,7 @@ export default function Decks() {
           </div>
         </form>
       )}
+      {items.length > 0 && <SlideSearch lang={lang} untitled={t('untitled')} />}
       {list.data && !list.error && <FamilySearch decks={items} />}
       {list.loading && <Busy label={t("loading")} />}
       {list.error && <Empty>

@@ -110,6 +110,17 @@ class DeckIdArgs(BaseModel):
     deck_id: str = DeckId
 
 
+class SlideSearchArgs(BaseModel):
+    query: str = Field(..., description="Words in a saved slide title, content or speaker notes.")
+    offset: int = Field(0, description="Use the previous page's next_offset to continue.")
+
+
+def run_slide_search(svc: Services, args: SlideSearchArgs) -> dict:
+    from .slide_search import search
+
+    return search(svc, args.query, args.offset)
+
+
 class DeckQuickPreviewArgs(DeckIdArgs):
     slide_id: str | None = Field(None, description="Slide id to preview; defaults to the first slide if absent or no longer present.")
 
@@ -740,6 +751,8 @@ TOOLS: list[Tool] = [
          DeckDuplicateArgs, _ann(False, False, False), run_deck_duplicate),
     Tool("slides_copy_to_deck", "Copy selected slides into an existing presentation. Copiar diapositivas.",
          SlideCopyArgs, _ann(False, False, False), run_slide_copy),
+    Tool("slide_search", "Find saved slides by title, content or notes. Buscar en diapositivas.",
+         SlideSearchArgs, _ann(True), run_slide_search),
     Tool("deck_quick_preview", "Find a slide to preview and open directly in the editor. Vista previa rápida.",
          DeckQuickPreviewArgs, _ann(True), run_deck_quick_preview),
     Tool("deck_family_links", "List records linked to a presentation across the family. Ver relaciones de familia.",
