@@ -7,3 +7,5 @@ Usa `deck_duplicate` para crear una variante editable de una presentación exist
 `deck_rehearsal_notes` guarda en una operación las notas de varias diapositivas a partir de sus revisiones actuales. Usa `deck_rehearsal` para volver a calcular el plan con las notas guardadas.
 
 `source_add_family` incorpora un documento legible a partir de su dirección, registra la procedencia y devuelve el identificador de la fuente dentro de la presentación.
+
+`deck_publish_memory` actualiza la ficha de una presentación en la memoria central. La respuesta distingue la publicación completada de la que queda en cola. La ficha recoge un resumen del encargo y los enlaces de procedencia.

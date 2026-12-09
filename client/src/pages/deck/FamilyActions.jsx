@@ -5,11 +5,15 @@ const labels = {
   es: { family: 'Familia', address: 'Dirección del elemento', add: 'Añadir como fuente',
     adding: 'Añadiendo…', empty: 'Este elemento no tiene texto disponible.',
     missing: 'No se ha encontrado el elemento.', failed: 'No se ha podido incorporar la fuente. Inténtalo de nuevo.',
-    badAddress: 'Escribe una dirección de la familia.', memory: 'La memoria central no ha podido contestar.' },
+    badAddress: 'Escribe una dirección de la familia.', memory: 'La memoria central no ha podido contestar.',
+    publish: 'Publicar ficha en la memoria central', publishing: 'Publicando…', published: 'Ficha publicada.',
+    queued: 'Ficha guardada para el próximo intento de publicación.', publishFailed: 'No se ha podido publicar la ficha.' },
   en: { family: 'Family', address: 'Item address', add: 'Add as a source',
     adding: 'Adding…', empty: 'This item has no available text.',
     missing: 'The item could not be found.', failed: 'Could not add the source. Try again.',
-    badAddress: 'Enter a family address.', memory: 'The central memory could not answer.' },
+    badAddress: 'Enter a family address.', memory: 'The central memory could not answer.',
+    publish: 'Publish card to central memory', publishing: 'Publishing…', published: 'Card published.',
+    queued: 'Card saved for the next publication attempt.', publishFailed: 'Could not publish the card.' },
 };
 
 export default function FamilyActions({ deckId }) {
@@ -18,6 +22,22 @@ export default function FamilyActions({ deckId }) {
   const [uri, setUri] = useState('');
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
+  const [publishState, setPublishState] = useState('');
+  const publish = async () => {
+    setPublishState('publishing');
+    try {
+      const response = await fetch(`/api/decks/${encodeURIComponent(deckId)}/memory`, { method: 'POST' });
+      if (!response.ok) {
+        setPublishState('publishFailed');
+        return;
+      }
+      const result = await response.json();
+      setPublishState(result.status === 'queued' ? 'queued' : 'published');
+    } catch {
+      setPublishState('publishFailed');
+    }
+  };
+
   const add = async (event) => {
     event.preventDefault();
     setError('');
@@ -55,6 +75,11 @@ export default function FamilyActions({ deckId }) {
         <button type="submit" className="btn btn-sm" disabled={adding}>{adding ? copy.adding : copy.add}</button>
       </form>
       {error && <p className="help mt-2" role="alert">{error}</p>}
+      <button type="button" className="btn btn-sm mt-2" disabled={publishState === 'publishing'} onClick={publish}>
+        {publishState === 'publishing' ? copy.publishing : copy.publish}
+      </button>
+      {publishState && publishState !== 'publishing' &&
+        <p className="help mt-1" role={publishState === 'publishFailed' ? 'alert' : 'status'}>{copy[publishState]}</p>}
     </details>
   );
 }

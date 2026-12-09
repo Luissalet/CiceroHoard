@@ -33,6 +33,11 @@ def decks_duplicate(request: Request, deck_id: str):
     return tool(request, "deck_duplicate", deck_id=deck_id)
 
 
+@router.post("/decks/{deck_id}/memory")
+def decks_publish_memory(request: Request, deck_id: str):
+    return tool(request, "deck_publish_memory", deck_id=deck_id)
+
+
 @router.get("/decks/{deck_id}")
 def decks_get(request: Request, deck_id: str):
     return tool(request, "deck_get", deck_id=deck_id, detail="full")

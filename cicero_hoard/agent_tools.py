@@ -150,6 +150,12 @@ def run_family_source(svc: Services, args: FamilySourceArgs) -> dict:
     return add(svc, args.deck_id, args.uri)
 
 
+def run_family_publish(svc: Services, args: DeckIdArgs) -> dict:
+    from .family_publish import publish
+
+    return publish(svc, args.deck_id)
+
+
 class RehearsalArgs(DeckIdArgs):
     language: Optional[Language] = Field(None, description="Language of the portable speaker script; defaults to the deck language.")
     duration_minutes: float = Field(15, ge=1, le=180)
@@ -614,6 +620,8 @@ TOOLS: list[Tool] = [
          DeckCreate, _ann(False, False, False), run_deck_create),
     Tool("deck_duplicate", "Duplicate a presentation as an independent editable copy. Duplicar una presentaci?n.",
          DeckDuplicateArgs, _ann(False, False, False), run_deck_duplicate),
+    Tool("deck_publish_memory", "Publish the shareable card of a presentation to central memory. Publicar una ficha en la memoria central.",
+         DeckIdArgs, _ann(False, False, True), run_family_publish),
     Tool("deck_get",
          "One presentation with sources, outline and slides (summary or full). Ver presentación.\n"
          "Sinónimos: abrir presentación, estado, qué diapositivas hay, esquema.\nKeywords: deck, outline, slides, status.",

@@ -13,6 +13,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 ## What it does
 
 ### Decks, sources and slides
+- **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.
 - **Family sources.** Add a document from a family address in a library card. Cicero keeps its address with the source so you can open the original from the brief.
 - **Duplicate a presentation.** Start an editable variant from the library with its slides, notes, sources, assets and theme. Linked data in the copy starts from the saved snapshots.
 - Decks with title, brief, audience, tone, language (Spanish or English), a target of 3 to 40 slides and a theme. The status is derived from the outline and slides: draft, outline, review or ready (every slide approved). The interface also switches between Spanish and English.
@@ -112,7 +113,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 <details>
 <summary>Built-in MCP tools by group</summary>
 
-- Status and decks: `cicero_status`, `deck_list`, `deck_create`, `deck_duplicate`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Status and decks: `cicero_status`, `deck_list`, `deck_create`, `deck_duplicate`, `deck_publish_memory`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Sources and outline: `source_add`, `source_add_family`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Slides: `slides_generate`, `slide_get`, `slide_add`, `slides_add`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Review and design: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.
