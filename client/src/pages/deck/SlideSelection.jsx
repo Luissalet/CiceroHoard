@@ -8,14 +8,16 @@ const labels = {
   es: { select: 'Seleccionar diapositivas', all: 'Seleccionar todas', clear: 'Limpiar selección',
     moveUp: 'Subir', moveDown: 'Bajar', title: 'Título de la nueva versión',
     create: 'Crear versión con la selección', creating: 'Creando versión…',
-    failed: 'No se ha podido crear la versión. Puedes volver a intentarlo.' },
+    failed: 'No se ha podido crear la versión. Puedes volver a intentarlo.',
+    approve: 'Aprobar selección', draft: 'Devolver selección a borrador' },
   en: { select: 'Select slides', all: 'Select all', clear: 'Clear selection',
     moveUp: 'Move up', moveDown: 'Move down', title: 'New version title',
     create: 'Create a version from selected slides', creating: 'Creating version…',
-    failed: 'Could not create the version. You can try again.' },
+    failed: 'Could not create the version. You can try again.',
+    approve: 'Approve selection', draft: 'Return selection to draft' },
 };
 
-export default function SlideSelection({ slides }) {
+export default function SlideSelection({ slides, onApproval }) {
   const { t, lang, refresh } = useApp();
   const { deckId, busy, run } = useDeck();
   const copy = labels[lang] || labels.es;
@@ -24,6 +26,8 @@ export default function SlideSelection({ slides }) {
   const byId = new Map(slides.map(slide => [slide.id, slide]));
   const selected = picked.filter(id => byId.has(id));
   const others = slides.map(slide => slide.id).filter(id => !selected.includes(id));
+  const pending = selected.filter(id => byId.get(id).status !== 'approved');
+  const approved = selected.filter(id => byId.get(id).status === 'approved');
   const toggle = id => setPicked(current => current.includes(id)
     ? current.filter(value => value !== id)
     : [...current, id]);
@@ -60,6 +64,10 @@ export default function SlideSelection({ slides }) {
                   onClick={() => setPicked([...selected, ...others])}>{copy.all}</button>
           <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy || !selected.length}
                   onClick={() => setPicked([])}>{copy.clear}</button>
+          <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy || !pending.length}
+                  onClick={() => onApproval(true, pending)}>{copy.approve}</button>
+          <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy || !approved.length}
+                  onClick={() => onApproval(false, approved)}>{copy.draft}</button>
         </div>
         <ol className="space-y-1">
           {[...selected, ...others].map((id, index) => {
@@ -71,6 +79,7 @@ export default function SlideSelection({ slides }) {
                 <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 sm:min-h-8">
                   <input type="checkbox" checked={checked} disabled={!!busy} onChange={() => toggle(id)} />
                   <span className="[overflow-wrap:anywhere]">{name}</span>
+                  <span className="chip">{t(`slide_status_${slide.status}`)}</span>
                 </label>
                 {checked && <>
                   <button type="button" className="btn btn-icon min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"

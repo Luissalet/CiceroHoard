@@ -477,6 +477,26 @@ def set_approval(svc: Any, deck_id: str, slide_id: str, approved: bool) -> dict[
     return get_slide(svc, deck_id, slide_id)
 
 
+def set_approvals(svc: Any, deck_id: str, approved: bool, slide_ids: list[str] | None = None) -> dict[str, Any]:
+    status = "approved" if approved else "draft"
+    where = "deck_id = ? AND status <> ?"
+    parameters = (deck_id, status)
+    with svc.db.transaction():
+        if slide_ids is not None:
+            current_ids = {row["id"] for row in svc.db.query("SELECT id FROM slides WHERE deck_id = ?", (deck_id,))}
+            if not set(slide_ids) <= current_ids:
+                raise NotFound("A selected slide is no longer in this presentation.")
+            if not slide_ids:
+                return {"changed": 0, "deck": deck_view(svc, deck_id)}
+            where += " AND id IN (" + ", ".join("?" for _ in slide_ids) + ")"
+            parameters += tuple(slide_ids)
+        result = svc.db.execute(f"UPDATE slides SET status = ?, updated_ts = ? WHERE {where}",
+                                (status, svc.clock(), *parameters))
+        if result.rowcount:
+            _refresh_status(svc, deck_id)
+        return {"changed": result.rowcount, "deck": deck_view(svc, deck_id)}
+
+
 def list_revisions(svc: Any, deck_id: str, slide_id: str) -> dict[str, Any]:
     _slide_row(svc, deck_id, slide_id)
     rows = svc.db.query("SELECT * FROM revisions WHERE slide_id = ? ORDER BY revision DESC", (slide_id,))

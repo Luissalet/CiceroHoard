@@ -11,7 +11,7 @@ import SlideSelection from "./SlideSelection.jsx";
 
 export default function Review() {
   const { t, lang } = useApp();
-  const { deckId, deck, run, busy, reload } = useDeck();
+  const { deckId, deck, run, busy, setDeck } = useDeck();
   const check = useAsync(() => api.check(deckId), [deckId, deck.updated_at]);
   const saved = useAsync(() => api.designAudit(deckId, lang), [deckId, deck.updated_at, deck.theme, lang]);
   const [fresh, setFresh] = React.useState(null);
@@ -31,11 +31,21 @@ export default function Review() {
   });
   const warnings = issues.filter((i) => i.severity === "warning").length;
 
-  const approveAll = () => run(t("busy_saving"), async () => {
-    for (const s of slides) if (s.status !== "approved") await api.slideApprove(deckId, s.id);
-    await reload();
-    return true;
-  });
+  const applyApproval = async (approved, slideIds) => {
+    const result = await run(t("busy_saving"), async () => {
+      const response = await fetch(`/api/decks/${encodeURIComponent(deckId)}/slides/approval`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved, slide_ids: slideIds }),
+      });
+      if (!response.ok) {
+        throw new Error(lang === "es" ? "No se ha podido actualizar la revisión." : "Could not update the review.");
+      }
+      return response.json();
+    });
+    if (result) setDeck(result.deck);
+  };
+  const approveAll = () => applyApproval(true, slides.filter(slide => slide.status !== "approved").map(slide => slide.id));
 
   return (
     <div className="max-w-4xl space-y-4">
@@ -46,7 +56,10 @@ export default function Review() {
           <span className="help" role="status">{t("review_summary", { w: warnings, i: issues.length - warnings })}</span>
         )}
       </div>
-      {slides.length > 0 && <SlideSelection key={deckId} slides={slides} />}
+      {slides.length > 0 && <>
+        <p className="help" role="status">{t("slides_approved", { a: slides.length - pending, n: slides.length })}</p>
+        <SlideSelection key={deckId} slides={slides} onApproval={applyApproval} />
+      </>}
       <ConclusionTitles onChanged={check.reload} />
       <DesignAudit deckId={deckId} audit={audit} setAudit={setFresh} loading={saved.loading} />
       {check.error && <Empty>{check.error.message}</Empty>}

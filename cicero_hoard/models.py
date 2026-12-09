@@ -451,6 +451,11 @@ class FamilyDeck(FamilyPassage):
     language: Language | None = None
 
 
+class SlideApprovalBatch(BaseModel):
+    approved: bool = True
+    slide_ids: list[str] | None = None
+
+
 class DeckDuplicate(BaseModel):
     title: str | None = Field(None, min_length=1, max_length=200)
     slide_ids: list[str] | None = None

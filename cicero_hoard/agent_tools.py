@@ -15,7 +15,7 @@ from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
     Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
-    OutlineItemIn, SlidePatch, SlideSetImageBody,
+    OutlineItemIn, SlideApprovalBatch, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
 from . import custom_themes
@@ -296,6 +296,14 @@ def run_slide_edit_text(svc: Services, a: SlideEditTextArgs) -> dict:
             patch = SlidePatch(**{a.field: a.text})
         return store.patch_slide(svc, a.deck_id, a.slide_id, patch.model_dump(exclude_none=True),
                                 reason='targeted text edit')
+
+
+class SlidesApproveArgs(DeckIdArgs, SlideApprovalBatch):
+    pass
+
+
+def run_slides_approve(svc: Services, args: SlidesApproveArgs) -> dict:
+    return store.set_approvals(svc, args.deck_id, args.approved, args.slide_ids)
 
 
 class SlideApproveArgs(SlideRefArgs):
@@ -730,6 +738,8 @@ TOOLS: list[Tool] = [
          "Rewrite one slide with the model from the person's feedback; needs a model. Regenerar diapositiva.\n"
          "Sinónimos: rehacer, reescribir con indicaciones, mejorar esta slide.\nKeywords: regenerate, feedback, rewrite.",
          SlideRegenerateArgs, _ann(False, False, False), run_slide_regenerate),
+    Tool("slides_approve", "Approve selected slides or return them to draft. Cambiar el estado de varias diapositivas.",
+         SlidesApproveArgs, _ann(False, False, True), run_slides_approve),
     Tool("slide_approve",
          "Approve a slide the person accepted (approved=false removes it). Aprobar diapositiva.\n"
          "The deck is ready when all slides are approved. Sinónimos: dar por buena, validar, revisar.\nKeywords: approve, review.",

@@ -470,3 +470,21 @@ def test_filter_library_by_words_and_status(client):
     client.post(f"/api/decks/{other['id']}/slides", json={"title": "Example"})
     result = client.get("/api/decks", params={"query": "TECNICO resumen", "status": "draft"})
     assert result.status_code == 200 and [deck["id"] for deck in result.json()["items"]] == [target["id"]]
+
+
+def test_update_slide_review_states_as_a_batch(client):
+    deck_id = client.post("/api/decks", json={"title": "Sample presentation"}).json()["id"]
+    slides = [client.post(f"/api/decks/{deck_id}/slides", json={"title": title}).json()
+              for title in ("Opening", "Results", "Summary")]
+    route = f"/api/decks/{deck_id}/slides/approval"
+    selection = [slides[0]["id"], slides[2]["id"]]
+
+    approved = client.patch(route, json={"approved": True, "slide_ids": selection}).json()
+    assert approved["changed"] == 2 and approved["deck"]["status"] == "review"
+    assert [slide["status"] for slide in approved["deck"]["slides"]] == ["approved", "draft", "approved"]
+
+    returned = client.patch(route, json={"approved": False, "slide_ids": selection}).json()
+    assert returned["changed"] == 2
+    assert all(slide["status"] == "draft" for slide in returned["deck"]["slides"])
+    ready = client.patch(route, json={}).json()
+    assert ready["changed"] == 3 and ready["deck"]["status"] == "ready"

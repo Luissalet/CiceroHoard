@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck
+from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, SlideApprovalBatch
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
@@ -57,6 +57,11 @@ def decks_patch(request: Request, deck_id: str, body: DeckPatch):
 @router.delete("/decks/{deck_id}")
 def decks_delete(request: Request, deck_id: str, confirm: bool = False):
     return tool(request, "deck_delete", deck_id=deck_id, confirm=confirm)
+
+
+@router.patch("/decks/{deck_id}/slides/approval")
+def decks_approve_slides(request: Request, deck_id: str, body: SlideApprovalBatch):
+    return tool(request, "slides_approve", deck_id=deck_id, **body.model_dump(exclude_none=True))
 
 
 @router.get("/decks/{deck_id}/check")

@@ -17,3 +17,5 @@ Usa `deck_duplicate` para crear una variante editable de una presentación exist
 Con `source_search_family` puedes buscar pasajes de la memoria central. Entrega el resultado a `source_add_family_passage` para incorporar ese texto y su dirección exacta a una presentación.
 
 `deck_from_family_passage` crea una presentación y su primera fuente en una sola operación a partir de un pasaje de la familia.
+
+`slides_approve` aprueba una selección o la devuelve a borrador con `approved: false`. Si omites `slide_ids`, se aplica a todas las diapositivas de la presentación.

@@ -118,6 +118,7 @@ when there is no brief and no source to work from. When no model is reachable it
 | `PATCH /api/decks/{id}/slides/{slide}` | any of `title, subtitle, layout, blocks, notes, image_prompt, sources` | the slide, new revision, back to draft |
 | `DELETE /api/decks/{id}/slides/{slide}` | | `{deleted: true, id}` |
 | `POST /api/decks/{id}/slides/{slide}/regenerate` | `{feedback?}` | the slide (new revision) plus `generator`, `warnings`; 400 `model_unavailable` without a model |
+| `PATCH /api/decks/{id}/slides/approval` | `{approved?, slide_ids?}` | updated deck and number of changed slides. Omit IDs to apply to all slides. |
 | `POST /api/decks/{id}/slides/{slide}/approve` | | the slide, `status: "approved"` |
 | `POST /api/decks/{id}/slides/{slide}/unapprove` | | the slide, `status: "draft"` |
 | `GET /api/decks/{id}/slides/{slide}/revisions` | | `{items: [{slide_id, revision, created_at, reason, snapshot}]}`, newest first |
