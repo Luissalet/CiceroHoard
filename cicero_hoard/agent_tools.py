@@ -18,6 +18,7 @@ from .models import (
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
+from . import family_outbox
 from .family_delivery import Envelope, deck_ref as family_deck_ref, received
 from .section_handoff import Sections, create as create_sections
 from .style_handoff import StyleRevision, apply as apply_style
@@ -123,6 +124,26 @@ def run_family_delivery_get(svc: Services, args: DeliveryLookupArgs) -> dict:
 
 def run_deck_family_ref(svc: Services, args: DeckIdArgs) -> dict:
     return family_deck_ref(svc, args.deck_id)
+
+
+class SendDeckArgs(DeckIdArgs, family_outbox.SendBody):
+    pass
+
+
+class RetryDeckSendArgs(DeckIdArgs, DeliveryLookupArgs):
+    pass
+
+
+def run_deck_family_send(svc: Services, args: SendDeckArgs) -> dict:
+    return family_outbox.send(svc, args.deck_id, family_outbox.SendBody.model_validate(args.model_dump()))
+
+
+def run_deck_family_sends(svc: Services, args: DeckIdArgs) -> dict:
+    return family_outbox.list_sent(svc, args.deck_id)
+
+
+def run_deck_family_retry(svc: Services, args: RetryDeckSendArgs) -> dict:
+    return family_outbox.retry(svc, args.deck_id, args.request_id)
 
 
 class SlideSearchArgs(BaseModel):
@@ -796,6 +817,12 @@ TOOLS: list[Tool] = [
          Envelope[StyleRevision], _ann(False, False, True), apply_style),
     Tool("deck_family_ref", "Read the stable address and revision of a presentation. Consultar referencia.",
          DeckIdArgs, _ann(True), run_deck_family_ref),
+    Tool("deck_family_send", "Send material to a family archive, campaign or production. Enviar una presentación.",
+         SendDeckArgs, _ann(False, False, True), run_deck_family_send, timeout_s=600),
+    Tool("deck_family_sends", "List a presentation's family sends and receipts. Consultar envíos.",
+         DeckIdArgs, _ann(True), run_deck_family_sends),
+    Tool("deck_family_send_retry", "Resume a saved family send. Reanudar un envío.",
+         RetryDeckSendArgs, _ann(False, False, True), run_deck_family_retry, timeout_s=600),
     Tool("family_delivery_get", "Recover a family delivery receipt by request ID. Consultar recibo.",
          DeliveryLookupArgs, _ann(True), run_family_delivery_get),
     Tool("deck_from_markdown", "Create editable slides from pasted Markdown. Crear una presentación desde Markdown.",

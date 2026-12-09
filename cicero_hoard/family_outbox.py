@@ -1,0 +1,270 @@
+"""Send native presentation material through Atlas and keep the destination receipts."""
+
+from __future__ import annotations
+
+import base64
+import tempfile
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel
+
+from . import decks, family_delivery
+from .errors import CiceroError
+from .family_delivery import DeliveryProblem, Ref, Scope
+from .hoard_link import fam_open
+from .hoard_link.atomic import write_bytes_atomic
+from .util import jdump, jload, sha256_hex, slugify
+
+
+DESTINATIONS = {
+    "archive": ("kafka", "archive_revision"),
+    "campaign": ("mercator", "campaign_draft_from_asset"),
+    "production": ("prospero", "production_from_board"),
+}
+CHUNK_BYTES = 192 * 1024
+
+
+class SendBody(BaseModel):
+    destination: Literal["archive", "campaign", "production"]
+    project: Ref
+    scope: Scope | None = None
+    request_id: str | None = None
+    flow_id: str | None = None
+    dossier: Ref | None = None
+    previous: Ref | None = None
+    slide_id: str | None = None
+    channel: str = "social"
+    caption: str = ""
+    frame_rate: float = 25
+    duration_ms: int = 5000
+    style: Ref | None = None
+
+
+def _proxy(svc, app, name, args, reason):
+    answer = svc.family_call(app, name, {**args, "reason": reason}, timeout=45)
+    result = answer.get("result")
+    if not answer.get("ok") or not isinstance(result, dict):
+        raise DeliveryProblem("atlas_unavailable" if app == "atlas" else "destination_unavailable", True)
+    return result
+
+
+def _rows(svc, deck_id):
+    return svc.db.query("SELECT * FROM family_outbox WHERE deck_id = ? ORDER BY rowid DESC", (deck_id,))
+
+
+def list_sent(svc, deck_id):
+    decks._deck_row(svc, deck_id)
+    source = svc.db.one("SELECT envelope FROM family_receipts WHERE json_extract(receipt, '$.details.deck_id') = ? "
+                        "ORDER BY rowid DESC LIMIT 1", (deck_id,))
+    context = jload(source["envelope"], {}) if source else {}
+    return {"project": context.get("project"), "scope": context.get("scope"),
+            "items": [{"destination": jload(row["options"], {})["destination"],
+                       "receipt": jload(row["receipt"], {})} for row in _rows(svc, deck_id)]}
+
+
+def _cached_previous(svc, deck_id, dossier):
+    for row in _rows(svc, deck_id):
+        options, receipt = jload(row["options"], {}), jload(row["receipt"], {})
+        if (options["destination"] == "archive" and (options.get("dossier") or {}).get("uri") == dossier["uri"]
+                and receipt["status"] == "done"):
+            return receipt["result"]
+    return None
+
+
+def _envelope(request_id, args, origin):
+    project = args.project.model_dump(exclude_none=True)
+    parsed = fam_open.parse(project["uri"])
+    if not parsed or (parsed["app"], parsed["kind"]) != ("atlas", "project"):
+        raise DeliveryProblem("project_address")
+    scope = args.scope or Scope(sphere="work", project=parsed["id"])
+    return {"v": 1, "request_id": request_id, "flow_id": args.flow_id or request_id,
+            "origin": origin, "scope": scope.model_dump(exclude_none=True), "project": project}, parsed["id"]
+
+
+def _artifact_dir(svc, request_id):
+    return svc.config.data_dir / "family-deliveries" / sha256_hex(request_id)
+
+
+def _pdf(svc, deck):
+    from .advanced import static_deck
+    from .export_pdf import build_pdf
+
+    snapshot = static_deck(svc, deck)
+    if snapshot.get("template"):
+        folder, _ = svc._native_snapshot(snapshot)
+        return (folder / "slides.pdf").read_bytes()
+    return (svc._pdf_fn or build_pdf)(snapshot, assets=svc.assets_lookup())
+
+
+def _pngs(svc, deck):
+    from .advanced import hydrate
+    from .visual_review import measure
+
+    snapshot = hydrate(svc, deck)
+    with tempfile.TemporaryDirectory(prefix="cicero-family-preview-") as tmp:
+        folder = Path(tmp)
+        rows = (svc._visual_measure_fn or measure)(snapshot, assets=svc.assets_lookup(), png_dir=folder,
+                                                    **svc._review_scene(snapshot))
+        return [Path(row["png"]).read_bytes() for row in rows]
+
+
+def _prepare(svc, deck, args, stamp, request_id):
+    if not deck["slides"]:
+        raise DeliveryProblem("no_slides")
+    source = stamp["origin"]
+    name = slugify(deck["title"])
+    items = []
+    if args.destination == "archive":
+        if args.dossier is None:
+            raise DeliveryProblem("dossier_required")
+        dossier = args.dossier.model_dump(exclude_none=True)
+        citations = [source["origin_quote"] for source in deck["sources"] if source.get("origin_quote")]
+        # Other sources still have a precise local text snapshot when no original revision was recorded.
+        for item in deck["sources"]:
+            if not item.get("origin_quote"):
+                row = svc.db.one("SELECT text, sha256 FROM sources WHERE id = ?", (item["id"],))
+                citations.append({"source": {"uri": f"hoard://cicero/source/{item['id']}", "revision": row["sha256"]},
+                                  "excerpt": row["text"][:1500]})
+        payload = {"dossier": dossier, "citations": citations}
+        previous = args.previous.model_dump(exclude_none=True) if args.previous else _cached_previous(svc, deck["id"], dossier)
+        if previous:
+            payload["previous"] = previous
+        items.append((name + ".pdf", "application/pdf", source, _pdf(svc, deck)))
+    else:
+        slides = deck["slides"]
+        if args.destination == "campaign":
+            slides = decks.ordered_selection(slides, [args.slide_id]) if args.slide_id else slides[:1]
+        images = _pngs(svc, {**deck, "slides": slides})
+        if len(images) != len(slides):
+            raise DeliveryProblem("render_unavailable", True)
+        for slide, data in zip(slides, images):
+            items.append((f"{name}-{slide['position']}.png", "image/png", family_delivery.slide_ref(slide), data))
+        if args.destination == "campaign":
+            payload = {"creative": items[0][2], "channel": args.channel, "caption": args.caption or slides[0]["title"] or deck["title"]}
+        else:
+            payload = {"frame_rate": args.frame_rate, "shots": [
+                {"key": slide["id"], "source": item[2], "caption": slide["title"], "duration_ms": args.duration_ms}
+                for slide, item in zip(slides, items)
+            ]}
+            if args.style:
+                payload["style"] = args.style.model_dump(exclude_none=True)
+
+    folder = _artifact_dir(svc, request_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    records = []
+    for index, (filename, mime, origin, data) in enumerate(items):
+        write_bytes_atomic(folder / str(index), data)
+        records.append({"name": filename, "mime": mime, "origin": origin,
+                        "sha256": sha256_hex(data), "size_bytes": len(data)})
+    return {**stamp, "payload": payload}, records
+
+
+def _upload(svc, project_id, envelope, record, index):
+    request = envelope["request_id"]
+    upload_id = family_delivery.fingerprint("upload", [request, index])[:48]
+    try:
+        data = (_artifact_dir(svc, request) / str(index)).read_bytes()
+    except OSError as error:
+        raise DeliveryProblem("revision_unavailable", True) from error
+    if sha256_hex(data) != record["sha256"]:
+        raise DeliveryProblem("revision_unavailable", True)
+    for offset in range(0, len(data), CHUNK_BYTES):
+        _proxy(svc, "atlas", "atlas_file_upload", {
+            "project_id": project_id, "upload_id": upload_id, "name": record["name"],
+            "size": len(data), "offset": offset, "data": base64.b64encode(data[offset:offset + CHUNK_BYTES]).decode("ascii"),
+        }, "Store the presentation rendition in its Atlas project")
+    register = {key: envelope[key] for key in ("v", "flow_id", "scope", "project")}
+    register.update(request_id=upload_id + "-file", origin=record["origin"], payload={
+        "upload_id": upload_id, "label": record["name"],
+        **{key: record[key] for key in ("mime", "sha256", "size_bytes")},
+    })
+    result = _proxy(svc, "atlas", "register_work_file", register, "Confirm the exact uploaded rendition")
+    if result.get("status") != "done" or not result.get("result"):
+        raise DeliveryProblem(result.get("code", "atlas_unavailable"), True)
+    return {"file": result["result"], **{key: record[key] for key in ("mime", "sha256", "size_bytes")}}
+
+
+def _send(svc, row, project_id):
+    request = row["request_id"]
+    args = jload(row["options"], {})
+    app, operation = DESTINATIONS[args["destination"]]
+    envelope = jload(row["envelope"], {})
+    records = jload(row["artifacts"], [])
+    receipt = jload(row["receipt"], {})
+    if receipt["status"] == "done":
+        return receipt
+    if receipt["status"] == "failed" and not receipt.get("retryable"):
+        return receipt
+    try:
+        if records:
+            assets = [_upload(svc, project_id, envelope, record, index) for index, record in enumerate(records)]
+            if args["destination"] == "archive":
+                envelope["payload"]["rendered"] = assets[0]
+            elif args["destination"] == "campaign":
+                envelope["payload"]["asset"] = assets[0]
+            else:
+                for shot, asset in zip(envelope["payload"]["shots"], assets):
+                    shot["image"] = asset
+            svc.db.execute("UPDATE family_outbox SET envelope = ?, artifacts = '[]' WHERE request_id = ?", (jdump(envelope), request))
+            folder = _artifact_dir(svc, request)
+            for index in range(len(records)):
+                (folder / str(index)).unlink(missing_ok=True)
+            folder.rmdir()
+        else:
+            recovered = _proxy(svc, app, "family_delivery_get", {"request_id": request}, "Recover the prior presentation receipt")
+            if recovered.get("request_id") == request and recovered.get("status") in ("done", "pending"):
+                receipt = recovered
+                return _save_receipt(svc, row, receipt)
+        receipt = _proxy(svc, app, operation, envelope, "Send the current presentation revision to the chosen destination")
+        if receipt.get("request_id") != request or receipt.get("status") not in ("done", "pending", "failed"):
+            raise DeliveryProblem("destination_response", True)
+    except DeliveryProblem as error:
+        receipt = family_delivery.failed(request, error.code, error.retryable)
+    return _save_receipt(svc, row, receipt)
+
+
+def _save_receipt(svc, row, receipt):
+    svc.db.execute("UPDATE family_outbox SET receipt = ? WHERE request_id = ?", (jdump(receipt), row["request_id"]))
+    if receipt["status"] == "done" and receipt.get("result", {}).get("uri"):
+        svc.refs_link(decks.deck_ref(row["deck_id"]), receipt["result"]["uri"], "delivered_as")
+    return receipt
+
+
+def send(svc, deck_id, args):
+    options = args.model_dump(exclude_none=True)
+    with svc.family_send_lock:
+        row = svc.db.one("SELECT * FROM family_outbox WHERE request_id = ?", (args.request_id,)) if args.request_id else None
+        if row is None:
+            deck = decks.deck_view(svc, deck_id)
+            source = family_delivery.deck_ref(svc, deck_id, deck)
+            request = args.request_id or family_delivery.fingerprint("outbox", [source, options])
+            row = svc.db.one("SELECT * FROM family_outbox WHERE request_id = ?", (request,))
+        else:
+            request = row["request_id"]
+        digest = family_delivery.fingerprint("send", [deck_id, options])
+        if row and row["fingerprint"] != digest:
+            return family_delivery.failed(request, "request_mismatch")
+        try:
+            if row:
+                envelope = jload(row["envelope"], {})
+                project_id = fam_open.parse(envelope["project"]["uri"])["id"]
+            else:
+                stamp, project_id = _envelope(request, args, source)
+                envelope, records = _prepare(svc, deck, args, stamp, request)
+                local = family_delivery.failed(request, "not_sent", True)
+                svc.db.execute("INSERT INTO family_outbox VALUES (?, ?, ?, ?, ?, ?, ?)",
+                               (request, deck_id, digest, jdump(options), jdump(envelope), jdump(records), jdump(local)))
+                row = svc.db.one("SELECT * FROM family_outbox WHERE request_id = ?", (request,))
+            return _send(svc, row, project_id)
+        except (DeliveryProblem, CiceroError) as error:
+            return family_delivery.failed(request, error.code, getattr(error, "retryable", False))
+
+
+def retry(svc, deck_id, request_id):
+    with svc.family_send_lock:
+        row = svc.db.one("SELECT * FROM family_outbox WHERE deck_id = ? AND request_id = ?", (deck_id, request_id))
+        if not row:
+            return {"status": "missing", "request_id": request_id}
+        envelope = jload(row["envelope"], {})
+        return _send(svc, row, fam_open.parse(envelope["project"]["uri"])["id"])

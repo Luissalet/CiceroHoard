@@ -1,0 +1,140 @@
+import React, { useState } from 'react';
+import { Field } from '../../components/ui.jsx';
+import FamilyLinks from '../../components/FamilyLinks.jsx';
+
+const labels = {
+  es: { title: 'Enviar a otras aplicaciones', action: 'Enviar revisión', destination: 'Destino',
+    archive: 'Expediente documental', campaign: 'Borrador de campaña', production: 'Montaje',
+    project: 'Dirección del proyecto de Atlas', projectRevision: 'Revisión del proyecto', dossier: 'Dirección del expediente',
+    dossierRevision: 'Revisión del expediente', channel: 'Canal', caption: 'Texto de la campaña',
+    duration: 'Segundos por diapositiva', rate: 'Fotogramas por segundo',
+    loading: 'Preparando el envío…', reading: 'Cargando los envíos…', retry: 'Reanudar envío',
+    done: 'Recibido', pending: 'En proceso', failed: 'Pendiente de enviar', error: 'No se ha podido completar el envío.',
+    empty: 'Aún no hay envíos.', destination_unavailable: 'El destino no ha podido recibir la revisión.',
+    atlas_unavailable: 'Atlas no ha podido guardar el material.', project_address: 'Escribe la dirección de un proyecto de Atlas.',
+    no_slides: 'Añade alguna diapositiva antes de enviar.', dossier_required: 'Indica el expediente que recibirá el PDF.' },
+  en: { title: 'Send to family apps', action: 'Send revision', destination: 'Destination',
+    archive: 'Document dossier', campaign: 'Campaign draft', production: 'Production board',
+    project: 'Atlas project address', projectRevision: 'Project revision', dossier: 'Dossier address',
+    dossierRevision: 'Dossier revision', channel: 'Channel', caption: 'Campaign caption',
+    duration: 'Seconds per slide', rate: 'Frames per second',
+    loading: 'Preparing delivery…', reading: 'Loading deliveries…', retry: 'Resume send',
+    done: 'Received', pending: 'In progress', failed: 'Waiting to send', error: 'Could not complete the delivery.',
+    empty: 'No deliveries yet.', destination_unavailable: 'The destination could not receive the revision.',
+    atlas_unavailable: 'Atlas could not store the material.', project_address: 'Enter an Atlas project address.',
+    no_slides: 'Add a slide before sending.', dossier_required: 'Enter the dossier that will receive the PDF.' },
+};
+
+export default function FamilyOutbox({ deckId, lang }) {
+  const copy = labels[lang] || labels.es;
+  const url = '/api/decks/' + encodeURIComponent(deckId) + '/family-sends';
+  const [values, setValues] = useState({
+    destination: 'archive', project: '', projectRevision: '', dossier: '', dossierRevision: '',
+    channel: 'social', caption: '', duration: 5, rate: 25,
+  });
+  const [history, setHistory] = useState(null);
+  const [context, setContext] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const update = key => event => setValues(current => ({ ...current, [key]: event.target.value }));
+  const ref = (uri, revision) => ({ uri: uri.trim(), revision: revision.trim() });
+
+  async function load() {
+    setBusy('reading');
+    setError('');
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      setHistory(result.items);
+      setContext(result);
+      if (result.project) setValues(current => current.project ? current : {
+        ...current, project: result.project.uri, projectRevision: result.project.revision,
+      });
+    } catch {
+      setError(copy.error);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function send(event, item) {
+    event?.preventDefault();
+    setBusy('loading');
+    setError('');
+    const destination = item?.destination || values.destination;
+    const target = item ? url + '/' + encodeURIComponent(item.receipt.request_id) + '/retry' : url;
+    const body = item ? undefined : {
+      destination,
+      project: ref(values.project, values.projectRevision),
+      ...(context?.project?.uri === values.project.trim() && context.scope && { scope: context.scope }),
+      ...(destination === 'archive' && { dossier: ref(values.dossier, values.dossierRevision) }),
+      ...(destination === 'campaign' && { channel: values.channel.trim(), caption: values.caption.trim() }),
+      ...(destination === 'production' && { duration_ms: Math.round(Number(values.duration) * 1000), frame_rate: Number(values.rate) }),
+    };
+    try {
+      const response = await fetch(target, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      const receipt = await response.json();
+      if (!response.ok) throw new Error();
+      if (receipt.status === 'failed') setError(copy[receipt.code] || copy.error);
+      const refreshed = await fetch(url);
+      if (refreshed.ok) setHistory((await refreshed.json()).items);
+    } catch {
+      setError(copy.error);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  const field = (name, type = 'text', required = false) => <Field label={copy[name]}>
+    <input className="field min-w-0" type={type} required={required} step={type === 'number' ? 'any' : undefined}
+           value={values[name]} disabled={!!busy} onChange={update(name)} />
+  </Field>;
+
+  return <details className="panel mt-2" onToggle={event => {
+    if (event.currentTarget.open && history === null && !busy) load();
+  }}>
+    <summary className="cursor-pointer font-semibold">{copy.title}</summary>
+    <form className="mt-3 space-y-3" aria-label={copy.title} onSubmit={send}>
+      <Field label={copy.destination}>
+        <select className="field w-full" value={values.destination} disabled={!!busy} onChange={update('destination')}>
+          {['archive', 'campaign', 'production'].map(item => <option value={item} key={item}>{copy[item]}</option>)}
+        </select>
+      </Field>
+      {field('project', 'text', true)}
+      {field('projectRevision', 'text', true)}
+      {values.destination === 'archive' && <>
+        {field('dossier', 'text', true)}
+        {field('dossierRevision', 'text', true)}
+      </>}
+      {values.destination === 'campaign' && <>
+        {field('channel', 'text', true)}
+        {field('caption')}
+      </>}
+      {values.destination === 'production' && <div className="grid gap-3 sm:grid-cols-2">
+        {field('duration', 'number', true)}
+        {field('rate', 'number', true)}
+      </div>}
+      <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={!!busy}>{copy.action}</button>
+    </form>
+    {busy && <p className="help mt-2" role="status">{copy[busy]}</p>}
+    {error && <p className="help mt-2" role="alert">{error}</p>}
+    {history?.length === 0 && <p className="help mt-2">{copy.empty}</p>}
+    {!!history?.length && <ul className="mt-3 space-y-2">
+      {history.map(item => {
+        const { receipt, destination } = item;
+        const result = receipt.result;
+        const address = result?.uri + (result?.locator ? '#' + encodeURIComponent(result.locator) : '');
+        return <li key={receipt.request_id} className="space-y-1">
+          <p className="help">{copy[destination]} · {copy[receipt.status]}</p>
+          {result?.uri && <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{address}</FamilyLinks>}
+          {(receipt.status === 'pending' || receipt.retryable) && (
+            <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => send(null, item)}>{copy.retry}</button>
+          )}
+        </li>;
+      })}
+    </ul>}
+  </details>;
+}

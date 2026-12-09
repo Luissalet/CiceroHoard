@@ -65,6 +65,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 
 - **Exportar una selección.** Elige y ordena las diapositivas en Revisión para exportarlas a PPTX, PDF, HTML o Markdown y descargar el archivo desde allí.
 - **PDF para imprimir.** Distribuye dos o cuatro diapositivas por página A4 en un PDF con texto seleccionable.
+- **Enviar una revisión.** Desde la ficha de biblioteca, envía un PDF a un expediente, una imagen a un borrador de campaña o los planos en orden a un montaje. Puedes abrir el resultado confirmado desde la lista de envíos.
 - **Archivo de la familia.** Guarda el texto visible de las diapositivas directamente como documento de la familia y abre la ficha resultante. El texto incluye un enlace a la presentación. Desde Revisión puedes archivar el texto visible de las diapositivas seleccionadas en el orden elegido.
 - PPTX con cuadros de texto reales, notas del orador y gráficos nativos editables (16:9 o el tamaño de la plantilla).
 - PDF, una página por diapositiva, renderizado por un navegador Chromium local para los diseños incluidos o por un motor local de diapositivas de oficina para las plantillas adjuntas.
@@ -128,7 +129,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 <details>
 <summary>Herramientas MCP incluidas por grupos</summary>
 
-- Estado y presentaciones: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_markdown`, `deck_from_sections`, `family_delivery_get`, `deck_family_ref`, `apply_style_revision`, `deck_from_family_address`, `deck_from_family_passage`, `deck_from_family_passages`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Estado y presentaciones: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_markdown`, `deck_from_sections`, `family_delivery_get`, `deck_family_ref`, `apply_style_revision`, `deck_family_send`, `deck_family_sends`, `deck_family_send_retry`, `deck_from_family_address`, `deck_from_family_passage`, `deck_from_family_passages`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Fuentes y esquema: `source_add`, `source_add_family`, `source_search_family`, `source_add_family_passage`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Diapositivas: `slides_generate`, `slide_search`, `slide_get`, `slide_add`, `slides_add`, `slides_copy_to_deck`, `slides_move`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revision_compare`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Revisión y diseño: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.

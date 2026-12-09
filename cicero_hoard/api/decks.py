@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse
 
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody
 from ..family_delivery import Envelope
+from ..family_outbox import SendBody
 from ..section_handoff import Sections
 from ..style_handoff import StyleRevision
 from .deps import services, tool
@@ -92,6 +93,21 @@ def deck_family_style(request: Request, deck_id: str, body: Envelope[StyleRevisi
     if body.payload.target.uri != f"hoard://cicero/deck/{deck_id}":
         return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
     return tool(request, "apply_style_revision", **body.model_dump(exclude_none=True))
+
+
+@router.get("/decks/{deck_id}/family-sends")
+def deck_family_sends(request: Request, deck_id: str):
+    return tool(request, "deck_family_sends", deck_id=deck_id)
+
+
+@router.post("/decks/{deck_id}/family-sends")
+def deck_family_send(request: Request, deck_id: str, body: SendBody):
+    return tool(request, "deck_family_send", deck_id=deck_id, **body.model_dump(exclude_none=True))
+
+
+@router.post("/decks/{deck_id}/family-sends/{request_id}/retry")
+def deck_family_send_retry(request: Request, deck_id: str, request_id: str):
+    return tool(request, "deck_family_send_retry", deck_id=deck_id, request_id=request_id)
 
 
 @router.get("/decks/{deck_id}/quick-preview")

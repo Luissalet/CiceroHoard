@@ -189,6 +189,13 @@ MIGRATIONS: list[str] = [
       PRIMARY KEY(slide_id, block_id)
     );
     """,
+    # 13: keep prepared family sends and their confirmed destination references.
+    """
+    CREATE TABLE family_outbox (
+      request_id TEXT PRIMARY KEY, deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+      fingerprint TEXT NOT NULL, options TEXT NOT NULL, envelope TEXT NOT NULL, artifacts TEXT NOT NULL, receipt TEXT NOT NULL
+    );
+    """,
 ]
 
 

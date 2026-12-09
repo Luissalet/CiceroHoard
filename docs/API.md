@@ -56,6 +56,9 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/slides/copy` | `{target_id, slide_ids}` in the requested order | 201, `{deck_id, slide_ids}` for the newly copied drafts |
 | `GET /api/decks/{id}/family-ref` | | Exact deck `Ref` for family operations |
 | `POST /api/decks/{id}/family-style` | Family v1 envelope with `target`, `palette`, `typefaces` and `base_revision` | Receipt for a styled copy. Palette order is background, surface, text, muted, accent and secondary accent. |
+| `GET /api/decks/{id}/family-sends` | | Saved send receipts and destination references |
+| `POST /api/decks/{id}/family-sends` | `{destination, project, scope?, request_id?, flow_id?, ...}` | Sends PDF to a `dossier`, the chosen `slide_id` to a campaign, or a board with `duration_ms` and `frame_rate` |
+| `POST /api/decks/{id}/family-sends/{request_id}/retry` | | Resume the saved send |
 | `GET /api/decks/{id}/quick-preview?slide_id=…` | | `{deck_id, slide, navigation: {previous_id, next_id, total}, preview_url, editor_url}` for the requested or first slide, or `{deck_id, slide: null}` |
 | `GET /api/decks/{id}/family-links` | | `{items: [{uri, label, relation, removable}]}` with relationships from the Hub |
 | `POST /api/decks/{id}/family-links` | `{uri, label?}` | 201, the manual relationship and its precise address |

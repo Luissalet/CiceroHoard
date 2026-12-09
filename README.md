@@ -65,6 +65,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 
 - **Export a selection.** Choose and order slides in Review, then export them to PPTX, PDF, HTML or Markdown and download the file there.
 - **Print handout.** Lay out two or four slides per A4 page in a PDF with selectable text.
+- **Send a presentation revision.** From a library card, send a PDF to a document dossier, a slide image to a campaign draft, or an ordered board to production. Open the confirmed result from the list of sends.
 - **Family archive.** Save the visible slide text directly as a family document and open the resulting record. It contains a link back to its presentation. Send selected slides from Review to archive only their visible text in the chosen order.
 - PPTX with real text boxes, speaker notes and native editable charts (16:9 or the template's size).
 - PDF, one page per slide, rendered by a local Chromium browser for built-in layouts or a local office slide engine for attached templates.
@@ -128,7 +129,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 <details>
 <summary>Built-in MCP tools by group</summary>
 
-- Status and decks: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_markdown`, `deck_from_sections`, `family_delivery_get`, `deck_family_ref`, `apply_style_revision`, `deck_from_family_address`, `deck_from_family_passage`, `deck_from_family_passages`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Status and decks: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_markdown`, `deck_from_sections`, `family_delivery_get`, `deck_family_ref`, `apply_style_revision`, `deck_family_send`, `deck_family_sends`, `deck_family_send_retry`, `deck_from_family_address`, `deck_from_family_passage`, `deck_from_family_passages`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Sources and outline: `source_add`, `source_add_family`, `source_search_family`, `source_add_family_passage`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Slides: `slides_generate`, `slide_search`, `slide_get`, `slide_add`, `slides_add`, `slides_copy_to_deck`, `slides_move`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revision_compare`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Review and design: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.

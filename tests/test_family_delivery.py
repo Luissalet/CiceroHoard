@@ -85,3 +85,51 @@ def test_family_style_creates_an_editable_variant_of_the_exact_base(client):
     stale = client.post(route + "/family-style", json={**envelope, "request_id": "style-stale"}).json()
     assert stale["code"] == "revision_unavailable"
     assert client.get(f"{route}/slides/{slide['id']}").json()["notes"] == "A newer note."
+
+
+def test_family_sends_prepare_native_material_and_keep_destination_receipts(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample send"}).json()["id"]
+    first = decks.add_slide(client.svc, deck_id, title="Sample opening")
+    second = decks.add_slide(client.svc, deck_id, title="Sample close")
+    data = b"sample rendition"
+    monkeypatch.setattr(family_outbox, "_pdf", lambda *args: data)
+    monkeypatch.setattr(family_outbox, "_pngs", lambda svc, deck: [image_bytes() for _ in deck["slides"]])
+    calls, registrations = [], []
+
+    def proxy(app, tool, args, timeout):
+        if tool == "atlas_file_upload":
+            return {"ok": True, "result": {"written": args["size"]}}
+        if tool == "register_work_file":
+            registrations.append(args)
+            result = {"uri": "hoard://atlas/file/sample-" + str(len(registrations)), "revision": args["payload"]["sha256"]}
+            return {"ok": True, "result": {"status": "done", "result": result}}
+        calls.append((app, tool, args))
+        return {"ok": True, "result": {
+            "status": "done", "request_id": args["request_id"], "outputs": [],
+            "result": {"uri": f"hoard://{app}/record/sample", "locator": "part:2", "revision": "record-3"},
+            "details": {},
+        }}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    route = f"/api/decks/{deck_id}/family-sends"
+    project = {"uri": "hoard://atlas/project/sample", "revision": "project-3"}
+    for destination in ("archive", "campaign", "production"):
+        payload = {"destination": destination, "project": project, "request_id": f"sample-{destination}",
+                   "dossier": {"uri": "hoard://kafka/dossier/sample", "revision": "dossier-4"}}
+        result = client.post(route, json=payload).json()
+        assert result["status"] == "done"
+        assert client.post(route, json=payload).json() == result
+        assert client.post(route + "/" + payload["request_id"] + "/retry").json() == result
+
+    archive, campaign, production = calls
+    assert [entry[1] for entry in calls] == ["archive_revision", "campaign_draft_from_asset", "production_from_board"]
+    assert archive[2]["payload"]["rendered"]["sha256"] == sha256_hex(data)
+    assert campaign[2]["payload"]["creative"]["uri"] == "hoard://cicero/slide/" + first["id"]
+    assert [shot["source"]["uri"] for shot in production[2]["payload"]["shots"]] == [
+        "hoard://cicero/slide/" + first["id"], "hoard://cicero/slide/" + second["id"],
+    ]
+    assert len(registrations) == 4
+    receipts = [item["receipt"] for item in client.get(route).json()["items"]]
+    assert len(receipts) == 3 and all(item["result"]["locator"] == "part:2" for item in receipts)
