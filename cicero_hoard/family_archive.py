@@ -7,13 +7,18 @@ from .errors import CiceroError
 from .export_md import build_markdown
 
 
-def archive(svc, deck_id):
+def archive(svc, deck_id, slide_ids=None):
     deck = decks.deck_view(svc, deck_id)
-    if not deck["slides"]:
+    slides, title = deck["slides"], deck["title"]
+    if slide_ids is not None:
+        slides = decks.ordered_selection(slides, slide_ids)
+        suffix = " — Selección" if deck["language"] == "es" else " — Selection"
+        title = title[:160 - len(suffix)] + suffix
+    if not slides:
         raise CiceroError("The presentation has no slides to archive.", code="no_slides")
-    visible_deck = {**deck, "slides": [{**slide, "notes": ""} for slide in deck["slides"]]}
+    visible_deck = {**deck, "slides": [{**slide, "notes": ""} for slide in slides]}
     markdown = build_markdown(visible_deck).decode("utf-8")
-    return save_document(svc, deck, deck["title"], markdown, "Archive the visible text of the selected presentation")
+    return save_document(svc, deck, title, markdown, "Archive the visible text of the selected slides")
 
 
 def save_document(svc, deck, title, text, reason):

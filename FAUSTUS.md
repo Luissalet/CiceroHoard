@@ -10,7 +10,7 @@ Usa `deck_duplicate` para crear una variante editable de una presentación exist
 
 `deck_publish_memory` actualiza la ficha de una presentación en la memoria central. La respuesta distingue la publicación completada de la que queda en cola. La ficha recoge un resumen del encargo y los enlaces de procedencia.
 
-`deck_archive_text` crea un documento de familia con el texto visible de las diapositivas y devuelve su dirección. Conserva en el archivo la dirección de la presentación.
+`deck_archive_text` crea un documento de familia con el texto visible de las diapositivas y devuelve su dirección. Conserva en el archivo la dirección de la presentación y acepta `slide_ids` para enviar una selección en ese orden.
 
 `deck_list` admite una consulta por palabras del título y un filtro por estado. También admite `pinned` para filtrar por fijado. Usa `deck_update` con `pinned` para fijar o desfijar una presentación. Sin filtros, la biblioteca devuelve primero las fijadas.
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { api } from "../../api.js";
 import { useApp } from "../../App.jsx";
 import { useDeck } from "../../components/deckContext.js";
@@ -8,7 +8,7 @@ import TransitionEditor from './TransitionEditor.jsx';
 import ChromeEditor from './ChromeEditor.jsx';
 import Motion from "./Motion.jsx";
 import PdfHandout from "./PdfHandout.jsx";
-import FamilyLinks from "../../components/FamilyLinks.jsx";
+import ArchiveTextButton from "./ArchiveTextButton.jsx";
 
 export default function Export() {
   const { t, notify, lang } = useApp();
@@ -17,20 +17,6 @@ export default function Export() {
   const items = (Array.isArray(list.data) ? list.data : list.data?.items || []).slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const slides = deck.slides || [];
   const pending = slides.length - approvedCount(deck);
-  const [archived, setArchived] = useState(null);
-  const archiveLabel = lang === "en" ? "Archive slide text" : "Archivar texto de las diapositivas";
-  const archivingLabel = lang === "en" ? "Archiving…" : "Archivando…";
-  const archiveError = lang === "en" ? "Could not archive the presentation text." : "No se ha podido archivar el texto de la presentación.";
-
-  const archive = async () => {
-    const result = await run(archivingLabel, async () => {
-      const response = await fetch(`/api/decks/${encodeURIComponent(deckId)}/archive-text`, { method: "POST" });
-      if (!response.ok) throw new Error(archiveError);
-      return response.json();
-    });
-    if (result) setArchived(result);
-  };
-
   const create = async (format) => {
     const res = await run(t("busy_export", { format: t(`format_${format}`) }), async () => {
       const out = await api.exportCreate(deckId, format);
@@ -57,15 +43,7 @@ export default function Export() {
           ))}
         </div>
         <PdfHandout key={deckId} onExported={list.reload} />
-        <div className="mt-3">
-          <button type="button" className="btn" disabled={!!busy || !slides.length} onClick={archive}>
-            {busy === archivingLabel ? archivingLabel : archiveLabel}
-          </button>
-          {archived && <p className="help mt-2" role="status">
-            {lang === "en" ? "Archived in the family document collection." : "Guardado en el archivo de documentos de la familia."}
-            {" "}<FamilyLinks as="span" lang={lang}>{archived.uri}</FamilyLinks>
-          </p>}
-        </div>
+        <ArchiveTextButton disabled={!slides.length} />
       </Section>
       <Motion />
       <Section title={t("exports_previous")}>

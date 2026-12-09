@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse
 
 from .. import decks as store
-from ..models import ExportBody, PdfHandoutBody
+from ..models import ArchiveTextBody, ExportBody, PdfHandoutBody
 from .deps import services, tool
 
 
@@ -34,8 +34,8 @@ def export_handout(request: Request, deck_id: str, body: PdfHandoutBody):
 
 
 @router.post("/decks/{deck_id}/archive-text", status_code=201)
-def archive_text(request: Request, deck_id: str):
-    return tool(request, "deck_archive_text", deck_id=deck_id)
+def archive_text(request: Request, deck_id: str, body: ArchiveTextBody | None = None):
+    return tool(request, "deck_archive_text", deck_id=deck_id, slide_ids=body.slide_ids if body else None)
 
 
 @router.get("/decks/{deck_id}/exports")

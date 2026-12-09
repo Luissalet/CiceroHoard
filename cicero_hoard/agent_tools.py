@@ -14,7 +14,7 @@ from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
-    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyLinkBody, FamilyPassage, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES,
+    ArchiveTextBody, Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyLinkBody, FamilyPassage, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES,
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
@@ -242,10 +242,14 @@ def run_family_publish(svc: Services, args: DeckIdArgs) -> dict:
     return publish(svc, args.deck_id)
 
 
-def run_family_archive(svc: Services, args: DeckIdArgs) -> dict:
+class ArchiveTextArgs(DeckIdArgs, ArchiveTextBody):
+    pass
+
+
+def run_family_archive(svc: Services, args: ArchiveTextArgs) -> dict:
     from .family_archive import archive
 
-    return archive(svc, args.deck_id)
+    return archive(svc, args.deck_id, args.slide_ids)
 
 
 class RehearsalArgs(DeckIdArgs):
@@ -780,8 +784,8 @@ TOOLS: list[Tool] = [
          DeckIdArgs, _ann(False, False, True), run_family_publish),
     Tool("deck_archive_script", "Send the timed speaker script to the family archive. Archivar el guion.",
          RehearsalArgs, _ann(False, False, False), run_rehearsal_archive),
-    Tool("deck_archive_text", "Archive visible slide text as a family document. Archivar el texto de las diapositivas.",
-         DeckIdArgs, _ann(False, False, True), run_family_archive),
+    Tool("deck_archive_text", "Archive visible slide text or a selection. Archivar el texto de las diapositivas.",
+         ArchiveTextArgs, _ann(False, False, True), run_family_archive),
     Tool("deck_from_family_address", "Start a presentation from a family address. Crear desde una dirección.",
          FamilyDeckAddress, _ann(False, False, False), run_create_from_family_address),
     Tool("deck_from_family_passage", "Prepare a deck with its first family source. Crear una presentación con su primera fuente.",

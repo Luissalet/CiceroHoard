@@ -62,7 +62,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 
 - **Exportar una selección.** Elige y ordena las diapositivas en Revisión para exportarlas a PPTX, PDF, HTML o Markdown y descargar el archivo desde allí.
 - **PDF para imprimir.** Distribuye dos o cuatro diapositivas por página A4 en un PDF con texto seleccionable.
-- **Archivo de la familia.** Guarda el texto visible de las diapositivas directamente como documento de la familia y abre la ficha resultante. El texto incluye un enlace a la presentación.
+- **Archivo de la familia.** Guarda el texto visible de las diapositivas directamente como documento de la familia y abre la ficha resultante. El texto incluye un enlace a la presentación. Desde Revisión puedes archivar el texto visible de las diapositivas seleccionadas en el orden elegido.
 - PPTX con cuadros de texto reales, notas del orador y gráficos nativos editables (16:9 o el tamaño de la plantilla).
 - PDF, una página por diapositiva, renderizado por un navegador Chromium local para los diseños incluidos o por un motor local de diapositivas de oficina para las plantillas adjuntas.
 - Un único HTML autónomo con navegación con las teclas de flecha (sin notas del orador).

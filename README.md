@@ -62,7 +62,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 
 - **Export a selection.** Choose and order slides in Review, then export them to PPTX, PDF, HTML or Markdown and download the file there.
 - **Print handout.** Lay out two or four slides per A4 page in a PDF with selectable text.
-- **Family archive.** Save the visible slide text directly as a family document and open the resulting record. It contains a link back to its presentation.
+- **Family archive.** Save the visible slide text directly as a family document and open the resulting record. It contains a link back to its presentation. Send selected slides from Review to archive only their visible text in the chosen order.
 - PPTX with real text boxes, speaker notes and native editable charts (16:9 or the template's size).
 - PDF, one page per slide, rendered by a local Chromium browser for built-in layouts or a local office slide engine for attached templates.
 - One self-contained HTML file with arrow-key navigation (no speaker notes).

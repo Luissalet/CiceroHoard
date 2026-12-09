@@ -563,6 +563,10 @@ class PdfHandoutBody(BaseModel):
     slides_per_page: Literal[2, 4] = 2
 
 
+class ArchiveTextBody(BaseModel):
+    slide_ids: list[str] | None = None
+
+
 class ExportBody(_Body):
     format: ExportFormat
     slide_ids: list[str] | None = None
