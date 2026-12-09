@@ -67,3 +67,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `replace_family_figure` renueva la figura de una diapositiva con la revisión de Atlas indicada en el sobre. Los gráficos editables aceptan un archivo JSON con sus categorías y series. `slide_family_figures` devuelve la procedencia guardada de cada visual.
+
+
+`slide_evidence` muestra qué valores aparecen en el texto guardado de las fuentes citadas y devuelve la referencia exacta de cada visual que la tenga registrada.

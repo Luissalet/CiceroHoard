@@ -1,0 +1,95 @@
+import React, { useState } from 'react';
+import { useApp } from '../../App.jsx';
+import { useDeck } from '../../components/deckContext.js';
+import { useAsync } from '../../components/ui.jsx';
+import FamilyLinks from '../../components/FamilyLinks.jsx';
+
+const labels = {
+  es: { title: 'Cifras y procedencia', sources: 'Fuentes citadas', figures: 'Visuales',
+    loading: 'Buscando coincidencias…', error: 'No se ha podido cargar la procedencia.', retry: 'Reintentar',
+    none: 'No hay cifras que mostrar.', noSources: 'Añade fuentes en Encargo.', missing: 'Sin coincidencia en las fuentes citadas',
+    matches: 'Coincidencias en las fuentes citadas', unsaved: 'Guarda los cambios para actualizar las coincidencias.',
+    more: 'Mostrar más cifras', original: 'Procedencia', without: 'Sin procedencia registrada', revision: 'Revisión' },
+  en: { title: 'Numbers and sources', sources: 'Cited sources', figures: 'Visuals',
+    loading: 'Finding source matches…', error: 'Could not load the evidence.', retry: 'Retry',
+    none: 'No numbers to show.', noSources: 'Add sources in the brief.', missing: 'No match in the cited sources',
+    matches: 'Matches in the cited sources', unsaved: 'Save changes to refresh the matches.',
+    more: 'Show more numbers', original: 'Source', without: 'No recorded provenance', revision: 'Revision' },
+};
+
+function Evidence({ slide, lang, t, copy }) {
+  const { deckId } = useDeck();
+  const [limit, setLimit] = useState(12);
+  const state = useAsync(async () => {
+    const url = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slide.id) + '/evidence';
+    const response = await fetch(url);
+    if (!response.ok) throw new Error();
+    return response.json();
+  }, [deckId, slide.id, slide.revision]);
+
+  if (state.loading) return <p className="help" role="status">{copy.loading}</p>;
+  if (state.error) return <div className="flex flex-wrap gap-2">
+    <p className="help" role="alert">{copy.error}</p>
+    <button className="btn btn-sm" type="button" onClick={state.reload}>{copy.retry}</button>
+  </div>;
+  const { numbers, sources, visuals } = state.data;
+  const byId = new Map(sources.map(source => [source.source_id, source]));
+
+  return <div className="space-y-3">
+    {numbers.length ? <ul className="space-y-2" aria-label={copy.matches}>
+      {numbers.slice(0, limit).map(number => <li key={number.value} className="rounded border border-[var(--line)] p-2">
+        <strong className="num">{number.value}</strong>
+        {number.source_ids.length ? <ul className="mt-1 space-y-2">
+          {number.source_ids.map(id => {
+            const source = byId.get(id);
+            return <li key={id} className="help [overflow-wrap:anywhere]">
+              {source.excerpt && <p>{source.excerpt}</p>}
+              {source.address
+                ? <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{source.address}</FamilyLinks>
+                : <a className="underline" href={'#/source/' + encodeURIComponent(id)}>{source.title}</a>}
+              {source.origin?.revision && <p>{copy.revision} {source.origin.revision}</p>}
+            </li>;
+          })}
+        </ul> : <p className="help">{copy.missing}</p>}
+      </li>)}
+    </ul> : <p className="help">{copy.none}</p>}
+    {numbers.length > limit && <button className="btn btn-sm" type="button" onClick={() => setLimit(limit + 12)}>{copy.more}</button>}
+    {!!visuals.length && <ul className="space-y-2" aria-label={copy.figures}>
+      {visuals.map(visual => {
+        const file = visual.asset?.file;
+        const address = file?.locator ? file.uri.split('#')[0] + '#' + encodeURIComponent(file.locator) : file?.uri;
+        return <li key={visual.position} className="help [overflow-wrap:anywhere]">
+          <strong>{visual.position}. {visual.label || t('block_' + visual.kind)}</strong>
+          {file ? <>
+            <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{copy.original + ' · ' + address}</FamilyLinks>
+            <p>{copy.revision} {file.revision}</p>
+          </> : <p>{copy.without}</p>}
+        </li>;
+      })}
+    </ul>}
+  </div>;
+}
+
+export default function SlideEvidence({ slide, sourceIds, onSources, dirty }) {
+  const { lang, t } = useApp();
+  const { deck, busy } = useDeck();
+  const copy = labels[lang] || labels.es;
+  const [open, setOpen] = useState(false);
+
+  return <details className="panel" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="cursor-pointer font-semibold">{copy.title}</summary>
+    {open && <div className="mt-3 space-y-3">
+      <fieldset className="space-y-1">
+        <legend className="label">{copy.sources}</legend>
+        {deck.sources.length ? deck.sources.map(source => <label key={source.id}
+          className="flex min-h-11 items-center gap-2 [overflow-wrap:anywhere] sm:min-h-8">
+          <input type="checkbox" className="shrink-0" checked={sourceIds.includes(source.id)} disabled={!!busy}
+                 onChange={event => onSources(event.target.checked ? [...sourceIds, source.id] : sourceIds.filter(id => id !== source.id))} />
+          <span className="min-w-0">{source.title}</span>
+        </label>) : <p className="help">{copy.noSources}</p>}
+      </fieldset>
+      {dirty && <p className="help">{copy.unsaved}</p>}
+      <Evidence key={slide.revision} slide={slide} lang={lang} t={t} copy={copy} />
+    </div>}
+  </details>;
+}

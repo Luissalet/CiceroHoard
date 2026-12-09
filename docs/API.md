@@ -54,6 +54,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/duplicate` | Optional `{title?, slide_ids?}` with slide IDs in the requested order | 201, an independent editable copy of the deck with linked data saved as snapshots |
 | `PATCH /api/decks/{id}/slides/move` | `{slide_ids, before_id?}` in the requested order | the updated presentation with the selected slides moved before the given slide or to the end |
 | `POST /api/decks/{id}/slides/copy` | `{target_id, slide_ids}` in the requested order | 201, `{deck_id, slide_ids}` for the newly copied drafts |
+| `GET /api/decks/{id}/slides/{slide_id}/evidence` | | Numeric matches in the slide's citations and recorded visual references |
 | `GET /api/decks/{id}/slides/{slide_id}/family-figures` | | Exact provenance and project context for saved figures |
 | `POST /api/decks/{id}/slides/{slide_id}/family-figures` | Family v1 envelope with `target`, `figure` and `block_id` or `block_index` | Confirmed slide receipt, retaining notes and composition |
 | `GET /api/decks/{id}/family-ref` | | Exact deck `Ref` for family operations |

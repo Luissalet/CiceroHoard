@@ -176,3 +176,28 @@ def test_update_family_figure_keeps_slide_notes_and_composition(client, monkeypa
     assert chart_view["notes"] == chart["notes"] and chart_view["sources"]
     assert chart_view["blocks"][0]["frame"] == frame and chart_view["blocks"][0]["title"] == "Keep the chart title"
     assert chart_view["blocks"][0]["series"] == [{"name": "Sample", "values": [7.0], "color": "#223344"}]
+
+
+def test_slide_evidence_matches_cited_numbers_and_keeps_visual_provenance(client):
+    from cicero_hoard import decks
+    from cicero_hoard.util import jdump
+
+    deck_id = client.post("/api/decks", json={"title": "Sample evidence"}).json()["id"]
+    cited = decks.add_source_text(client.svc, deck_id, "Sample citation", "The count was 12.")
+    decks.add_source_text(client.svc, deck_id, "Another source", "There were 88 units.")
+    quote = {"source": {"uri": "hoard://writer/document/sample", "locator": "line:88", "revision": "doc-5"},
+             "excerpt": "The count was 12."}
+    client.svc.db.execute("INSERT INTO family_quotes VALUES (?, ?)", (cited["id"], jdump(quote)))
+    slide = decks.add_slide(client.svc, deck_id, title="Example", sources=[cited["id"]], blocks=[
+        {"type": "text", "text": "The value was 12 and the comparison was 88."},
+        {"type": "chart", "id": "sample-chart", "categories": ["Sample"],
+         "series": [{"name": "Example", "values": [7]}]},
+    ])
+    figure = sample_asset(image_bytes(), "figure-6")
+    client.svc.db.execute("INSERT INTO family_figures VALUES (?, ?, ?)", (slide["id"], "sample-chart", jdump(figure)))
+    result = client.get(f"/api/decks/{deck_id}/slides/{slide['id']}/evidence").json()
+    assert result["numbers"] == [{"value": "12", "source_ids": [cited["id"]]},
+                                 {"value": "88", "source_ids": []}, {"value": "7", "source_ids": []}]
+    assert result["sources"][0]["origin"] == quote["source"]
+    assert result["sources"][0]["address"] == "hoard://writer/document/sample#line:88"
+    assert result["visuals"][0]["asset"] == figure

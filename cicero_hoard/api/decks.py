@@ -111,6 +111,11 @@ def deck_family_send_retry(request: Request, deck_id: str, request_id: str):
     return tool(request, "deck_family_send_retry", deck_id=deck_id, request_id=request_id)
 
 
+@router.get("/decks/{deck_id}/slides/{slide_id}/evidence")
+def slide_evidence(request: Request, deck_id: str, slide_id: str):
+    return tool(request, "slide_evidence", deck_id=deck_id, slide_id=slide_id)
+
+
 @router.get("/decks/{deck_id}/slides/{slide_id}/family-figures")
 def slide_family_figures(request: Request, deck_id: str, slide_id: str):
     return tool(request, "slide_family_figures", deck_id=deck_id, slide_id=slide_id)

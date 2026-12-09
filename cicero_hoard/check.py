@@ -8,7 +8,7 @@ the legacy check uses the deck's sources and brief.
 from __future__ import annotations
 
 import re
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Iterator, Optional
 
 from .layouts import build_plan
 from .themes import theme_of
@@ -101,13 +101,13 @@ def number_variants(token: str) -> frozenset[float]:
     return frozenset(values)
 
 
-def significant_numbers(text: str) -> list[tuple[str, frozenset[float]]]:
+def significant_numbers(text: str, *, include_single: bool = False) -> list[tuple[str, frozenset[float]]]:
     """(printed form, possible values) for each number worth checking: 2+ digits, a decimal, or a percentage."""
     out: list[tuple[str, frozenset[float]]] = []
     for m in _NUM.finditer(text or ""):
         raw = m.group(1)
         digits = re.sub(r"\D", "", raw)
-        if len(digits) >= 2 or m.group(2) or re.search(r"[.,]\d", raw):
+        if include_single or len(digits) >= 2 or m.group(2) or re.search(r"[.,]\d", raw):
             variants = number_variants(raw)
             if variants:
                 out.append((raw + ("%" if m.group(2) else ""), variants))
@@ -131,22 +131,17 @@ def unsourced(text: str, reference: set[float]) -> list[str]:
     return seen
 
 
+def chart_values(block: dict[str, Any]) -> Iterator[float]:
+    for state in block.get("states") or []:
+        yield from chart_values({**block, **state, "states": None})
+    for series in block.get("series") or []:
+        for field in ("values", "x_values", "lower", "upper", "sizes"):
+            yield from (value for value in (series.get(field) or []) if value is not None)
+    yield from (reference["value"] for reference in (block.get("references") or []))
+
+
 def chart_values_unsourced(block: dict[str, Any], reference: set[float]) -> list[str]:
-    bad: list[str] = []
-    for state in block.get('states') or []:
-        for value in chart_values_unsourced({**block,**state,'states':None},reference):
-            if value not in bad:bad.append(value)
-    for s in block.get("series", []):
-        for v in [*s.get("values", []),*(s.get('x_values') or []),*(s.get('lower') or []),*(s.get('upper') or []),*(s.get('sizes') or [])]:
-            if v is None:continue
-            if round(float(v), 6) not in reference:
-                text = f"{v:g}"
-                if text not in bad:
-                    bad.append(text)
-    for r in block.get('references',[]):
-        v=r['value']
-        if round(float(v),6) not in reference and f'{v:g}' not in bad:bad.append(f'{v:g}')
-    return bad
+    return list(dict.fromkeys(f"{value:g}" for value in chart_values(block) if round(float(value), 6) not in reference))
 
 
 # ---------------- slide text ----------------

@@ -16,6 +16,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - **Compare revisions.** See a saved slide beside the current slide and read both sets of speaker notes before restoring a version.
 - **Library.** Search by title, filter by status and resume the last slide you opened on this browser. Pin presentations to keep them first or filter the library to pinned items.
 - **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.
+- **Numbers and sources.** Choose the slide's citations in the editor and see which cited text contains each number. Open the recorded source or visual revision from the same panel.
 - **Update a family figure.** Replace an image or the data in an editable chart from an Atlas file revision while keeping the slide's notes and visual placement.
 - **Receive family sections.** Import a structured delivery into editable slides with its precise citations and registered figures.
 - **Import Markdown.** Paste a draft from the library to turn headings, subtitles, bullet lists, paragraphs and speaker notes into editable slides.
@@ -132,7 +133,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 
 - Status and decks: `cicero_status`, `deck_list`, `deck_quick_preview`, `deck_create`, `deck_from_markdown`, `deck_from_sections`, `family_delivery_get`, `deck_family_ref`, `apply_style_revision`, `deck_family_send`, `deck_family_sends`, `deck_family_send_retry`, `deck_from_family_address`, `deck_from_family_passage`, `deck_from_family_passages`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_family_links`, `deck_family_link_add`, `deck_family_link_remove`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Sources and outline: `source_add`, `source_add_family`, `source_search_family`, `source_add_family_passage`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
-- Slides: `slides_generate`, `slide_search`, `slide_get`, `slide_family_figures`, `replace_family_figure`, `slide_add`, `slides_add`, `slides_copy_to_deck`, `slides_move`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revision_compare`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
+- Slides: `slides_generate`, `slide_search`, `slide_get`, `slide_evidence`, `slide_family_figures`, `replace_family_figure`, `slide_add`, `slides_add`, `slides_copy_to_deck`, `slides_move`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slides_approve`, `slide_revision_compare`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Review and design: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.
 - Themes and templates: `deck_theme`, `theme_from_tokens`, `deck_theme_from_preset`, `theme_delete`, `template_inspect`, `deck_template`, `deck_chrome`.
 - Visuals: `visual_catalog`, `slide_visual_update`, `slide_variants`, `deck_scene`, `deck_present`.
