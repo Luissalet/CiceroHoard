@@ -60,6 +60,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/decks/{id}/slides/{slide_id}/evidence` | | Numeric matches in the slide's citations and recorded visual references |
 | `GET /api/decks/{id}/slides/{slide_id}/family-figures` | | Exact provenance and project context for saved figures |
 | `POST /api/decks/{id}/slides/{slide_id}/family-figures` | Family v1 envelope with `target`, `figure` (Asset or Atlas address with optional revision), and `block_id` or `block_index` | Confirmed slide receipt, retaining notes and composition |
+| `POST /api/decks/{id}/slides/{slide_id}/family-figures/add` | Family v1 envelope with optional project and payload containing target and figure | Adds an image or editable chart and returns the confirmed slide reference |
 | `GET /api/decks/{id}/family-ref` | | Exact deck `Ref` for family operations |
 | `POST /api/decks/{id}/family-style` | Family v1 envelope with `target`, `palette`, `typefaces` and `base_revision` | Receipt for a styled copy. Palette order is background, surface, text, muted, accent and secondary accent. |
 | `POST /api/decks/{id}/style-variant` | {tokens_id, mode?} | Confirmed receipt for the editable variant with the selected design-system palette and fonts |

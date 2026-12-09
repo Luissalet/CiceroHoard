@@ -19,7 +19,7 @@ from .models import (
 )
 from .services import Services
 from . import family_outbox
-from .figure_handoff import FigureRevision, apply as apply_figure, figures as family_figures
+from .figure_handoff import FigureAddition, FigureRevision, apply as apply_figure, figures as family_figures, insert as insert_figure
 from .slide_evidence import evidence as slide_evidence
 from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history, atlas_project_files
 from .section_handoff import Sections, create as create_sections
@@ -870,6 +870,8 @@ TOOLS: list[Tool] = [
          DeckIdArgs, _ann(True), run_deck_family_sends),
     Tool("deck_family_send_retry", "Resume a saved family send. Reanudar un envío.",
          RetryDeckSendArgs, _ann(False, False, True), run_deck_family_retry, timeout_s=600),
+    Tool("insert_family_figure", "Add an Atlas image or editable chart to a saved slide. Añadir figura.",
+         FigureAddition, _ann(False, False, True), insert_figure, timeout_s=120),
     Tool("replace_family_figure", "Replace a saved figure or chart with an exact revision. Renovar una figura.",
          Envelope[FigureRevision], _ann(False, False, True), apply_figure, timeout_s=120),
     Tool("slide_evidence", "Read numeric source matches and visual references. Consultar cifras y procedencia.",

@@ -7,6 +7,8 @@ import AtlasFigureFiles from './AtlasFigureFiles.jsx';
 
 const labels = {
   es: { title: 'Renovar figura de la familia', visual: 'Visual de la diapositiva', asset: 'Archivo de la nueva revisión (JSON)',
+    addTitle: 'Añadir figura de Atlas', add: 'Añadir figura', adding: 'Añadiendo figura…', added: 'Figura añadida.',
+    projectOptional: 'Usar un proyecto de Atlas', addSave: 'Al añadir la figura se guardarán los cambios de la diapositiva.', slide_blocks_full: 'La diapositiva ya tiene todos sus bloques.',
     action: 'Actualizar figura', project: 'Dirección del proyecto de Atlas', revision: 'Revisión del proyecto',
     address: 'Dirección del archivo de Atlas', fileRevision: 'Revisión del archivo (opcional)',
     current: 'Si dejas la revisión vacía se usa la que Atlas tiene como vigente.',
@@ -22,6 +24,8 @@ const labels = {
     chart_format: 'Para un gráfico editable, usa un archivo JSON con sus categorías y series.',
     revision_unavailable: 'La revisión indicada ya no está disponible.', error: 'No se ha podido actualizar la figura.' },
   en: { title: 'Update family figure', visual: 'Slide visual', asset: 'File for the new revision (JSON)',
+    addTitle: 'Add an Atlas figure', add: 'Add figure', adding: 'Adding figure…', added: 'Figure added.',
+    projectOptional: 'Use an Atlas project', addSave: 'Adding the figure also saves changes to this slide.', slide_blocks_full: 'The slide has reached its block limit.',
     action: 'Replace figure', project: 'Atlas project address', revision: 'Project revision',
     address: 'Atlas file address', fileRevision: 'File revision (optional)',
     current: 'Leave the revision blank to use the current revision in Atlas.',
@@ -56,7 +60,9 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const [status, setStatus] = useState('');
   const identity = useRef(null);
   const visuals = slide.blocks.map((block, index) => ({ block, index })).filter(({ block }) => ['image', 'chart'].includes(block.type));
-  const selected = visuals.find(({ index }) => String(index) === picked) || visuals[0];
+  const selected = picked === 'new' ? null : visuals.find(({ index }) => String(index) === picked) || visuals[0];
+  const title = visuals.length ? copy.title : copy.addTitle;
+  const busyLabel = selected ? copy.busy : copy.adding;
   const current = context?.items.find(item => item.block_id === selected?.block.id)?.asset.file;
   const currentAddress = current?.locator ? current.uri.split('#')[0] + '#' + encodeURIComponent(current.locator) : current?.uri;
   const fileAddress = address ?? currentAddress ?? '';
@@ -98,23 +104,24 @@ export default function FamilyFigure({ slide, dirty, save }) {
         return;
       }
     }
-    await run(copy.busy, async () => {
+    await run(busyLabel, async () => {
       let saved = slide;
       let replaced = false;
       try {
         if (dirty) saved = await save();
         const target = { uri: 'hoard://cicero/slide/' + slide.id, revision: String(saved.revision) };
-        const payload = { target, figure, ...(selected.block.id ? { block_id: selected.block.id } : { block_index: selected.index }) };
+        const payload = { target, figure };
+        if (selected) Object.assign(payload, selected.block.id ? { block_id: selected.block.id } : { block_index: selected.index });
         const key = JSON.stringify([payload, project, revision]);
         if (identity.current?.key !== key) {
           const id = globalThis.crypto?.randomUUID?.() || String(Date.now()) + '-' + Math.random().toString(36).slice(2);
           identity.current = { key, id };
         }
         const id = identity.current.id;
-        const response = await fetch(url, {
+        const projectRef = project.trim() && revision.trim() ? { uri: project.trim(), revision: revision.trim() } : undefined;
+        const response = await fetch(selected ? url : url + '/add', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ v: 1, request_id: id, flow_id: id, origin: figure.file || target,
-            project: { uri: project.trim(), revision: revision.trim() },
+          body: JSON.stringify({ v: 1, request_id: id, flow_id: id, origin: figure.file || target, project: projectRef,
             scope: context?.project?.uri === project.trim() && context?.scope ? context.scope : { sphere: 'work' }, payload }),
         });
         const receipt = await response.json();
@@ -123,35 +130,41 @@ export default function FamilyFigure({ slide, dirty, save }) {
       } finally {
         if (replaced || saved !== slide) await reload();
       }
-      notify(copy.done);
+      notify(selected ? copy.done : copy.added);
     });
   }
 
-  if (!selected) return null;
+  const projectFields = <>
+    <Field label={copy.project}>
+      <input className="field" value={project} required={!!selected} disabled={!!busy} onChange={event => setProject(event.target.value)} />
+    </Field>
+    <Field label={copy.revision}>
+      <input className="field" value={revision} required={!!selected} disabled={!!busy} onChange={event => setRevision(event.target.value)} />
+    </Field>
+  </>;
+
   return <details className="panel" onToggle={event => {
     if (event.currentTarget.open && context === null) load();
   }}>
-    <summary className="cursor-pointer font-semibold">{copy.title}</summary>
-    <form className="mt-3 space-y-3" aria-label={copy.title} onSubmit={replace}>
-      <Field label={copy.visual}>
-        <select className="field" value={String(selected.index)} disabled={!!busy}
+    <summary className="cursor-pointer font-semibold">{title}</summary>
+    <form className="mt-3 space-y-3" aria-label={title} onSubmit={replace}>
+      {visuals.length > 0 && <Field label={copy.visual}>
+        <select className="field" value={selected ? String(selected.index) : 'new'} disabled={!!busy}
                 onChange={event => { setPicked(event.target.value); setAddress(null); setFileRevision(''); setHistoryAddress(''); setStatus(''); }}>
           {visuals.map(({ block, index }) => <option value={index} key={block.id || index}>
             {index + 1}. {block.caption || block.title || t('block_' + block.type)}
           </option>)}
+          <option value="new">{copy.addTitle}</option>
         </select>
-      </Field>
+      </Field>}
       {current && <FamilyLinks className="help [overflow-wrap:anywhere]" lang={lang}>
         {copy.source + ' · ' + currentAddress}
       </FamilyLinks>}
-      {status !== 'loading' && !context?.project && <>
-        <Field label={copy.project}>
-          <input className="field" value={project} required disabled={!!busy} onChange={event => setProject(event.target.value)} />
-        </Field>
-        <Field label={copy.revision}>
-          <input className="field" value={revision} required disabled={!!busy} onChange={event => setRevision(event.target.value)} />
-        </Field>
-      </>}
+      {status !== 'loading' && !context?.project && (selected ? projectFields :
+        <details>
+          <summary className="cursor-pointer">{copy.projectOptional}</summary>
+          <div className="mt-2 space-y-2">{projectFields}</div>
+        </details>)}
       {mode === 'address' ? <>
         {project.trim() && <>
           <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" aria-expanded={pickFile}
@@ -174,10 +187,10 @@ export default function FamilyFigure({ slide, dirty, save }) {
         <textarea className="field font-mono" rows={4} value={text} disabled={!!busy}
                   onChange={event => setText(event.target.value)} />
       </Field>}
-      {dirty && <p className="help">{copy.save}</p>}
+      {dirty && <p className="help">{selected ? copy.save : copy.addSave}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={!!busy || status === 'loading' || !canSend}>
-          {busy === copy.busy ? copy.busy : copy.action}
+          {busy === busyLabel ? busyLabel : selected ? copy.action : copy.add}
         </button>
         <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy}
                 onClick={() => { setMode(mode === 'address' ? 'json' : 'address'); setStatus(''); }}>

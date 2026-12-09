@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody
 from ..family_delivery import Envelope
 from ..family_outbox import SendBody
-from ..figure_handoff import FigureRevision
+from ..figure_handoff import FigureAddition, FigureRevision
 from ..section_handoff import Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
 from .deps import services, tool
@@ -147,6 +147,14 @@ def update_family_figure(request: Request, deck_id: str, slide_id: str, body: En
         return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
     tool(request, 'slide_family_figures', deck_id=deck_id, slide_id=slide_id)
     return tool(request, "replace_family_figure", **body.model_dump(exclude_none=True))
+
+
+@router.post("/decks/{deck_id}/slides/{slide_id}/family-figures/add")
+def add_family_figure(request: Request, deck_id: str, slide_id: str, body: FigureAddition):
+    if body.payload.target.uri != f"hoard://cicero/slide/{slide_id}":
+        return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
+    tool(request, "slide_family_figures", deck_id=deck_id, slide_id=slide_id)
+    return tool(request, "insert_family_figure", **body.model_dump(exclude_none=True))
 
 
 @router.get("/decks/{deck_id}/quick-preview")

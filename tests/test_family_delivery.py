@@ -408,3 +408,27 @@ def test_search_atlas_project_files_returns_names_and_openable_addresses(client,
         "project": "hoard://atlas/project/sample-project", "query": "numbers", "offset": 12,
     }).json()
     assert result == {"items": [{"uri": example["uri"], "title": example["title"], "present": True}], "next_offset": 24}
+
+
+def test_insert_family_chart_preserves_the_slide_and_keeps_its_source(client, monkeypatch):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample insertion"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example", notes="Retain these notes.",
+                           blocks=[{"type": "text", "text": "Example caption"}])
+    data = b'{"categories":["Count"],"series":[{"name":"Sample","values":[24]}]}'
+    figure = {**sample_asset(data), "mime": "application/json"}
+    monkeypatch.setattr(family_delivery, "download", lambda svc, asset: (data, "example.json"))
+    path = f"/api/decks/{deck_id}/slides/{slide['id']}"
+    payload = {"target": {"uri": f"hoard://cicero/slide/{slide['id']}", "revision": "1"}, "figure": figure}
+    request = sample_envelope(payload, "sample-add")
+    request.pop("project")
+    receipt = client.post(path + "/family-figures/add", json=request).json()
+    assert receipt["status"] == "done" and receipt["result"]["revision"] == "2"
+    assert client.post(path + "/family-figures/add", json=request).json() == receipt
+    updated = decks.get_slide(client.svc, deck_id, slide["id"])
+    assert updated["notes"] == slide["notes"] and updated["blocks"][0] == slide["blocks"][0]
+    assert len(updated["blocks"]) == 2 and updated["blocks"][1]["series"][0]["values"] == [24]
+    evidence = client.get(path + "/evidence").json()
+    assert evidence["visuals"][0]["asset"] == figure
+    assert evidence["sources"][0]["origin"] == figure["file"]
