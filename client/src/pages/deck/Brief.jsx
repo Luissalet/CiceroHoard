@@ -5,6 +5,7 @@ import { useDeck, useDirty } from "../../components/deckContext.js";
 import { ConfirmButton, Field, Section, useAsync } from "../../components/ui.jsx";
 import { formatBytes } from "../../format.js";
 import DataPanel from './DataPanel.jsx';
+import FamilyLinks, { FamilyLinksOf } from "../../components/FamilyLinks.jsx";
 import FamilyRelated from "../../components/FamilyRelated.jsx";
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -16,7 +17,7 @@ const fromDeck = (deck) => ({
 });
 
 function BriefForm() {
-  const { t, notify, refresh } = useApp();
+  const { t, lang, notify, refresh } = useApp();
   const { deckId, deck, setDeck, run, busy } = useDeck();
   const initialKey = JSON.stringify(fromDeck(deck));
   const initial = useMemo(() => JSON.parse(initialKey), [initialKey]);
@@ -39,7 +40,7 @@ function BriefForm() {
   return (
     <form className="grid gap-3 md:grid-cols-2" onSubmit={save}>
       <div className="md:col-span-2"><Field label={t("deck_title")}><input className="field" required maxLength={200} value={form.title} onChange={set("title")} /></Field></div>
-      <div className="md:col-span-2"><Field label={t("deck_brief")} help={t("deck_brief_help")}><textarea className="field" rows={5} value={form.brief} onChange={set("brief")} /></Field></div>
+      <div className="md:col-span-2"><Field label={t("deck_brief")} help={t("deck_brief_help")}><textarea className="field" rows={5} value={form.brief} onChange={set("brief")} /></Field><FamilyLinksOf text={form.brief} label={t("family_links_in_brief")} lang={lang} /></div>
       <Field label={t("deck_audience")}><input className="field" value={form.audience} onChange={set("audience")} placeholder={t("deck_audience_ph")} /></Field>
       <Field label={t("deck_tone")}><input className="field" value={form.tone} onChange={set("tone")} placeholder={t("deck_tone_ph")} /></Field>
       <Field label={t("deck_language")}>
@@ -110,9 +111,9 @@ function SourceRow({ source, onShown, focus }) {
         <button type="button" className="btn btn-sm" aria-expanded={open} onClick={toggle} disabled={!!busy}>{open ? t("hide_text") : t("show_text")}</button>
         <ConfirmButton t={t} disabled={!!busy} label={t("remove")} confirmLabel={t("source_remove_confirm")} onConfirm={remove} />
       </div>
-      {open && <div className="pre-box mt-2 mono" tabIndex={0} role="region" aria-label={source.title}>
+      {open && <FamilyLinks version={`${text}|${range ? `${range.from}-${range.to}` : ""}`} lang={lang} className="pre-box mt-2 mono" tabIndex={0} role="region" aria-label={source.title}>
         {range ? <>{range.offset > 0 && "… "}{text.slice(0, range.from - range.offset)}<mark ref={markRef}>{text.slice(range.from - range.offset, range.to - range.offset)}</mark>{text.slice(range.to - range.offset)}</> : text}
-      </div>}
+      </FamilyLinks>}
     </li>
   );
 }

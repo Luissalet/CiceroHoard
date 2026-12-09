@@ -342,6 +342,14 @@ apps of the family hold in the central memory, always asked in the personal sphe
 parameter); `GET /api/family/related/open?uri=&locator=` relays the hub's exact place for one entry; and
 `GET /api/family/related.js` serves the `<hoard-related>` element.
 
+«Family links» (any `hoard://<app>/<type>/<id>` written in the brief, a source's text or the speaker notes becomes a
+link «app · title» that opens the exact place in its app) uses the shared `hoard_link.fam_open`:
+`GET /api/family/open?uri=&locator=` resolves where a family URI opens (it opens nothing), `POST /api/family/open`
+`{uri, locator?, start?, mode?}` asks the hub to open it in its app's window (the hub's status code: `409 not_running`
+until `start: true` is sent), `GET /api/family/open/describe?uri=` gives its title from the central memory (app and
+type without it), and `GET /api/family/uri-links.js` serves the page's script. A malformed URI is
+`400 {ok: false, reason: "bad_uri"}`; only the URI is sent, never the text around it.
+
 `GET /manifest.webmanifest` and `GET /sw.js` serve the installable app. Any other path that is not under `/api/` is
 served from `cicero_hoard/static` (the built client), falling back to `index.html`; when the client is not built the
 answer is 503 `{"error": ...}`.

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { goReplace, useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
+import FamilyLinks from '../../components/FamilyLinks.jsx';
 import { Empty } from '../../components/ui.jsx';
 import MeasuredRuns from './MeasuredRuns.jsx';
 
@@ -86,7 +87,7 @@ export default function Rehearsal() {
               <button type="button" className="btn btn-sm" onClick={() => edit(item.slide_id)}>{t('rehearsal_edit_notes')}</button>
             </div>
             <p className="help mt-1">{t('rehearsal_words', {n: item.word_count})} · {item.notes_missing ? t('rehearsal_notes_missing') : `${t('rehearsal_estimate')}: ${clock(item.estimated_seconds)}`}</p>
-            <details className="rehearsal-notes"><summary>{t('speaker_notes')}</summary><p>{notes(item.slide_id) || t('notes_empty')}</p></details>
+            <details className="rehearsal-notes"><summary>{t('speaker_notes')}</summary><FamilyLinks as="p">{notes(item.slide_id) || t('notes_empty')}</FamilyLinks></details>
           </div>
         </li>)}
       </ol>

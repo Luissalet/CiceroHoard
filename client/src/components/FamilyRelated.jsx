@@ -11,16 +11,15 @@ export function loadRelatedElement() {
   if (!loading) loading = import(/* @vite-ignore */ SCRIPT).catch(() => { loading = null; });
 }
 
-/** The element for one item: `uri` (its URI in the family memory), `title`, `textFrom` (selector of its excerpt),
- * `lang`. `isPrivate` sets data-private, so nothing is asked; the element does not watch that attribute, so the key
- * remounts it whenever the item or its privacy changes. */
+/** The element for one item: `uri` (its URI in the family memory), `title` (sent as item-title: `title` is also HTML's
+ * tooltip), `textFrom` (selector of its excerpt), `lang`. `isPrivate` sets data-private, so nothing is asked; the
+ * element watches that attribute and its own attributes, so one element serves every item (no remount). */
 export default function FamilyRelated({ uri, title, textFrom, lang, isPrivate = false, limit = 6 }) {
   useEffect(loadRelatedElement, []);
   return (
     <hoard-related
-      key={`${uri || title}|${isPrivate ? "private" : "open"}`}
       uri={uri || undefined}
-      title={title || undefined}
+      item-title={title || undefined}
       text-from={textFrom || undefined}
       lang={lang}
       limit={String(limit)}

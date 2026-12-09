@@ -142,7 +142,8 @@ def test_the_brief_view_asks_about_the_deck_and_then_about_the_open_source(serve
             element = page.locator("hoard-related")
             element.wait_for(state="attached", timeout=15000)
             assert element.get_attribute("uri") == f"hoard://cicero/deck/{d['id']}"
-            assert element.get_attribute("title") == "Revisión trimestral"
+            assert element.get_attribute("item-title") == "Revisión trimestral" and element.get_attribute("title") is None
+            first = element.element_handle()
             assert element.get_attribute("text-from") == "#cicero-related-text"
             assert element.get_attribute("data-private") is None
             element.scroll_into_view_if_needed()
@@ -160,6 +161,8 @@ def test_the_brief_view_asks_about_the_deck_and_then_about_the_open_source(serve
             page.get_by_role("button", name=re.compile("Ocultar texto|Hide text")).first.click()
             page.wait_for_function(f"document.querySelector('hoard-related').getAttribute('uri') === "
                                    f"{json.dumps('hoard://cicero/deck/' + d['id'])}", timeout=10000)
+            # one element for the deck and its sources: the same node with new attributes (no remount)
+            assert page.evaluate("e => e === document.querySelector('hoard-related')", first)
             assert not errors, errors
         finally:
             context.close()

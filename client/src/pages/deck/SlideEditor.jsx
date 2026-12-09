@@ -5,6 +5,7 @@ import { useDeck, useDirty } from "../../components/deckContext.js";
 import { ConfirmButton, Field, Section } from "../../components/ui.jsx";
 import { BLOCK_TYPES, LAYOUTS, clock } from "../../format.js";
 import BlockEditor from "./BlockEditor.jsx";
+import { FamilyLinksOf } from "../../components/FamilyLinks.jsx";
 import { blockToApi, blockToDraft, duplicateSlideBody, newBlock } from "./blocks.js";
 import {Play,Eye} from 'lucide-react';
 import DataPanel from './DataPanel.jsx';
@@ -214,6 +215,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
 
       <Section title={t("notes")}>
         <textarea className="field" rows={5} value={draft.notes} disabled={off} aria-label={t("notes")} onChange={set("notes")} placeholder={t("notes_ph")} />
+        <FamilyLinksOf text={draft.notes} label={t("family_links_in_notes")} />
       </Section>
       <LinkedData slide={slide} disabled={off||dirty}/>
 

@@ -1100,10 +1100,14 @@ Object.assign(DICT.en, {
 Object.assign(DICT.es, {
   related_about_deck:'Lo que las otras aplicaciones de la familia saben de esta presentación. Abre una fuente para ver lo relacionado con ella.',
   related_about_source:'Relacionado con la fuente «{name}». Ciérrala para volver a la presentación.',
+  family_links_in_brief:'Enlaces del encargo',
+  family_links_in_notes:'Enlaces de las notas',
 });
 Object.assign(DICT.en, {
   related_about_deck:'What the other apps of the family know about this deck. Open a source to see what relates to it.',
   related_about_source:'Related to the source “{name}”. Close it to go back to the deck.',
+  family_links_in_brief:'Links in the brief',
+  family_links_in_notes:'Links in the notes',
 });
 
 export function makeT(lang) {

@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {ArrowLeft,ChevronLeft,ChevronRight,ExternalLink,Pause,Play,RotateCcw,MonitorOff,VolumeX,Volume2,Save} from 'lucide-react';
 import {api} from '../api.js';
 import {useApp} from '../App.jsx';
+import FamilyLinks from '../components/FamilyLinks.jsx';
 import './presenter.css';
 
 const time=(seconds)=>{const s=Math.max(0,Math.floor(Math.abs(seconds)));return `${seconds<0?'-':''}${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
@@ -58,7 +59,7 @@ export default function Presenter({deckId}){
     <div className="presenter-workspace"><section className="presenter-current" aria-label={t('current_slide')}>
        <iframe key={room.session_id} src={room.audience_path+'?monitor=true'} title={t('current_slide')} allow="fullscreen"/>
        <h2>{current.title}</h2>
-    </section><aside className="presenter-notes"><h2>{t('notes')}</h2><div className="presenter-note-text" tabIndex={0}>{notes.find(n=>n.id===current.id)?.notes||t('notes_empty')}</div>
+    </section><aside className="presenter-notes"><h2>{t('notes')}</h2><FamilyLinks className="presenter-note-text" tabIndex={0}>{notes.find(n=>n.id===current.id)?.notes||t('notes_empty')}</FamilyLinks>
        <h2>{t('next_slide')}</h2>{next?<iframe src={api.slidePreviewUrl(deckId,next.id,next.revision)} title={t('next_slide')}/>:<p>{t('end_presentation')}</p>}
     </aside></div>
    </>}

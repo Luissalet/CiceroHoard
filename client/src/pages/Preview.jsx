@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
+import FamilyLinks from "../components/FamilyLinks.jsx";
 import SlideFrame from "../components/SlideFrame.jsx";
 import { Empty } from "../components/ui.jsx";
 
@@ -112,7 +113,7 @@ export default function Preview({ deckId, query }) {
             <button type="button" className="btn" onClick={() => setN(clamp(idx + 1))} disabled={idx === total - 1}>{t("preview_next")} →</button>
             <button type="button" className="btn btn-sm" aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}>{t("notes")}</button>
           </div>
-          {showNotes && <div className="panel mx-auto max-w-3xl whitespace-pre-wrap text-[13px]">{slide.notes || <span className="help">{t("notes_empty")}</span>}</div>}
+          {showNotes && <FamilyLinks version={`${slide.id}|${slide.notes || ""}`} className="panel mx-auto max-w-3xl whitespace-pre-wrap text-[13px]">{slide.notes || <span className="help">{t("notes_empty")}</span>}</FamilyLinks>}
           <p className="help text-center">{t("preview_keys")}</p>
         </>
       ) : (
