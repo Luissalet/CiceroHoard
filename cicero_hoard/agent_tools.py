@@ -171,6 +171,14 @@ class RetryDeckSendArgs(DeckIdArgs, DeliveryLookupArgs):
     pass
 
 
+class RepeatDeckSendArgs(RetryDeckSendArgs, family_outbox.RepeatSendBody):
+    pass
+
+
+def run_deck_family_repeat(svc: Services, args: RepeatDeckSendArgs) -> dict:
+    return family_outbox.repeat(svc, args.deck_id, args.request_id, args.slide_ids)
+
+
 def run_deck_family_send(svc: Services, args: SendDeckArgs) -> dict:
     return family_outbox.send(svc, args.deck_id, family_outbox.SendBody.model_validate(args.model_dump()))
 
@@ -878,6 +886,8 @@ TOOLS: list[Tool] = [
          SendDeckArgs, _ann(False, False, True), run_deck_family_send, timeout_s=600),
     Tool("deck_family_sends", "List a presentation's family sends and receipts. Consultar envíos.",
          DeckIdArgs, _ann(True), run_deck_family_sends),
+    Tool("deck_family_send_repeat", "Send the current presentation or selection to a previous destination. Repetir destino.",
+         RepeatDeckSendArgs, _ann(False, False, True), run_deck_family_repeat, timeout_s=600),
     Tool("deck_family_send_retry", "Resume a saved family send. Reanudar un envío.",
          RetryDeckSendArgs, _ann(False, False, True), run_deck_family_retry, timeout_s=600),
     Tool("insert_family_figure", "Add an Atlas image or editable chart to a saved slide. Añadir figura.",

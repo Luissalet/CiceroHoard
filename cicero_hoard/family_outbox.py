@@ -42,6 +42,10 @@ class SendBody(BaseModel):
     style: Ref | None = None
 
 
+class RepeatSendBody(BaseModel):
+    slide_ids: list[str] | None = None
+
+
 def _proxy(svc, app, name, args, reason):
     answer = svc.family_call(app, name, {**args, "reason": reason}, timeout=45)
     result = answer.get("result")
@@ -56,17 +60,17 @@ def _rows(svc, deck_id):
 
 def list_sent(svc, deck_id):
     decks._deck_row(svc, deck_id)
-    source = svc.db.one("SELECT envelope FROM family_receipts WHERE json_extract(receipt, '$.details.deck_id') = ? "
-                        "ORDER BY rowid DESC LIMIT 1", (deck_id,))
-    context = jload(source["envelope"], {}) if source else {}
+    context = family_delivery.project_context(svc, deck_id)
     items = []
     for row in _rows(svc, deck_id):
         options = jload(row["options"], {})
         item = {"destination": options["destination"], "receipt": jload(row["receipt"], {})}
+        if options.get("dossier") is not None and options["destination"] == "archive":
+            item["target"] = options["dossier"]
         if options.get("slide_ids") is not None:
             item["slide_ids"] = options["slide_ids"]
         items.append(item)
-    return {"project": context.get("project"), "scope": context.get("scope"), "items": items}
+    return {**context, "items": items}
 
 
 def _cached_previous(svc, deck_id, dossier, slide_ids):
@@ -280,6 +284,21 @@ def send(svc, deck_id, args):
             return _send(svc, row, project_id)
         except (DeliveryProblem, CiceroError) as error:
             return family_delivery.failed(request, error.code, getattr(error, "retryable", False))
+
+
+def repeat(svc, deck_id, request_id, slide_ids=None):
+    row = svc.db.one("SELECT options, receipt FROM family_outbox WHERE deck_id = ? AND request_id = ?", (deck_id, request_id))
+    if not row or jload(row["receipt"], {}).get("status") != "done":
+        return family_delivery.failed(request_id, "send_missing")
+    options = jload(row["options"], {})
+    for key in ("request_id", "flow_id", "previous"):
+        options.pop(key, None)
+    if options["destination"] == "campaign" and options.get("slide_id"):
+        creative = options["slide_id"]
+        available = svc.db.one("SELECT 1 FROM slides WHERE id = ? AND deck_id = ?", (creative, deck_id))
+        if not available or (slide_ids is not None and creative not in slide_ids):
+            options.pop("slide_id")
+    return send(svc, deck_id, SendBody.model_validate({**options, "slide_ids": slide_ids}))
 
 
 def retry(svc, deck_id, request_id):

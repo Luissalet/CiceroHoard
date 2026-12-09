@@ -450,3 +450,40 @@ def test_cite_family_passage_attaches_the_existing_locator_to_a_slide(client):
     assert result["sources"][0]["address"] == passage["uri"]
     replay = client.post(path + "/family-citations", json={**passage, "expected_revision": 2}).json()
     assert replay["slide"]["revision"] == 2 and replay["source"]["id"] == cited["source"]["id"]
+
+
+def test_repeat_send_reuses_the_destination_with_the_current_slide_order(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample repeat"}).json()["id"]
+    first = decks.add_slide(client.svc, deck_id, title="Example opening")["id"]
+    second = decks.add_slide(client.svc, deck_id, title="Example close")["id"]
+    orders, delivered = [], []
+
+    def pdf(svc, deck):
+        orders.append([slide["id"] for slide in deck["slides"]])
+        return b"sample rendition"
+
+    def proxy(svc, app, tool, args, reason):
+        if tool == "archive_revision":
+            delivered.append(args)
+            return {"status": "done", "request_id": args["request_id"], "outputs": [],
+                    "result": {"uri": f"hoard://kafka/document/sample-{len(delivered)}", "revision": "doc-1"}, "details": {}}
+        raise AssertionError(tool)
+
+    monkeypatch.setattr(family_outbox, "_pdf", pdf)
+    monkeypatch.setattr(family_outbox, "_proxy", proxy)
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+    route = f"/api/decks/{deck_id}/family-sends"
+    project = {"uri": "hoard://atlas/project/sample", "revision": "project-3"}
+    dossier = {"uri": "hoard://kafka/dossier/sample", "revision": "dossier-4"}
+    initial = client.post(route, json={"destination": "archive", "project": project, "dossier": dossier,
+                                      "slide_ids": [first, second]}).json()
+    assert initial["status"] == "done"
+    repeat_route = route + "/" + initial["request_id"] + "/repeat"
+    repeat = client.post(repeat_route, json={"slide_ids": [second, first]}).json()
+    assert repeat["status"] == "done" and repeat["request_id"] != initial["request_id"]
+    assert client.post(repeat_route, json={"slide_ids": [second, first]}).json() == repeat
+    assert orders == [[first, second], [second, first]]
+    assert delivered[1]["project"] == project and delivered[1]["payload"]["dossier"] == dossier
+    assert delivered[1]["payload"]["previous"] == initial["result"]

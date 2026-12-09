@@ -11,6 +11,8 @@ const labels = {
     duration: 'Segundos por diapositiva', rate: 'Fotogramas por segundo',
     loading: 'Preparando el envío…', reading: 'Cargando los envíos…', retry: 'Reanudar envío',
     done: 'Recibido', pending: 'En proceso', failed: 'Pendiente de enviar', error: 'No se ha podido completar el envío.',
+    repeatTitle: 'Destino de un envío anterior', repeatChoose: 'Elige un envío anterior', repeat: 'Enviar aquí la revisión actual',
+    send_missing: 'El envío anterior ya no está disponible.',
     empty: 'Aún no hay envíos.', destination_unavailable: 'El destino no ha podido recibir la revisión.',
     atlas_unavailable: 'Atlas no ha podido guardar el material.', project_address: 'Escribe la dirección de un proyecto de Atlas.',
     no_slides: 'Añade alguna diapositiva antes de enviar.', dossier_required: 'Indica el expediente que recibirá el PDF.' },
@@ -22,6 +24,8 @@ const labels = {
     duration: 'Seconds per slide', rate: 'Frames per second',
     loading: 'Preparing delivery…', reading: 'Loading deliveries…', retry: 'Resume send',
     done: 'Received', pending: 'In progress', failed: 'Waiting to send', error: 'Could not complete the delivery.',
+    repeatTitle: 'Previous delivery destination', repeatChoose: 'Choose a previous delivery', repeat: 'Send the current revision here',
+    send_missing: 'The previous delivery is no longer available.',
     empty: 'No deliveries yet.', destination_unavailable: 'The destination could not receive the revision.',
     atlas_unavailable: 'Atlas could not store the material.', project_address: 'Enter an Atlas project address.',
     no_slides: 'Add a slide before sending.', dossier_required: 'Enter the dossier that will receive the PDF.' },
@@ -37,6 +41,8 @@ export default function FamilyOutbox({ deckId, lang, slides }) {
     channel: 'social', caption: '', duration: 5, rate: 25, creative: slides?.[0]?.id || '',
   });
   const [history, setHistory] = useState(null);
+  const [previousId, setPreviousId] = useState('');
+  const previous = history?.filter(item => item.receipt.status === 'done') || [];
   const receipts = slides ? history?.filter(item => item.slide_ids?.join(',') === slideIds.join(',')) : history;
   const [context, setContext] = useState(null);
   const [busy, setBusy] = useState('');
@@ -80,6 +86,16 @@ export default function FamilyOutbox({ deckId, lang, slides }) {
       }),
       ...(destination === 'production' && { duration_ms: Math.round(Number(values.duration) * 1000), frame_rate: Number(values.rate) }),
     };
+    await submit(target, body);
+  }
+
+  async function repeat() {
+    setBusy('loading');
+    setError('');
+    await submit(url + '/' + encodeURIComponent(previousId) + '/repeat', slideIds ? { slide_ids: slideIds } : {});
+  }
+
+  async function submit(target, body) {
     try {
       const response = await fetch(target, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -105,6 +121,19 @@ export default function FamilyOutbox({ deckId, lang, slides }) {
     if (event.currentTarget.open && history === null && !busy) load();
   }}>
     <summary className="cursor-pointer font-semibold">{heading}</summary>
+    {!!previous.length && <div className="mt-3 space-y-2 border-b pb-3">
+      <Field label={copy.repeatTitle}>
+        <select className="field w-full" value={previousId} disabled={!!busy}
+          onChange={event => setPreviousId(event.target.value)}>
+          <option value="">{copy.repeatChoose}</option>
+          {previous.map(item => <option value={item.receipt.request_id} key={item.receipt.request_id}>
+            {copy[item.destination] + ' · ' + (item.target?.uri || item.receipt.result?.uri)}
+          </option>)}
+        </select>
+      </Field>
+      <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy || !previousId}
+        onClick={repeat}>{copy.repeat}</button>
+    </div>}
     <form className="mt-3 space-y-3" aria-label={heading} onSubmit={send}>
       <Field label={copy.destination}>
         <select className="field w-full" value={values.destination} disabled={!!busy} onChange={update('destination')}>

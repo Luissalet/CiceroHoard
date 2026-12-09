@@ -67,6 +67,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/style-variant` | {tokens_id, mode?} | Confirmed receipt for the editable variant with the selected design-system palette and fonts |
 | `GET /api/decks/{id}/family-sends` | | Saved send receipts and destination references |
 | `POST /api/decks/{id}/family-sends` | `{destination, project, scope?, request_id?, flow_id?, slide_ids?, ...}` | Sends PDF to a `dossier`, the chosen `slide_id` to a campaign, or a board with `duration_ms` and `frame_rate` |
+| `POST /api/decks/{id}/family-sends/{request_id}/repeat` | {slide_ids?} | Sends the current revision to a confirmed destination using its saved settings |
 | `POST /api/decks/{id}/family-sends/{request_id}/retry` | | Resume the saved send |
 | `GET /api/decks/{id}/quick-preview?slide_id=…` | | `{deck_id, slide, navigation: {previous_id, next_id, total}, preview_url, editor_url}` for the requested or first slide, or `{deck_id, slide: null}` |
 | `GET /api/decks/{id}/family-links` | | `{items: [{uri, label, relation, removable}]}` with relationships from the Hub |

@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse
 
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
 from ..family_delivery import Envelope
-from ..family_outbox import SendBody
+from ..family_outbox import RepeatSendBody, SendBody
 from ..figure_handoff import FigureAddition, FigureRevision
 from ..section_handoff import Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
@@ -124,6 +124,11 @@ def deck_family_sends(request: Request, deck_id: str):
 @router.post("/decks/{deck_id}/family-sends")
 def deck_family_send(request: Request, deck_id: str, body: SendBody):
     return tool(request, "deck_family_send", deck_id=deck_id, **body.model_dump(exclude_none=True))
+
+
+@router.post("/decks/{deck_id}/family-sends/{request_id}/repeat")
+def deck_family_send_repeat(request: Request, deck_id: str, request_id: str, body: RepeatSendBody):
+    return tool(request, "deck_family_send_repeat", deck_id=deck_id, request_id=request_id, **body.model_dump(exclude_none=True))
 
 
 @router.post("/decks/{deck_id}/family-sends/{request_id}/retry")
