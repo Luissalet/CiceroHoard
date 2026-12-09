@@ -15,7 +15,7 @@ from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
     Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyLinkBody, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
-    OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlidePatch, SlideSetImageBody,
+    OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
 from . import custom_themes
@@ -138,6 +138,16 @@ def run_deck_family_link_remove(svc: Services, args: DeckFamilyLinkArgs) -> dict
     from .deck_relations import remove
 
     return remove(svc, args.deck_id, args.uri)
+
+
+class SlideCopyArgs(DeckIdArgs, SlideCopyBody):
+    pass
+
+
+def run_slide_copy(svc: Services, args: SlideCopyArgs) -> dict:
+    from .deck_copy import append_selection
+
+    return append_selection(svc, args.deck_id, args.target_id, args.slide_ids)
 
 
 class DeckDuplicateArgs(DeckIdArgs, DeckDuplicate):
@@ -715,6 +725,8 @@ TOOLS: list[Tool] = [
          DeckCreate, _ann(False, False, False), run_deck_create),
     Tool("deck_duplicate", "Duplicate all or selected slides into a new deck. Duplicar una selección de diapositivas.",
          DeckDuplicateArgs, _ann(False, False, False), run_deck_duplicate),
+    Tool("slides_copy_to_deck", "Copy selected slides into an existing presentation. Copiar diapositivas.",
+         SlideCopyArgs, _ann(False, False, False), run_slide_copy),
     Tool("deck_quick_preview", "Find a slide to preview and open directly in the editor. Vista previa rápida.",
          DeckQuickPreviewArgs, _ann(True), run_deck_quick_preview),
     Tool("deck_family_links", "List records linked to a presentation across the family. Ver relaciones de familia.",

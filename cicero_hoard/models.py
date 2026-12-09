@@ -466,6 +466,11 @@ class DeckDuplicate(BaseModel):
     slide_ids: list[str] | None = None
 
 
+class SlideCopyBody(BaseModel):
+    target_id: str
+    slide_ids: list[str]
+
+
 class DeckPatch(_Body):
     pinned: Optional[bool] = None
     title: Optional[str] = Field(None, min_length=1, max_length=200)

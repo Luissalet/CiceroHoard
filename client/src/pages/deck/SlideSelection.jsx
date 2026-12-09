@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { go, useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
 import { Field } from '../../components/ui.jsx';
+import CopySelectedSlides from './CopySelectedSlides.jsx';
 
 const labels = {
   es: { select: 'Seleccionar diapositivas', all: 'Seleccionar todas', clear: 'Limpiar selección',
@@ -100,6 +101,7 @@ export default function SlideSelection({ slides, onApproval }) {
         </Field>
         <button type="submit" className="btn btn-primary" disabled={!!busy || !selected.length}>{copy.create}</button>
       </form>
+      {!!selected.length && <CopySelectedSlides selected={selected} lang={lang} />}
     </details>
   );
 }

@@ -31,3 +31,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `deck_quick_preview` devuelve una ficha de la diapositiva con enlaces a su vista previa y a su editor. Acepta una diapositiva concreta y, si falta, elige la primera disponible.
+
+
+`slides_copy_to_deck` añade una selección ordenada de diapositivas como borradores a una presentación existente. Conserva el contenido editable, notas, fuentes citadas y recursos. Devuelve los identificadores nuevos para abrir el editor de destino.

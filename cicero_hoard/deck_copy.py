@@ -1,4 +1,4 @@
-"""Create an independent editable copy of a presentation."""
+"""Copy editable presentations and copy slides between presentations."""
 
 from __future__ import annotations
 
@@ -6,12 +6,23 @@ import shutil
 
 from . import decks
 from .animations import AnimationStore
-from .errors import NotFound
+from .errors import CiceroError, NotFound
 from .util import jdump, jload, sha256_hex
 
 
-def _copy_sources(svc, deck_id, copy_id, now):
+def _copy_sources(svc, deck_id, copy_id, now, needed=None):
     sources = svc.db.query("SELECT * FROM sources WHERE deck_id = ? ORDER BY id", (deck_id,))
+    if needed is not None:
+        datasets = {row["id"]: row["text"] for row in sources if row["kind"] == "dataset"}
+        pending = list(needed)
+        while pending:
+            text = datasets.get(pending.pop())
+            if text is not None:
+                parent = (jload(text, {}).get("origin") or {}).get("derived_from")
+                if parent is not None and parent not in needed:
+                    needed.add(parent)
+                    pending.append(parent)
+        sources = [row for row in sources if row["id"] in needed]
     ids = {}
     for row in sources:
         result = svc.db.execute(
@@ -36,8 +47,15 @@ def _copy_sources(svc, deck_id, copy_id, now):
     return ids
 
 
-def _copy_assets(svc, deck_id, copy_id, now, written):
+def _copy_assets(svc, deck_id, copy_id, now, written, needed=None):
     assets = svc.db.query("SELECT * FROM assets WHERE deck_id = ?", (deck_id,))
+    media = {row["asset_id"]: jload(row["definition"], {}) for row in svc.db.query(
+        "SELECT m.asset_id, m.definition FROM media_metadata m JOIN assets a ON a.id = m.asset_id WHERE a.deck_id = ?",
+        (deck_id,),
+    )}
+    if needed is not None:
+        posters = {media[asset].get("poster_id") for asset in needed if asset in media}
+        assets = [row for row in assets if row["id"] in needed or row["id"] in posters]
     ids = {row["id"]: decks.new_id() for row in assets}
     for row in assets:
         old_id = row["id"]
@@ -55,13 +73,96 @@ def _copy_assets(svc, deck_id, copy_id, now, written):
             "INSERT INTO assets(id,deck_id,filename,mime,ext,width,height,bytes,sha256,created_ts) VALUES(?,?,?,?,?,?,?,?,?,?)",
             (new_id, copy_id, row["filename"], row["mime"], ext, row["width"], row["height"], row["bytes"], row["sha256"], now),
         )
-        metadata = svc.db.one("SELECT definition FROM media_metadata WHERE asset_id = ?", (old_id,))
-        if metadata:
-            definition = jload(metadata["definition"], {})
+        if old_id in media:
+            definition = media[old_id]
             if definition.get("poster_id") in ids:
                 definition["poster_id"] = ids[definition["poster_id"]]
             svc.db.execute("INSERT INTO media_metadata(asset_id,definition) VALUES(?,?)", (new_id, jdump(definition)))
     return ids
+
+
+def _selected_rows(rows, slide_ids):
+    by_id = {row["id"]: row for row in rows}
+    try:
+        return [by_id[slide_id] for slide_id in dict.fromkeys(slide_ids)]
+    except KeyError as error:
+        raise NotFound("A selected slide is no longer in this presentation.") from error
+
+
+def _asset_fields(block):
+    yield block, "asset_id"
+    if block["type"] == "scene3d":
+        yield block, "poster_id"
+        for item in block.get("objects", []):
+            yield item, "asset_id"
+
+
+def _copy_polls(svc, deck_id, target_id, now, needed=None):
+    ids = {}
+    for poll in svc.db.query("SELECT * FROM polls WHERE deck_id = ?", (deck_id,)):
+        if needed is not None and poll["id"] not in needed:
+            continue
+        ids[poll["id"]] = decks.new_id()
+        svc.db.execute("INSERT INTO polls(id,deck_id,title,options,open,created_ts) VALUES(?,?,?,?,?,?)",
+                       (ids[poll["id"]], target_id, poll["title"], poll["options"], poll["open"], now))
+    return ids
+
+
+def _insert_slides(svc, target_id, slides, first_position, now, source_ids, asset_ids, poll_ids, *,
+                   subset=False, as_draft=False):
+    copied_ids = {row["id"]: decks.new_id() for row, _ in slides}
+    for position, (row, blocks) in enumerate(slides, start=first_position):
+        slide_id = copied_ids[row["id"]]
+        for block in blocks:
+            for owner, field in _asset_fields(block):
+                if owner.get(field) in asset_ids:
+                    owner[field] = asset_ids[owner[field]]
+            if block.get("poll_id") in poll_ids:
+                block["poll_id"] = poll_ids[block["poll_id"]]
+            action = block.get("action") or {}
+            if action.get("slide_id") in copied_ids:
+                action["slide_id"] = copied_ids[action["slide_id"]]
+            elif subset and action.get("kind") == "slide":
+                block.pop("action", None)
+        citations = [source_ids[source] for source in jload(row["sources"], []) if source in source_ids]
+        status, outline_id = ("draft", None) if as_draft else (row["status"], row["outline_id"])
+        svc.db.execute(
+            "INSERT INTO slides(id,deck_id,position,layout,title,subtitle,blocks,notes,status,sources,image_prompt,outline_id,created_ts,updated_ts) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (slide_id, target_id, position, row["layout"], row["title"], row["subtitle"], jdump(blocks),
+             row["notes"], status, jdump(citations), row["image_prompt"], outline_id, now, now),
+        )
+        decks._write_revision(svc, slide_id, "duplicated")
+    return copied_ids
+
+
+def append_selection(svc, deck_id, target_id, slide_ids):
+    if not slide_ids:
+        raise CiceroError("Select slides to copy.")
+    written = []
+    try:
+        with svc.db.transaction():
+            decks._deck_row(svc, deck_id)
+            decks._deck_row(svc, target_id)
+            now = svc.clock()
+            rows = svc.db.query("SELECT * FROM slides WHERE deck_id = ? ORDER BY position", (deck_id,))
+            slides = [(row, jload(row["blocks"], [])) for row in _selected_rows(rows, slide_ids)]
+            sources = {source for row, _ in slides for source in jload(row["sources"], [])}
+            assets = {owner[field] for _, blocks in slides for block in blocks
+                      for owner, field in _asset_fields(block) if owner.get(field)}
+            polls = {block["poll_id"] for _, blocks in slides for block in blocks if block.get("poll_id")}
+            source_ids = _copy_sources(svc, deck_id, target_id, now, sources)
+            asset_ids = _copy_assets(svc, deck_id, target_id, now, written, assets)
+            poll_ids = _copy_polls(svc, deck_id, target_id, now, polls)
+            last_position = svc.db.one("SELECT COALESCE(MAX(position), 0) p FROM slides WHERE deck_id = ?", (target_id,))["p"]
+            ids = _insert_slides(svc, target_id, slides, last_position + 1, now, source_ids, asset_ids, poll_ids,
+                                 subset=target_id != deck_id, as_draft=True)
+            decks._refresh_status(svc, target_id)
+    except Exception:
+        for path in written:
+            path.unlink(missing_ok=True)
+        raise
+    return {"deck_id": target_id, "slide_ids": list(ids.values())}
 
 
 def duplicate(svc, deck_id, title=None, slide_ids=None):
@@ -75,11 +176,7 @@ def duplicate(svc, deck_id, title=None, slide_ids=None):
             target_count = original["slide_count"]
             status = original["status"]
             if slide_ids is not None:
-                rows = {row["id"]: row for row in slides}
-                try:
-                    slides = [rows[slide_id] for slide_id in dict.fromkeys(slide_ids)]
-                except KeyError as error:
-                    raise NotFound("A selected slide is no longer in this presentation.") from error
+                slides = _selected_rows(slides, slide_ids)
                 original_outline = {item["id"]: item for item in outline}
                 outline = [original_outline[item_id] for item_id in dict.fromkeys(slide["outline_id"] for slide in slides)
                            if item_id in original_outline]
@@ -100,33 +197,9 @@ def duplicate(svc, deck_id, title=None, slide_ids=None):
             )
             source_ids = _copy_sources(svc, deck_id, copy_id, now)
             asset_ids = _copy_assets(svc, deck_id, copy_id, now, written)
-            poll_ids = {}
-            for poll in svc.db.query("SELECT * FROM polls WHERE deck_id = ?", (deck_id,)):
-                poll_ids[poll["id"]] = decks.new_id()
-                svc.db.execute("INSERT INTO polls(id,deck_id,title,options,open,created_ts) VALUES(?,?,?,?,?,?)",
-                               (poll_ids[poll["id"]], copy_id, poll["title"], poll["options"], poll["open"], now))
-            copied_ids = {row["id"]: decks.new_id() for row in slides}
-            for position, row in enumerate(slides, start=1):
-                slide_id = copied_ids[row["id"]]
-                blocks = jload(row["blocks"], [])
-                for block in blocks:
-                    if block.get("asset_id") in asset_ids:
-                        block["asset_id"] = asset_ids[block["asset_id"]]
-                    if block.get("poll_id") in poll_ids:
-                        block["poll_id"] = poll_ids[block["poll_id"]]
-                    action = block.get("action") or {}
-                    if action.get("slide_id") in copied_ids:
-                        action["slide_id"] = copied_ids[action["slide_id"]]
-                    elif selection and action.get("kind") == "slide":
-                        block.pop("action", None)
-                citations = [source_ids[source] for source in jload(row["sources"], []) if source in source_ids]
-                svc.db.execute(
-                    "INSERT INTO slides(id,deck_id,position,layout,title,subtitle,blocks,notes,status,sources,image_prompt,outline_id,created_ts,updated_ts) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (slide_id, copy_id, position, row["layout"], row["title"], row["subtitle"], jdump(blocks),
-                     row["notes"], row["status"], jdump(citations), row["image_prompt"], row["outline_id"], now, now),
-                )
-                decks._write_revision(svc, slide_id, "duplicated")
+            poll_ids = _copy_polls(svc, deck_id, copy_id, now)
+            copied_ids = _insert_slides(svc, copy_id, [(row, jload(row["blocks"], [])) for row in slides], 1,
+                                        now, source_ids, asset_ids, poll_ids, subset=selection)
             animations = AnimationStore(svc.config.data_dir)
             if animations._path(deck_id).is_file():
                 motion = animations.get(deck_id)
