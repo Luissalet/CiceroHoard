@@ -21,16 +21,18 @@ def _excerpt(text, terms):
     return ("…" if start else "") + text[start:end] + ("…" if end < len(text) else "")
 
 
-def search(svc, query, offset=0):
+def search(svc, query, offset=0, deck_id=None):
     terms = list(dict.fromkeys(_fold(query).split()))
     items = []
     if not terms:
         return {"items": items, "next_offset": None}
 
+    scope = "WHERE s.deck_id = ? " if deck_id else ""
     rows = svc.db.query(
         "SELECT s.id, s.deck_id, s.position, s.title, s.subtitle, s.blocks, s.notes, d.title AS deck_title "
-        "FROM slides s JOIN decks d ON s.deck_id = d.id "
+        "FROM slides s JOIN decks d ON s.deck_id = d.id " + scope +
         "ORDER BY d.pinned DESC, d.updated_ts DESC, d.id DESC, s.position",
+        (deck_id,) if deck_id else (),
     )
     remaining_offset = offset = max(0, offset)
     for row in rows:

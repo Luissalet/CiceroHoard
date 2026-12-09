@@ -42,7 +42,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 
 | method and path | body | answer |
 | --- | --- | --- |
-| `GET /api/slides/search?query=…&offset=0` | | `{items, next_offset}`. Items include the deck and slide IDs, matched field, excerpt and direct preview and editor URLs. |
+| `GET /api/slides/search?query=…&offset=0` | Optional `deck_id` to search within one presentation | `{items, next_offset}`. Items include the deck and slide IDs, matched field, excerpt and direct preview and editor URLs. |
 | `GET /api/decks` | Query: `query?` (title words), `status?`, `pinned?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme, pinned}]}` |
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
 | `POST /api/decks/markdown` | `{markdown, title?, language?}` | 201, `{deck_id, slide_ids, title}` for the editable drafts |

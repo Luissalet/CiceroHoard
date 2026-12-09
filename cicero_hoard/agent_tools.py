@@ -113,12 +113,13 @@ class DeckIdArgs(BaseModel):
 class SlideSearchArgs(BaseModel):
     query: str = Field(..., description="Words in a saved slide title, content or speaker notes.")
     offset: int = Field(0, description="Use the previous page's next_offset to continue.")
+    deck_id: str | None = Field(None, description="Search only this presentation; omit for the entire library.")
 
 
 def run_slide_search(svc: Services, args: SlideSearchArgs) -> dict:
     from .slide_search import search
 
-    return search(svc, args.query, args.offset)
+    return search(svc, args.query, args.offset, args.deck_id)
 
 
 class DeckQuickPreviewArgs(DeckIdArgs):

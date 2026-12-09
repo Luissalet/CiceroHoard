@@ -654,3 +654,18 @@ def test_move_selected_slides_preserves_identity_and_the_order_of_other_slides(c
     moved = ordered[1]
     assert moved["revision"] == edited["revision"] and moved["notes"] == "Saved note."
     assert moved["blocks"][0]["action"]["slide_id"] == first["id"]
+
+
+
+def test_slide_search_can_be_restricted_to_a_presentation(client):
+    first = client.post("/api/decks", json={"title": "Sample first presentation"}).json()["id"]
+    second = client.post("/api/decks", json={"title": "Sample other presentation"}).json()["id"]
+    slides = [client.post(f"/api/decks/{deck_id}/slides", json={"title": "Sample opening", "notes": "Synthetic cobalt"}).json()["id"]
+              for deck_id in (first, second)]
+
+    search = "/api/slides/search"
+    shared = client.get(search, params={"query": "cobalt"}).json()
+    assert {item["slide_id"] for item in shared["items"]} == set(slides)
+    scoped = client.get(search, params={"query": "cobalt", "deck_id": second}).json()
+    assert [item["slide_id"] for item in scoped["items"]] == [slides[1]]
+    assert scoped["next_offset"] is None

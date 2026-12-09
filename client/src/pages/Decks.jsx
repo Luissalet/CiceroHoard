@@ -197,7 +197,7 @@ export default function Decks() {
           </div>
         </form>
       )}
-      {items.length > 0 && <SlideSearch lang={lang} untitled={t('untitled')} />}
+      {items.length > 0 && <SlideSearch lang={lang} untitled={t('untitled')} decks={items} />}
       {list.data && !list.error && <FamilySearch decks={items} />}
       {list.loading && <Busy label={t("loading")} />}
       {list.error && <Empty>
