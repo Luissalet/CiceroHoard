@@ -122,19 +122,29 @@ def list_design_systems(svc: Any) -> list[dict[str, Any]]:
             for d in items if isinstance(d, dict) and d.get("id")]
 
 
-def from_tokens(svc: Any, tokens_id: str, mode: str = "light") -> dict[str, Any]:
-    """Save a design system as a Cicero theme. Idempotent: the same system in the same state gives back the theme it made before."""
-    from .hoard_link import artifacts
-    from .themes import theme_from_roles
-
+def read_design_system(svc: Any, tokens_id: str) -> dict[str, Any]:
     if not (tokens_id or "").strip():
         raise CiceroError("tokens_id is required.")
     system = _hub_result(svc.family_call(VITRUVIUS_APP, "tokens_get", {"id": tokens_id}), f"read design system {tokens_id!r}")
-    roles = system.get("roles")
-    if not isinstance(roles, dict):
+    if not isinstance(system.get("roles"), dict):
         raise CiceroError("That design system did not send its colour roles; update the design-system app.", code="family_unavailable")
+    return system
+
+
+def design_system_revision(roles: dict[str, Any], mode: str) -> str:
+    from .hoard_link import artifacts
+
+    return artifacts.revision_for(json.dumps({"mode": mode, "roles": roles}, sort_keys=True))
+
+
+def from_tokens(svc: Any, tokens_id: str, mode: str = "light") -> dict[str, Any]:
+    """Save a design system as a Cicero theme. Idempotent: the same system in the same state gives back the theme it made before."""
+    from .themes import theme_from_roles
+
+    system = read_design_system(svc, tokens_id)
+    roles = system["roles"]
     source_ref = tokens_ref(tokens_id)
-    revision = artifacts.revision_for(json.dumps({"mode": mode, "roles": roles}, sort_keys=True))
+    revision = design_system_revision(roles, mode)
     existing = find_by_source(svc, source_ref, revision)
     if existing:
         return {"theme": existing, "created": False, "warnings": existing.get("warnings", []), "contrast_issues": contrast_issues(existing)}

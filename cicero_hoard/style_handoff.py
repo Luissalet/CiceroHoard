@@ -1,12 +1,14 @@
 """Apply a family style revision to a new native presentation variant."""
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 from . import custom_themes, deck_copy, decks, family_delivery
 from .errors import NotFound
-from .family_delivery import DeliveryProblem, Envelope, Ref
+from .family_delivery import DeliveryProblem, Envelope, Ref, Scope
 from .hoard_link import fam_open
-from .themes import COLOR_KEYS
+from .themes import COLOR_KEYS, theme_from_roles
 
 
 class StyleRevision(BaseModel):
@@ -14,6 +16,19 @@ class StyleRevision(BaseModel):
     palette: list[str]
     typefaces: list[str]
     base_revision: str
+
+
+class DesignSystemChoice(BaseModel):
+    tokens_id: str
+    mode: Literal["light", "dark"] = "light"
+
+
+class DesignSystemVariant(BaseModel):
+    request_id: str
+    origin: Ref
+    payload: StyleRevision
+    project: Ref | None = None
+    scope: Scope | None = None
 
 
 def _write(svc, envelope, _, written):
@@ -47,14 +62,29 @@ def _write(svc, envelope, _, written):
     result = family_delivery.deck_ref(svc, copy["id"], copy)
     return result, [], {
         "deck_id": copy["id"], "target": source, "theme_id": theme_id, "open_url": f"#/deck/{copy['id']}/slides",
-        "origin": envelope.origin.model_dump(exclude_none=True), "project": envelope.project.model_dump(exclude_none=True),
-        "scope": envelope.scope.model_dump(exclude_none=True),
+        "origin": envelope.origin.model_dump(exclude_none=True),
+        **envelope.model_dump(include={"project", "scope"}, exclude_none=True),
     }
 
 
-def apply(svc, envelope: Envelope[StyleRevision]):
+def apply(svc, envelope: Envelope[StyleRevision] | DesignSystemVariant):
     receipt = family_delivery.receive(svc, "apply_style_revision", envelope, lambda svc, envelope: None, _write)
     if receipt["status"] == "done":
         svc.refs_link(receipt["result"]["uri"], envelope.origin.uri, "derived_from")
         svc.refs_link(receipt["result"]["uri"], envelope.payload.target.uri, "variant_of")
     return receipt
+
+
+def from_design_system(svc, deck_id: str, choice: DesignSystemChoice):
+    target = family_delivery.deck_ref(svc, deck_id)
+    system = custom_themes.read_design_system(svc, choice.tokens_id)
+    roles = system["roles"]
+    source = Ref(uri=custom_themes.tokens_ref(choice.tokens_id),
+                 revision=custom_themes.design_system_revision(roles, choice.mode))
+    theme, _ = theme_from_roles(roles, theme_id=choice.tokens_id, name=system.get("name") or choice.tokens_id, mode=choice.mode)
+    payload = StyleRevision(target=target, base_revision=target["revision"],
+                            palette=[theme["colors"][key] for key in COLOR_KEYS],
+                            typefaces=[theme["fonts"]["heading"], theme["fonts"]["body"]])
+    context = family_delivery.project_context(svc, deck_id)
+    key = family_delivery.fingerprint("design_system_variant", [source.model_dump(), payload.model_dump(), context])
+    return apply(svc, DesignSystemVariant(request_id=f"style-{key}", origin=source, payload=payload, **context))

@@ -106,6 +106,13 @@ def list_received(svc, deck_id=None, offset=0):
     return {"items": items, "next_offset": offset + page_size if len(rows) > page_size else None}
 
 
+def project_context(svc, deck_id):
+    row = svc.db.one("SELECT envelope FROM family_receipts WHERE json_extract(receipt, '$.details.deck_id') = ? "
+                     "AND json_extract(receipt, '$.details.project') IS NOT NULL ORDER BY rowid DESC LIMIT 1", (deck_id,))
+    envelope = jload(row["envelope"], {}) if row else {}
+    return {"project": envelope.get("project"), "scope": envelope.get("scope")}
+
+
 def fingerprint(operation, args):
     return sha256_hex(json.dumps([operation, args], sort_keys=True, ensure_ascii=False, separators=(",", ":")))
 

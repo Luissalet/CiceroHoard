@@ -10,7 +10,7 @@ from ..family_delivery import Envelope
 from ..family_outbox import SendBody
 from ..figure_handoff import FigureRevision
 from ..section_handoff import Sections
-from ..style_handoff import StyleRevision
+from ..style_handoff import DesignSystemChoice, StyleRevision
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
@@ -99,6 +99,11 @@ def deck_family_style(request: Request, deck_id: str, body: Envelope[StyleRevisi
     if body.payload.target.uri != f"hoard://cicero/deck/{deck_id}":
         return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
     return tool(request, "apply_style_revision", **body.model_dump(exclude_none=True))
+
+
+@router.post("/decks/{deck_id}/style-variant")
+def deck_style_variant(request: Request, deck_id: str, body: DesignSystemChoice):
+    return tool(request, "deck_style_variant", deck_id=deck_id, **body.model_dump())
 
 
 @router.get("/decks/{deck_id}/family-sends")

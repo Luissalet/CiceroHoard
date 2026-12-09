@@ -297,3 +297,29 @@ def test_list_confirmed_receipts_reopens_the_sections_of_a_deck(client):
     assert row["sections"][1]["heading"] == sections[1]["heading"]
     assert row["sections"][1]["slide_ids"] == receipt["details"]["sections"][1]["slide_ids"]
     assert client.get("/api/family/deliveries", params={"deck_id": "unrelated"}).json()["items"] == []
+
+
+def test_create_editable_style_variant_from_family_design_system(client, monkeypatch):
+    from cicero_hoard import decks
+
+    base = client.post("/api/decks", json={"title": "Invented design deck", "language": "en"}).json()
+    decks.add_slide(client.svc, base["id"], title="Opening", notes="Retain these notes.")
+    colors = {"background": "#151617", "surface": "#252627", "text": "#ffffff", "muted": "#cccccc", "accent": "#99ddef"}
+    roles = {"dark": colors, "fonts": {"heading": "Arial", "body": "Calibri"}}
+
+    def proxy(app, tool, args):
+        assert (app, tool, args) == ("vitruvius", "tokens_get", {"id": "sample-design"})
+        return {"ok": True, "result": {"name": "Sample design", "roles": roles}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    route = f"/api/decks/{base['id']}"
+    choice = {"tokens_id": "sample-design", "mode": "dark"}
+    receipt = client.post(route + "/style-variant", json=choice).json()
+    assert receipt["status"] == "done" and receipt["details"]["target"] == client.get(route + "/family-ref").json()
+    assert receipt["details"]["origin"]["uri"] == "hoard://vitruvius/tokens/sample-design"
+    assert client.post(route + "/style-variant", json=choice).json() == receipt
+    variant = client.get("/api/decks/" + receipt["details"]["deck_id"]).json()
+    assert variant["theme_def"]["colors"]["background"] == "#151617"
+    assert variant["theme_def"]["fonts"] == {"heading": "Arial", "body": "Calibri"}
+    assert variant["slides"][0]["notes"] == "Retain these notes."
+    assert client.get("/api/family/deliveries", params={"deck_id": base["id"]}).json()["items"][0]["result"] == receipt["result"]

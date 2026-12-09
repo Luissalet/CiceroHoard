@@ -96,8 +96,5 @@ def figures(svc, deck_id, slide_id):
     slide = decks.get_slide(svc, deck_id, slide_id)
     active = {block.get("id") for block in slide["blocks"]}
     rows = svc.db.query("SELECT block_id, asset FROM family_figures WHERE slide_id = ?", (slide_id,))
-    source = svc.db.one("SELECT envelope FROM family_receipts WHERE json_extract(receipt, '$.details.deck_id') = ? "
-                        "AND json_extract(receipt, '$.details.project') IS NOT NULL ORDER BY rowid DESC LIMIT 1", (deck_id,))
-    context = jload(source["envelope"], {}) if source else {}
     return {"items": [{"block_id": row["block_id"], "asset": jload(row["asset"], {})} for row in rows
-                      if row["block_id"] in active], "project": context.get("project"), "scope": context.get("scope")}
+                      if row["block_id"] in active], **family_delivery.project_context(svc, deck_id)}

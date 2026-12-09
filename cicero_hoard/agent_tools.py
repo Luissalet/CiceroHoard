@@ -23,7 +23,7 @@ from .figure_handoff import FigureRevision, apply as apply_figure, figures as fa
 from .slide_evidence import evidence as slide_evidence
 from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received
 from .section_handoff import Sections, create as create_sections
-from .style_handoff import StyleRevision, apply as apply_style
+from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system
 from . import custom_themes
 from . import craft_apps
 from . import agent_undo
@@ -135,6 +135,14 @@ def run_family_delivery_get(svc: Services, args: DeliveryLookupArgs) -> dict:
 
 def run_deck_family_ref(svc: Services, args: DeckIdArgs) -> dict:
     return family_deck_ref(svc, args.deck_id)
+
+
+class DesignSystemVariantArgs(DeckIdArgs, DesignSystemChoice):
+    pass
+
+
+def run_deck_style_variant(svc: Services, args: DesignSystemVariantArgs) -> dict:
+    return from_design_system(svc, args.deck_id, args)
 
 
 class SendDeckArgs(DeckIdArgs, family_outbox.SendBody):
@@ -832,6 +840,8 @@ TOOLS: list[Tool] = [
          DeckListArgs, _ann(True), run_deck_list),
     Tool("deck_from_sections", "Create editable slides from family sections and cited figures. Recibir secciones.",
          Envelope[Sections], _ann(False, False, True), create_sections, timeout_s=120),
+    Tool("deck_style_variant", "Create an editable variant from a family design system. Crear variante de estilo.",
+         DesignSystemVariantArgs, _ann(False), run_deck_style_variant),
     Tool("apply_style_revision", "Create a deck variant from a family style revision. Aplicar una revisión de estilo.",
          Envelope[StyleRevision], _ann(False, False, True), apply_style),
     Tool("deck_family_ref", "Read the stable address and revision of a presentation. Consultar referencia.",

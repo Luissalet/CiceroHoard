@@ -46,7 +46,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/decks` | Query: `query?` (title words), `status?`, `pinned?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme, pinned}]}` |
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
 | `POST /api/decks/family-sections` | Family v1 envelope with `sections` and `deck_title` in its payload | Delivery receipt with the created deck and slide references |
-| GET /api/family/deliveries | Query: deck_id?, offset? | Confirmed receipts with origin, result, section links and next_offset |
+| `GET /api/family/deliveries` | Query: deck_id?, offset? | Confirmed receipts with origin, result, section links and next_offset |
 | `GET /api/family/deliveries/{request_id}` | | Confirmed family receipt or `status: missing` |
 | `POST /api/decks/markdown` | `{markdown, title?, language?}` | 201, `{deck_id, slide_ids, title}` for the editable drafts |
 | `POST /api/decks/family-address` | `{uri, language?}` | 201, `{deck, source}` after reading a record by its family address |
@@ -60,6 +60,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/slides/{slide_id}/family-figures` | Family v1 envelope with `target`, `figure` (Asset or Atlas address with optional revision), and `block_id` or `block_index` | Confirmed slide receipt, retaining notes and composition |
 | `GET /api/decks/{id}/family-ref` | | Exact deck `Ref` for family operations |
 | `POST /api/decks/{id}/family-style` | Family v1 envelope with `target`, `palette`, `typefaces` and `base_revision` | Receipt for a styled copy. Palette order is background, surface, text, muted, accent and secondary accent. |
+| `POST /api/decks/{id}/style-variant` | {tokens_id, mode?} | Confirmed receipt for the editable variant with the selected design-system palette and fonts |
 | `GET /api/decks/{id}/family-sends` | | Saved send receipts and destination references |
 | `POST /api/decks/{id}/family-sends` | `{destination, project, scope?, request_id?, flow_id?, slide_ids?, ...}` | Sends PDF to a `dossier`, the chosen `slide_id` to a campaign, or a board with `duration_ms` and `frame_rate` |
 | `POST /api/decks/{id}/family-sends/{request_id}/retry` | | Resume the saved send |

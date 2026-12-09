@@ -3,6 +3,7 @@ import { go, useApp } from '../../App.jsx';
 import DeckRelations from './DeckRelations.jsx';
 import FamilyOutbox from './FamilyOutbox.jsx';
 import FamilyInbox from './FamilyInbox.jsx';
+import StyleVariant from './StyleVariant.jsx';
 import FamilyReceiptForm, { styleLabels } from './FamilyReceiptForm.jsx';
 
 const labels = {
@@ -87,6 +88,7 @@ export default function FamilyActions({ deckId }) {
       <DeckRelations deckId={deckId} lang={lang} />
       <FamilyOutbox deckId={deckId} lang={lang} />
       <FamilyInbox deckId={deckId} />
+      <StyleVariant deckId={deckId} />
       <FamilyReceiptForm action={styleLabels} url={'/api/decks/' + encodeURIComponent(deckId) + '/family-style'}
                          referenceUrl={'/api/decks/' + encodeURIComponent(deckId) + '/family-ref'} />
     </details>

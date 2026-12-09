@@ -70,3 +70,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `slide_evidence` muestra qué valores aparecen en el texto guardado de las fuentes citadas y devuelve la referencia exacta de cada visual que la tenga registrada.
+
+
+`deck_style_variant` aplica la paleta y las tipografías de un sistema de diseño de la familia a una variante editable. La herramienta devuelve el recibo con la referencia base y el enlace directo a la copia. Repetir la misma combinación de revisiones devuelve la variante registrada.
