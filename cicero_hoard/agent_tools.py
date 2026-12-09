@@ -13,7 +13,10 @@ from . import images as images_mod
 from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
-from .models import (Block, DeckCreate, DeckPatch, ExportFormat, Language, Layout, MAX_BLOCKS, MAX_SLIDES, OutlineItemIn, SlidePatch, SlideSetImageBody)
+from .models import (
+    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
+    OutlineItemIn, SlidePatch, SlideSetImageBody,
+)
 from .services import Services
 from . import custom_themes
 from . import craft_apps
@@ -107,14 +110,14 @@ class DeckIdArgs(BaseModel):
     deck_id: str = DeckId
 
 
-class DeckDuplicateArgs(DeckIdArgs):
-    title: str | None = Field(None, min_length=1, max_length=200)
+class DeckDuplicateArgs(DeckIdArgs, DeckDuplicate):
+    pass
 
 
 def run_deck_duplicate(svc: Services, args: DeckDuplicateArgs) -> dict:
     from .deck_copy import duplicate
 
-    return duplicate(svc, args.deck_id, args.title and args.title.strip())
+    return duplicate(svc, args.deck_id, args.title and args.title.strip(), args.slide_ids)
 
 
 class SpeakerNoteChange(BaseModel):
@@ -629,7 +632,7 @@ TOOLS: list[Tool] = [
          "Create a presentation: title, brief, audience, tone, language (es/en), slide count, theme. Crear presentación.\n"
          "Sinónimos: nueva presentación, encargo, charla, guion, pase de diapositivas.\nKeywords: new deck, brief, audience, slides.",
          DeckCreate, _ann(False, False, False), run_deck_create),
-    Tool("deck_duplicate", "Duplicate a presentation as an independent editable copy. Duplicar una presentaci?n.",
+    Tool("deck_duplicate", "Duplicate all or selected slides into a new deck. Duplicar una selección de diapositivas.",
          DeckDuplicateArgs, _ann(False, False, False), run_deck_duplicate),
     Tool("deck_publish_memory", "Publish the shareable card of a presentation to central memory. Publicar una ficha en la memoria central.",
          DeckIdArgs, _ann(False, False, True), run_family_publish),

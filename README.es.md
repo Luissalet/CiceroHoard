@@ -16,7 +16,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - **Biblioteca.** Busca por título, filtra por estado y retoma la última diapositiva que abriste en este navegador.
 - **Memoria central.** Publica o actualiza desde la biblioteca una ficha con la dirección de la presentación, título, resumen del encargo, idioma y enlaces a las fuentes aportadas por la familia.
 - **Fuentes de la familia.** Añade un documento desde una dirección de familia en la tarjeta de la biblioteca. Cicero guarda la dirección junto a la fuente para abrir el original desde el encargo.
-- **Duplicar una presentación.** Crea desde la biblioteca una variante editable con sus diapositivas, notas, fuentes, recursos y tema. Los datos enlazados de la copia parten de las instantáneas guardadas.
+- **Duplicar una presentación.** Crea desde la biblioteca una variante editable con sus diapositivas, notas, fuentes, recursos y tema. Los datos enlazados de la copia parten de las instantáneas guardadas. En Revisión puedes elegir y ordenar las diapositivas para crear una versión editable para otro público.
 - Presentaciones con título, encargo, público, tono, idioma (español o inglés), un objetivo de 3 a 40 diapositivas y un tema. El estado se deriva del esquema y las diapositivas: borrador, esquema, revisión o listo (todas aprobadas). La interfaz también se puede cambiar entre castellano e inglés.
 - Fuentes: texto pegado o archivos `.txt`, `.text`, `.md`, `.markdown`, `.pdf`, `.docx` y `.pptx` subidos. El servicio de documentos de la familia puede leer PDF escaneados cuando está disponible. Las fuentes se numeran y las diapositivas pueden citarlas.
 - Esquema generado a partir del encargo y de extractos de las fuentes, o escrito a mano.

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ..models import DeckCreate, DeckPatch, DeckStatus
+from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
@@ -29,8 +29,9 @@ def decks_create(request: Request, body: DeckCreate):
 
 
 @router.post("/decks/{deck_id}/duplicate", status_code=201)
-def decks_duplicate(request: Request, deck_id: str):
-    return tool(request, "deck_duplicate", deck_id=deck_id)
+def decks_duplicate(request: Request, deck_id: str, body: DeckDuplicate | None = None):
+    arguments = body.model_dump(exclude_none=True) if body else {}
+    return tool(request, "deck_duplicate", deck_id=deck_id, **arguments)
 
 
 @router.post("/decks/{deck_id}/memory")

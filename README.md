@@ -16,7 +16,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - **Library.** Search by title, filter by status and resume the last slide you opened on this browser.
 - **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.
 - **Family sources.** Add a document from a family address in a library card. Cicero keeps its address with the source so you can open the original from the brief.
-- **Duplicate a presentation.** Start an editable variant from the library with its slides, notes, sources, assets and theme. Linked data in the copy starts from the saved snapshots.
+- **Duplicate a presentation.** Start an editable variant from the library with its slides, notes, sources, assets and theme. Linked data in the copy starts from the saved snapshots. In Review, select and reorder slides to create an editable version for another audience.
 - Decks with title, brief, audience, tone, language (Spanish or English), a target of 3 to 40 slides and a theme. The status is derived from the outline and slides: draft, outline, review or ready (every slide approved). The interface also switches between Spanish and English.
 - Sources: pasted text or `.txt`, `.text`, `.md`, `.markdown`, `.pdf`, `.docx` and `.pptx` uploads. The family document service can read scanned PDFs when it is available. Sources are numbered and slides can cite them.
 - Outline generated from the brief and source excerpts, or written by hand.

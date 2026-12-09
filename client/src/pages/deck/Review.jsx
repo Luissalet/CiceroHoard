@@ -7,6 +7,7 @@ import { approvedCount } from "../../format.js";
 import VisualReview from "./VisualReview.jsx";
 import DesignAudit, { AuditIssue } from "./DesignAudit.jsx";
 import ConclusionTitles from "./ConclusionTitles.jsx";
+import SlideSelection from "./SlideSelection.jsx";
 
 export default function Review() {
   const { t, lang } = useApp();
@@ -45,6 +46,7 @@ export default function Review() {
           <span className="help" role="status">{t("review_summary", { w: warnings, i: issues.length - warnings })}</span>
         )}
       </div>
+      {slides.length > 0 && <SlideSelection key={deckId} slides={slides} />}
       <ConclusionTitles onChanged={check.reload} />
       <DesignAudit deckId={deckId} audit={audit} setAudit={setFresh} loading={saved.loading} />
       {check.error && <Empty>{check.error.message}</Empty>}

@@ -6,6 +6,7 @@ import shutil
 
 from . import decks
 from .animations import AnimationStore
+from .errors import NotFound
 from .util import clip, jdump, jload, sha256_hex
 
 
@@ -63,19 +64,38 @@ def _copy_assets(svc, deck_id, copy_id, now, written):
     return ids
 
 
-def duplicate(svc, deck_id, title=None):
+def duplicate(svc, deck_id, title=None, slide_ids=None):
     copy_id, now = decks.new_id(), svc.clock()
     written = []
     try:
         with svc.db.transaction():
             original = decks._deck_row(svc, deck_id)
-            suffix = " (copia)" if original["language"] == "es" else " (copy)"
+            slides = svc.db.query("SELECT * FROM slides WHERE deck_id = ? ORDER BY position", (deck_id,))
+            outline = jload(original["outline"], [])
+            target_count = original["slide_count"]
+            status = original["status"]
+            if slide_ids is not None:
+                rows = {row["id"]: row for row in slides}
+                try:
+                    slides = [rows[slide_id] for slide_id in dict.fromkeys(slide_ids)]
+                except KeyError as error:
+                    raise NotFound("A selected slide is no longer in this presentation.") from error
+                original_outline = {item["id"]: item for item in outline}
+                outline = [original_outline[item_id] for item_id in dict.fromkeys(slide["outline_id"] for slide in slides)
+                           if item_id in original_outline]
+                target_count = max(3, len(slides))
+                status = decks.derive_status(bool(outline), [dict(row) for row in slides])
+            selection = slide_ids is not None
+            if original["language"] == "es":
+                suffix = " (selección)" if selection else " (copia)"
+            else:
+                suffix = " (selection)" if selection else " (copy)"
             title = title or original["title"][:200 - len(suffix)] + suffix
             svc.db.execute(
                 "INSERT INTO decks(id,title,brief,audience,tone,language,slide_count,theme,status,outline,model_used,template,created_ts,updated_ts) "
                 "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (copy_id, title, original["brief"], original["audience"], original["tone"], original["language"],
-                 original["slide_count"], original["theme"], original["status"], original["outline"], original["model_used"],
+                 target_count, original["theme"], status, jdump(outline), original["model_used"],
                  original["template"], now, now),
             )
             source_ids = _copy_sources(svc, deck_id, copy_id, now)
@@ -85,10 +105,9 @@ def duplicate(svc, deck_id, title=None):
                 poll_ids[poll["id"]] = decks.new_id()
                 svc.db.execute("INSERT INTO polls(id,deck_id,title,options,open,created_ts) VALUES(?,?,?,?,?,?)",
                                (poll_ids[poll["id"]], copy_id, poll["title"], poll["options"], poll["open"], now))
-            slides = svc.db.query("SELECT * FROM slides WHERE deck_id = ? ORDER BY position", (deck_id,))
-            slide_ids = {row["id"]: decks.new_id() for row in slides}
-            for row in slides:
-                slide_id = slide_ids[row["id"]]
+            copied_ids = {row["id"]: decks.new_id() for row in slides}
+            for position, row in enumerate(slides, start=1):
+                slide_id = copied_ids[row["id"]]
                 blocks = jload(row["blocks"], [])
                 for block in blocks:
                     if block.get("asset_id") in asset_ids:
@@ -96,13 +115,15 @@ def duplicate(svc, deck_id, title=None):
                     if block.get("poll_id") in poll_ids:
                         block["poll_id"] = poll_ids[block["poll_id"]]
                     action = block.get("action") or {}
-                    if action.get("slide_id") in slide_ids:
-                        action["slide_id"] = slide_ids[action["slide_id"]]
+                    if action.get("slide_id") in copied_ids:
+                        action["slide_id"] = copied_ids[action["slide_id"]]
+                    elif selection and action.get("kind") == "slide":
+                        block.pop("action", None)
                 citations = [source_ids[source] for source in jload(row["sources"], []) if source in source_ids]
                 svc.db.execute(
                     "INSERT INTO slides(id,deck_id,position,layout,title,subtitle,blocks,notes,status,sources,image_prompt,outline_id,created_ts,updated_ts) "
                     "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (slide_id, copy_id, row["position"], row["layout"], row["title"], row["subtitle"], jdump(blocks),
+                    (slide_id, copy_id, position, row["layout"], row["title"], row["subtitle"], jdump(blocks),
                      row["notes"], row["status"], jdump(citations), row["image_prompt"], row["outline_id"], now, now),
                 )
                 decks._write_revision(svc, slide_id, "duplicated")
@@ -110,15 +131,15 @@ def duplicate(svc, deck_id, title=None):
             if animations._path(deck_id).is_file():
                 motion = animations.get(deck_id)
                 motion["slides"] = {
-                    slide_ids[old]: layer for old, layer in motion["slides"].items() if old in slide_ids
+                    copied_ids[old]: layer for old, layer in motion["slides"].items() if old in copied_ids
                 }
                 written.append(animations._path(copy_id))
-                animations.set(copy_id, motion, set(slide_ids.values()), merge=False)
+                animations.set(copy_id, motion, set(copied_ids.values()), merge=False)
             for setting in ("chrome", "transitions", "titles"):
                 value = svc.db.get_setting(f"{setting}:{deck_id}", {}) or {}
                 if value:
                     if "slides" in value:
-                        value["slides"] = {slide_ids[old]: entry for old, entry in value["slides"].items() if old in slide_ids}
+                        value["slides"] = {copied_ids[old]: entry for old, entry in value["slides"].items() if old in copied_ids}
                     svc.db.set_setting(f"{setting}:{copy_id}", value)
     except Exception:
         for path in written:

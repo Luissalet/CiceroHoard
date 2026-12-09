@@ -39,3 +39,28 @@ def test_duplicate_deck_remaps_references_and_keeps_the_copy_editable(client):
     decks.delete_deck(svc, deck_id, confirm=True)
     assert decks.asset_info(svc, copied_asset)["path"].read_bytes() == image.getvalue()
     assert svc.export(copy["id"], "pptx")["bytes"] > 0
+
+
+def test_create_editable_version_from_an_ordered_slide_selection(client):
+    svc = client.svc
+    deck_id = client.post("/api/decks", json={"title": "Sample presentation"}).json()["id"]
+    opening = decks.add_slide(svc, deck_id, title="Opening")
+    omitted = decks.add_slide(svc, deck_id, title="Appendix")
+    ending = decks.add_slide(svc, deck_id, title="Summary", notes="End with the result.", blocks=[
+        {"type": "text", "text": "Opening", "action": {"kind": "slide", "slide_id": opening["id"]}},
+        {"type": "text", "text": "Appendix", "action": {"kind": "slide", "slide_id": omitted["id"]}},
+    ])
+    decks.set_approval(svc, deck_id, opening["id"], approved=True)
+    decks.set_approval(svc, deck_id, ending["id"], approved=True)
+
+    result = client.post(f"/api/decks/{deck_id}/duplicate", json={
+        "title": "Sample short version", "slide_ids": [ending["id"], opening["id"]],
+    })
+    assert result.status_code == 201, result.json()
+    copy = result.json()
+    assert copy["status"] == "ready"
+    assert [(slide["position"], slide["title"]) for slide in copy["slides"]] == [(1, "Summary"), (2, "Opening")]
+    assert copy["slides"][0]["notes"] == "End with the result."
+    assert copy["slides"][0]["blocks"][0]["action"]["slide_id"] == copy["slides"][1]["id"]
+    assert not copy["slides"][0]["blocks"][1].get("action")
+    assert len(decks.deck_view(svc, deck_id)["slides"]) == 3
