@@ -52,6 +52,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - Defectos de diapositiva devueltos por un ensayo de objeciones: cada diapositiva con la objeción que no aguantó, la respuesta esperada y la evidencia. Los abiertos aparecen en la comprobación de la presentación y se cierran cuando el siguiente veredicto del ensayo ya no los trae; los que el ensayo no pudo juzgar siguen abiertos.
 
 ### Exportaciones
+- **PDF para imprimir.** Distribuye dos o cuatro diapositivas por página A4 en un PDF con texto seleccionable.
 - **Archivo de la familia.** Guarda el texto visible de las diapositivas directamente como documento de la familia y abre la ficha resultante. El texto incluye un enlace a la presentación.
 - PPTX con cuadros de texto reales, notas del orador y gráficos nativos editables (16:9 o el tamaño de la plantilla).
 - PDF, una página por diapositiva, renderizado por un navegador Chromium local para los diseños incluidos o por un motor local de diapositivas de oficina para las plantillas adjuntas.
@@ -124,7 +125,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 - Movimiento, navegación y medios: `deck_animations`, `deck_transitions`, `deck_navigation`, `deck_media_control`, `media_import`, `media_get`, `scene_model_import`.
 - Datos: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`.
 - Directo y colaboración: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
-- Ensayo y exportación: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_rehearsal_runs`, `deck_export`, `deck_handout_designcraft`.
+- Ensayo y exportación: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_rehearsal_runs`, `deck_export`, `deck_export_handout`, `deck_handout_designcraft`.
 - Defectos de un ensayo: `deck_defects_receive`, `deck_defects`.
 - Apps Craft: `craft_discover`, `craft_call`, `vector_figure_create`.
 

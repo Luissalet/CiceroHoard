@@ -52,6 +52,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - Slide defects sent back by an objection rehearsal: each slide with the objection it did not withstand, its expected answer and evidence. Open defects show in the deck check and close when the next rehearsal verdict no longer has them; one the rehearsal could not judge stays open.
 
 ### Exports
+- **Print handout.** Lay out two or four slides per A4 page in a PDF with selectable text.
 - **Family archive.** Save the visible slide text directly as a family document and open the resulting record. It contains a link back to its presentation.
 - PPTX with real text boxes, speaker notes and native editable charts (16:9 or the template's size).
 - PDF, one page per slide, rendered by a local Chromium browser for built-in layouts or a local office slide engine for attached templates.
@@ -124,7 +125,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 - Motion, navigation and media: `deck_animations`, `deck_transitions`, `deck_navigation`, `deck_media_control`, `media_import`, `media_get`, `scene_model_import`.
 - Data: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`.
 - Live and collaboration: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
-- Rehearsal and export: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_rehearsal_runs`, `deck_export`, `deck_handout_designcraft`.
+- Rehearsal and export: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_rehearsal_runs`, `deck_export`, `deck_export_handout`, `deck_handout_designcraft`.
 - Defects from a rehearsal: `deck_defects_receive`, `deck_defects`.
 - Craft apps: `craft_discover`, `craft_call`, `vector_figure_create`.
 

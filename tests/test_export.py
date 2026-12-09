@@ -319,3 +319,36 @@ def test_dumbbell_labels_are_explicit_text_in_the_deck_language():
     assert texts==[['3,89','5,25'],['2,81']]
     ns='{http://schemas.openxmlformats.org/drawingml/2006/chart}'
     assert all(e.get('val')=='0' for e in chart._chartSpace.iter(ns+'showCatName'))
+
+
+def test_print_handout_layout_preserves_order_and_selectable_text(client, monkeypatch):
+    from pypdf import PdfReader, PdfWriter
+
+    from conftest import minimal_pdf
+
+    deck_id = new_deck(client.svc, title="Example handout")["id"]
+    slides = [f"Slide sample {number}" for number in range(1, 6)]
+    for title in slides:
+        decks.add_slide(client.svc, deck_id, title=title)
+
+    def render(deck, *, assets):
+        writer = PdfWriter()
+        for slide in deck["slides"]:
+            writer.append(PdfReader(io.BytesIO(minimal_pdf(slide["title"]))))
+        out = io.BytesIO()
+        writer.write(out)
+        return out.getvalue()
+
+    monkeypatch.setattr(client.svc, "_pdf_fn", render)
+    for count, page_count in ((2, 3), (4, 2)):
+        result = client.post(f"/api/decks/{deck_id}/export/handout", json={"slides_per_page": count})
+        assert result.status_code == 201, result.json()
+        export = result.json()
+        assert export["filename"].endswith(f"handout-{count}.pdf")
+        pdf = PdfReader(io.BytesIO(client.get(export["url"]).content))
+        assert len(pdf.pages) == page_count
+        assert [" ".join(page.extract_text().split()) for page in pdf.pages] == [
+            " ".join(slides[index:index + count]) for index in range(0, len(slides), count)
+        ]
+        for page in pdf.pages:
+            assert sorted((float(page.mediabox.width), float(page.mediabox.height))) == pytest.approx((595.28, 841.89))

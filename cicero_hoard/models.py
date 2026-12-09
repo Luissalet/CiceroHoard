@@ -537,6 +537,10 @@ class ReorderBody(_Body):
     order: list[str] = Field(..., min_length=1, max_length=MAX_SLIDES * 3)
 
 
+class PdfHandoutBody(BaseModel):
+    slides_per_page: Literal[2, 4] = 2
+
+
 class ExportBody(_Body):
     format: ExportFormat
 

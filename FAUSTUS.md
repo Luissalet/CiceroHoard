@@ -19,3 +19,5 @@ Con `source_search_family` puedes buscar pasajes de la memoria central. Entrega 
 `deck_from_family_passage` crea una presentación y su primera fuente en una sola operación a partir de un pasaje de la familia.
 
 `slides_approve` aprueba una selección o la devuelve a borrador con `approved: false`. Si omites `slide_ids`, se aplica a todas las diapositivas de la presentación.
+
+`deck_export_handout` exporta un PDF A4 con dos o cuatro diapositivas por página. El PDF se guarda en el historial de exportaciones de la presentación y la respuesta incluye la dirección de descarga.

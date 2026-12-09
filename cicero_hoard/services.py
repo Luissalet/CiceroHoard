@@ -292,11 +292,11 @@ class Services:
         report=(self._native_render_fn or native_slides.render)(build_pptx(deck,assets=self.assets_lookup()),folder)
         return folder,report
 
-    def export(self, deck_id: str, fmt: str) -> dict[str, Any]:
+    def export(self, deck_id: str, fmt: str, *, slides_per_page: int | None = None) -> dict[str, Any]:
         with self.data_link_lock:
-            return self._export(deck_id,fmt)
+            return self._export(deck_id, fmt, slides_per_page=slides_per_page)
 
-    def _export(self, deck_id: str, fmt: str) -> dict[str, Any]:
+    def _export(self, deck_id: str, fmt: str, *, slides_per_page: int | None = None) -> dict[str, Any]:
         warnings=[]
         if fmt not in EXPORT_FORMATS:
             raise CiceroError(f"Unknown export format {fmt!r}. Use one of: {', '.join(EXPORT_FORMATS)}.")
@@ -345,7 +345,13 @@ class Services:
         if fmt=='pptx':
             from .chart_cache import refresh_numeric_caches
             data,cache_review=refresh_numeric_caches(data)
-        export = store.add_export(self, deck_id, fmt, data, deck["title"])
+        filename_title = deck["title"]
+        if fmt == "pdf" and slides_per_page is not None:
+            from .pdf_handout import compose
+
+            data = compose(data, slides_per_page)
+            filename_title = f"{filename_title[:43]}-handout-{slides_per_page}"
+        export = store.add_export(self, deck_id, fmt, data, filename_title)
         from .data_links import inspect,RefArgs
         linked=inspect(self,RefArgs(deck_id=deck_id))['items']
         if linked:

@@ -7,6 +7,7 @@ import { EXPORT_FORMATS, approvedCount, clock, formatBytes } from "../../format.
 import TransitionEditor from './TransitionEditor.jsx';
 import ChromeEditor from './ChromeEditor.jsx';
 import Motion from "./Motion.jsx";
+import PdfHandout from "./PdfHandout.jsx";
 import FamilyLinks from "../../components/FamilyLinks.jsx";
 
 export default function Export() {
@@ -55,6 +56,7 @@ export default function Export() {
             </div>
           ))}
         </div>
+        <PdfHandout key={deckId} onExported={list.reload} />
         <div className="mt-3">
           <button type="button" className="btn" disabled={!!busy || !slides.length} onClick={archive}>
             {busy === archivingLabel ? archivingLabel : archiveLabel}

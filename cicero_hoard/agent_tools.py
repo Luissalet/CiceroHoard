@@ -15,7 +15,7 @@ from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
     Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
-    OutlineItemIn, SlideApprovalBatch, SlidePatch, SlideSetImageBody,
+    OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
 from . import custom_themes
@@ -429,6 +429,14 @@ class CraftCallArgs(BaseModel):
         description="Ordered native MCP calls: [{kind?: tool|prompt|resource, name, arguments}]. Use names and schemas from craft_discover.")
 
 
+class PdfHandoutArgs(DeckIdArgs, PdfHandoutBody):
+    pass
+
+
+def run_pdf_handout(svc: Services, args: PdfHandoutArgs) -> dict:
+    return svc.export(args.deck_id, "pdf", slides_per_page=args.slides_per_page)
+
+
 class HandoutArgs(BaseModel):
     deck_id: str = DeckId
 
@@ -820,6 +828,8 @@ TOOLS: list[Tool] = [
          CraftDiscoverArgs, _ann(True, False, True), run_craft_discover, capped=False),
     Tool("craft_call", "Dispatch native VectorCraft or DesignCraft MCP tools, prompts, and resource reads.",
          CraftCallArgs, _ann(False, False, False), run_craft_call, capped=False),
+    Tool("deck_export_handout", "Export an A4 PDF with two or four slides per page. Exportar PDF para imprimir.",
+         PdfHandoutArgs, _ann(False, False, False), run_pdf_handout, timeout_s=120),
     Tool("deck_handout_designcraft", "Create an editable DesignCraft handout from the deck and render PNG previews.",
          HandoutArgs, _ann(False, False, True), run_handout),
     Tool("vector_figure_create", "Create a VectorCraft figure and place its editable SVG on a slide.\nPPTX contains SVG and PNG compatibility content.",
