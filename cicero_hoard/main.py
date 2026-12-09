@@ -13,13 +13,16 @@ from pydantic import ValidationError
 from . import APP_ID, SERVICE, __version__
 from .api import ROUTERS
 from .config import Config
-from .hoard_link import family
+from .hoard_link import fam_related, family
 from .hoard_link.agentkit import format_issues, issues_of
 from .hoard_link.guard import install_guard
 from .hoard_link.service import health_router, install_error_handlers, install_pwa, install_spa
 from .services import Services
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+#: the only scope Cicero asks the family memory in: the personal sphere, where the family files what Cicero relates to
+#: (its own sources sit in per-deck projects "cicero:<deck_id>" of the same sphere and are left out of the answer anyway)
+RELATED_SCOPE = {"sphere": "personal"}
 
 
 def create_app(config: Config | None = None, services: Services | None = None) -> FastAPI:
@@ -64,6 +67,9 @@ def create_app(config: Config | None = None, services: Services | None = None) -
         app.include_router(router)
     from .api.copilot import create_router as copilot_router
     app.include_router(copilot_router(config))
+    # «Related across the family» for the brief and sources of a deck: what the other apps know about it. The scope is
+    # fixed here (Cicero has no spheres of its own), so a page cannot ask the memory about another one.
+    fam_related.install_fastapi(app, scope=lambda _request: dict(RELATED_SCOPE))
 
     install_pwa(app, name="Cicero's Hoard", short_name="Cicero", theme="#4a1520", background="#2a0c13", cache="cicero-hoard-assets",
                 lang="es", static_dir=STATIC_DIR, version=__version__)

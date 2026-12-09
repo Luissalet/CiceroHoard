@@ -5,6 +5,7 @@ import { useDeck, useDirty } from "../../components/deckContext.js";
 import { ConfirmButton, Field, Section, useAsync } from "../../components/ui.jsx";
 import { formatBytes } from "../../format.js";
 import DataPanel from './DataPanel.jsx';
+import FamilyRelated from "../../components/FamilyRelated.jsx";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const ACCEPT = ".txt,.md,.markdown,.pdf,.docx,.pptx";
@@ -58,18 +59,21 @@ function BriefForm() {
   );
 }
 
-function SourceRow({ source }) {
+function SourceRow({ source, onShown }) {
   const { t, lang } = useApp();
   const { deckId, run, busy, reload } = useDeck();
   const [text, setText] = useState(null);
   const [open, setOpen] = useState(false);
   const toggle = async () => {
+    let shown = text;
     if (!open && text === null) {
       const res = await run(t("busy_loading"), () => api.source(deckId, source.id));
       if (!res) return;
-      setText(res.text ?? "");
+      shown = res.text ?? "";
+      setText(shown);
     }
     setOpen(!open);
+    if (onShown) onShown(source, open ? null : shown);
   };
   const remove = async () => {
     const done = await run(t("busy_saving"), async () => { await api.sourceDelete(deckId, source.id); await reload(); return true; });
@@ -142,14 +146,39 @@ function AddSources() {
   );
 }
 
+const RELATED_TEXT_ID = "cicero-related-text";
+
+/** What the other apps of the family know about this deck or, while one is open, about that source. */
+function DeckRelated({ deck, sources, shown }) {
+  const { t, lang } = useApp();
+  const { deckId } = useDeck();
+  const source = shown && sources.some((s) => s.id === shown.id) ? shown : null;
+  // The URIs the family memory gives Cicero's items (Mopple's importer: quote(id, safe="")).
+  const about = source
+    ? { uri: `hoard://cicero/source/${encodeURIComponent(source.id)}`, title: source.title, text: source.text }
+    : { uri: `hoard://cicero/deck/${encodeURIComponent(deckId)}`, title: deck.title,
+        text: [deck.brief, deck.audience].filter(Boolean).join("\n") };
+  return (
+    <div className="mt-4 grid gap-1.5" data-related-for={source ? "source" : "deck"}>
+      <p className="help [overflow-wrap:anywhere]">{source ? t("related_about_source", { name: source.title }) : t("related_about_deck")}</p>
+      <div id={RELATED_TEXT_ID} hidden>{about.text || ""}</div>
+      <FamilyRelated uri={about.uri} title={about.title} textFrom={`#${RELATED_TEXT_ID}`} lang={lang} />
+    </div>
+  );
+}
+
 export default function Brief() {
   const { t, notify, refresh } = useApp();
   const { deckId, deck, run, busy, confirmDiscard } = useDeck();
+  const [shown, setShown] = useState(null);
   const remove = async () => {
     const done = await run(t("busy_deleting"), async () => { await api.deckDelete(deckId); return true; });
     if (done) { notify(t("deck_deleted")); refresh(); go("decks"); }
   };
   const sources = deck.sources || [];
+  const onShown = (source, text) => setShown((current) => (text !== null
+    ? { id: source.id, title: source.title, text: String(text).slice(0, 1500) }
+    : current && current.id === source.id ? null : current));
   return (
     <div className="max-w-4xl space-y-4">
       <Section title={t("deck_brief_section")}><BriefForm /></Section>
@@ -158,8 +187,9 @@ export default function Brief() {
         {sources.length === 0 ? (
           <p className="help mt-3">{t("sources_empty")}</p>
         ) : (
-          <ul className="mt-3 space-y-2">{sources.map((s) => <SourceRow key={s.id} source={s} />)}</ul>
+          <ul className="mt-3 space-y-2">{sources.map((s) => <SourceRow key={s.id} source={s} onShown={onShown} />)}</ul>
         )}
+        <DeckRelated deck={deck} sources={sources} shown={shown} />
       </Section>
       <Section title={t('data_section')}><DataPanel/></Section>
       <Section title={t("danger_zone")}>

@@ -335,6 +335,12 @@ panel and settings URLs), `GET /api/copilot/panel.js` (the bundle served by Faus
 and `POST /api/copilot/proxy` (native JSON or raw multipart envelope and streamed response).
 The relay uses the configured Faustus service; it stores no conversations and executes no model.
 
+«Related across the family» (the panel at the end of the sources section) uses the shared `hoard_link.fam_related`:
+`GET /api/family/related?uri=&title=&text=&limit=` answers `{ok, items, apps, terms, took_ms, reason}` with what other
+apps of the family hold in the central memory, always asked in the personal sphere (the server ignores a `scope`
+parameter); `GET /api/family/related/open?uri=&locator=` relays the hub's exact place for one entry; and
+`GET /api/family/related.js` serves the `<hoard-related>` element.
+
 `GET /manifest.webmanifest` and `GET /sw.js` serve the installable app. Any other path that is not under `/api/` is
 served from `cicero_hoard/static` (the built client), falling back to `index.html`; when the client is not built the
 answer is 503 `{"error": ...}`.

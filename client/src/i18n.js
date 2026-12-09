@@ -1093,6 +1093,14 @@ Object.assign(DICT.en, {
   runs_delta:'Difference', runs_skipped:'Not shown', runs_delete:'Delete rehearsal', runs_deleted:'Rehearsal deleted.', runs_worst:'Furthest over their time: {list}',
   runs_delete_confirm:'Delete the rehearsal “{name}”? This cannot be undone.',
 });
+Object.assign(DICT.es, {
+  related_about_deck:'Lo que las otras aplicaciones de la familia saben de esta presentación. Abre una fuente para ver lo relacionado con ella.',
+  related_about_source:'Relacionado con la fuente «{name}». Ciérrala para volver a la presentación.',
+});
+Object.assign(DICT.en, {
+  related_about_deck:'What the other apps of the family know about this deck. Open a source to see what relates to it.',
+  related_about_source:'Related to the source “{name}”. Close it to go back to the deck.',
+});
 
 export function makeT(lang) {
   const dict = DICT[lang] || DICT.es;
