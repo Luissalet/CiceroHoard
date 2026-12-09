@@ -43,34 +43,37 @@ def _write(svc, envelope, files, written):
     for section in payload.sections:
         citations = []
         for record in section.citations:
-            address = record.source.address()
             metadata = jdump(record.model_dump(exclude_none=True))
             if metadata not in sources:
-                source = decks.add_source_text(svc, deck_id, record.source.uri, f"{address}\n\n{record.excerpt}", "markdown")
-                svc.db.execute("UPDATE sources SET origin_uri = ? WHERE id = ?", (address, source["id"]))
-                svc.db.execute("INSERT INTO family_quotes VALUES (?, ?)", (source["id"], metadata))
-                sources[metadata] = source["id"]
+                sources[metadata] = family_delivery.save_quote(svc, deck_id, record, record.source.uri)
             citations.append(sources[metadata])
         blocks = [{"type": "text", "text": section.body[start:start + MAX_TEXT_CHARS]}
                   for start in range(0, len(section.body), MAX_TEXT_CHARS)]
         figures = {}
+        chart_sources = {}
         for asset in section.figures:
             data, filename = files[asset.file.uri, asset.file.revision, asset.sha256]
-            asset_id = family_delivery.save_image(svc, deck_id, asset, data, filename, written)
             block_id = decks.new_id()
-            blocks.append({"type": "image", "id": block_id, "asset_id": asset_id})
+            if asset.mime == "application/json":
+                block = family_delivery.chart_from_bytes(data)
+                chart_sources[block_id] = family_delivery.save_chart_source(svc, deck_id, asset, filename, block)
+            else:
+                asset_id = family_delivery.save_image(svc, deck_id, asset, data, filename, written)
+                block = {"type": "image", "asset_id": asset_id}
+            blocks.append({**block, "id": block_id})
             figures[block_id] = asset.model_dump(exclude_none=True)
         slide_ids = []
         for offset in range(0, max(1, len(blocks)), MAX_BLOCKS):
             group = blocks[offset:offset + MAX_BLOCKS]
             suffix = f" ({offset // MAX_BLOCKS + 1})" if offset else ""
-            slide = decks.add_slide(svc, deck_id, title=section.heading[:200 - len(suffix)] + suffix, blocks=group, sources=citations)
+            slide_sources = [*citations, *(chart_sources[block["id"]] for block in group if block.get("id") in chart_sources)]
+            slide = decks.add_slide(svc, deck_id, title=section.heading[:200 - len(suffix)] + suffix, blocks=group, sources=slide_sources)
             slide_ids.append(slide["id"])
             for block in group:
                 if block.get("id") in figures:
                     svc.db.execute("INSERT INTO family_figures VALUES (?, ?, ?)",
                                    (slide["id"], block["id"], jdump(figures[block["id"]])))
-        saved.append({"key": section.key, "slide_ids": slide_ids, "source_ids": citations})
+        saved.append({"key": section.key, "slide_ids": slide_ids, "source_ids": list(dict.fromkeys([*citations, *chart_sources.values()]))})
     view = decks.deck_view(svc, deck_id)
     outputs = [family_delivery.slide_ref(slide) for slide in view["slides"]]
     return family_delivery.deck_ref(svc, deck_id, view), outputs, {

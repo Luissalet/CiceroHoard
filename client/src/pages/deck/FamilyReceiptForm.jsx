@@ -16,10 +16,12 @@ const labels = {
   es: { envelope: 'Entrega de la familia (JSON)', busy: 'Recibiendo…', completed: 'Entrega guardada.',
     open: 'Abrir presentación', badJson: 'Pega el contenido JSON de la entrega.', error: 'No se ha podido recibir la entrega.',
     revision_unavailable: 'La revisión indicada ya no está disponible.', request_mismatch: 'La clave pertenece a otra entrega.',
+    chart_format: 'El JSON de la figura debe contener un gráfico con sus categorías y series.',
     atlas_unavailable: 'Atlas no ha podido entregar el archivo solicitado.' },
   en: { envelope: 'Family delivery (JSON)', busy: 'Receiving…', completed: 'Delivery saved.',
     open: 'Open presentation', badJson: 'Paste the delivery JSON.', error: 'Could not receive the delivery.',
     revision_unavailable: 'The requested revision is no longer available.', request_mismatch: 'The key belongs to a different delivery.',
+    chart_format: 'The figure JSON must contain a chart with its categories and series.',
     atlas_unavailable: 'Atlas could not deliver the requested file.' },
 };
 

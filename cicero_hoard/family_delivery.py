@@ -9,11 +9,12 @@ from typing import Generic, Literal, TypeVar
 from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import urlopen
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from . import decks
 from .errors import CiceroError
 from .hoard_link import fam_open
+from .models import ChartBlock
 from .util import jdump, jload, sha256_hex
 
 
@@ -238,6 +239,26 @@ def download(svc, asset):
     if len(data) != asset.size_bytes or sha256_hex(data) != asset.sha256.lower():
         raise DeliveryProblem("revision_unavailable", True)
     return data, Path(descriptor.get("filename") or "figure").name
+
+
+def chart_from_bytes(data):
+    try:
+        return ChartBlock.model_validate_json(data).model_dump(exclude_none=True)
+    except ValidationError as error:
+        raise DeliveryProblem("chart_format") from error
+
+
+def save_quote(svc, deck_id, record: Quote, title):
+    address = record.source.address()
+    source = decks.add_source_text(svc, deck_id, title, f"{address}\n\n{record.excerpt}", "markdown")
+    svc.db.execute("UPDATE sources SET origin_uri = ? WHERE id = ?", (address, source["id"]))
+    svc.db.execute("INSERT INTO family_quotes VALUES (?, ?)", (source["id"], jdump(record.model_dump(exclude_none=True))))
+    return source["id"]
+
+
+def save_chart_source(svc, deck_id, asset: Asset, filename, block):
+    excerpt = jdump({key: block[key] for key in ("categories", "series")})
+    return save_quote(svc, deck_id, Quote(source=asset.file, excerpt=excerpt), filename)
 
 
 def save_image(svc, deck_id, asset, data, filename, written):

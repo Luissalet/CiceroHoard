@@ -24,8 +24,7 @@ def _prepare(svc, envelope):
 
 def _chart(old, data):
     try:
-        updated = ChartBlock.model_validate_json(data)
-        value = updated.model_dump(exclude_none=True)
+        value = family_delivery.chart_from_bytes(data)
         for previous, incoming in zip(old["series"], value["series"]):
             if previous.get("color"):
                 incoming["color"] = previous["color"]
@@ -58,17 +57,13 @@ def _write(svc, envelope, file, written):
         raise DeliveryProblem("figure_missing")
     old = blocks[index]
     asset, (data, filename) = file
-    reference = asset.file.address()
     patch = {"expected_revision": slide["revision"], "blocks": blocks}
     if old["type"] == "chart":
         if asset.mime != "application/json":
             raise DeliveryProblem("chart_format")
         block = _chart(old, data)
-        source = decks.add_source_text(svc, deck_id, filename, f"{reference}\n\n{jdump(block['series'])}")
-        svc.db.execute("UPDATE sources SET origin_uri = ? WHERE id = ?", (reference, source["id"]))
-        quote = {"source": asset.file.model_dump(exclude_none=True), "excerpt": jdump(block["series"])}
-        svc.db.execute("INSERT INTO family_quotes VALUES (?, ?)", (source["id"], jdump(quote)))
-        patch["sources"] = [*slide["sources"], source["id"]]
+        source_id = family_delivery.save_chart_source(svc, deck_id, asset, filename, block)
+        patch["sources"] = [*slide["sources"], source_id]
     elif old["type"] == "image":
         block = {**old, "asset_id": family_delivery.save_image(svc, deck_id, asset, data, filename, written)}
     else:

@@ -339,3 +339,24 @@ def test_atlas_revision_history_uses_the_registered_address(client, monkeypatch)
     monkeypatch.setattr(client.svc, "family_call", proxy)
     response = client.get("/api/family/atlas-file-revisions", params={"uri": address})
     assert response.status_code == 200 and response.json() == {"current": current, "items": history}
+
+
+def test_section_handoff_creates_a_native_chart_with_exact_citation(client, monkeypatch):
+    data = b'{"chart":"bar","categories":["Sample A"],"series":[{"name":"Count","values":[12]}]}'
+    figure = {**sample_asset(data), "mime": "application/json"}
+    monkeypatch.setattr(family_delivery, "download", lambda svc, asset: (data, "sample-chart.json"))
+    sections = [{"key": str(n), "heading": f"Sample {n}", "body": "Measured counts.", "citations": [],
+                 "figures": [figure] if n == 2 else []} for n in range(1, 4)]
+    receipt = client.post("/api/decks/family-sections", json=sample_envelope(
+        {"sections": sections, "deck_title": "Sample editable charts"})).json()
+    assert receipt["status"] == "done"
+    route = "/api/decks/" + receipt["details"]["deck_id"]
+    slides = client.get(route).json()["slides"]
+    assert [slide["title"] for slide in slides] == ["Sample 1", "Sample 2", "Sample 3"]
+    visual = slides[1]["blocks"][1]
+    assert visual["type"] == "chart" and visual["series"][0]["values"] == [12]
+    assert not slides[0]["sources"] and not slides[2]["sources"]
+    result = client.get(f"{route}/slides/{slides[1]['id']}/evidence").json()
+    assert {"value": "12", "source_ids": slides[1]["sources"]} in result["numbers"]
+    assert result["sources"][0]["origin"] == figure["file"]
+    assert result["visuals"][0]["asset"] == figure
