@@ -21,7 +21,7 @@ from .services import Services
 from . import family_outbox
 from .figure_handoff import FigureRevision, apply as apply_figure, figures as family_figures
 from .slide_evidence import evidence as slide_evidence
-from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history
+from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history, atlas_project_files
 from .section_handoff import Sections, create as create_sections
 from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system
 from . import custom_themes
@@ -118,6 +118,16 @@ class DeckIdArgs(BaseModel):
 
 class DeliveryLookupArgs(BaseModel):
     request_id: str
+
+
+class AtlasProjectFilesArgs(BaseModel):
+    project: str
+    query: str = ""
+    offset: int = 0
+
+
+def run_family_atlas_files(svc: Services, args: AtlasProjectFilesArgs) -> dict:
+    return atlas_project_files(svc, args.project, args.query, args.offset)
 
 
 class AtlasRevisionHistoryArgs(BaseModel):
@@ -866,6 +876,8 @@ TOOLS: list[Tool] = [
          SlideRefArgs, _ann(True), run_slide_evidence),
     Tool("slide_family_figures", "Read the exact family figure revisions of a slide. Consultar figuras.",
          SlideRefArgs, _ann(True), run_slide_family_figures),
+    Tool("family_atlas_files", "Find registered files in one Atlas project. Buscar archivos del proyecto.",
+         AtlasProjectFilesArgs, _ann(True), run_family_atlas_files),
     Tool("family_atlas_revisions", "List observed revisions of a registered Atlas file. Ver revisiones del archivo.",
          AtlasRevisionHistoryArgs, _ann(True), run_family_atlas_revisions),
     Tool("family_deliveries", "List confirmed family arrivals with their origins and direct links. Ver entregas recibidas.",

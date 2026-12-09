@@ -184,6 +184,23 @@ def _atlas_revision(svc, address: AtlasFileAddress):
     return parsed, answer.get("result") or {}
 
 
+def atlas_project_files(svc, project, query, offset):
+    parsed = fam_open.parse(project)
+    if not parsed or (parsed["app"], parsed["kind"]) != ("atlas", "project"):
+        raise CiceroError("Enter a registered Atlas project address.", code="atlas_project")
+    offset = max(0, offset)
+    limit = 12
+    answer = svc.family_call("atlas", "atlas_files_search", {
+        "project_id": parsed["id"], "query": query, "offset": offset, "limit": limit,
+    })
+    result = answer.get("result")
+    if not answer.get("ok") or not isinstance(result, dict):
+        raise CiceroError("Could not read the project's Atlas files.", code="atlas_unavailable")
+    items = [{"uri": file["uri"], "title": file.get("title") or file["id"], "present": file.get("exists", True)}
+             for file in result.get("files", [])]
+    return {"items": items, "next_offset": offset + limit if result.get("has_more") else None}
+
+
 def atlas_revision_history(svc, uri):
     try:
         _, descriptor = _atlas_revision(svc, AtlasFileAddress(uri=uri))

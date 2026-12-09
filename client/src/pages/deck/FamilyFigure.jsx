@@ -3,13 +3,14 @@ import { useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
 import { Busy, Field, useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
+import AtlasFigureFiles from './AtlasFigureFiles.jsx';
 
 const labels = {
   es: { title: 'Renovar figura de la familia', visual: 'Visual de la diapositiva', asset: 'Archivo de la nueva revisión (JSON)',
     action: 'Actualizar figura', project: 'Dirección del proyecto de Atlas', revision: 'Revisión del proyecto',
     address: 'Dirección del archivo de Atlas', fileRevision: 'Revisión del archivo (opcional)',
     current: 'Si dejas la revisión vacía se usa la que Atlas tiene como vigente.',
-    history: 'Ver revisiones en Atlas', chooseRevision: 'Elegir revisión registrada', selectRevision: 'Selecciona una revisión',
+    browse: 'Buscar en los archivos del proyecto', history: 'Ver revisiones en Atlas', chooseRevision: 'Elegir revisión registrada', selectRevision: 'Selecciona una revisión',
     latest: 'Vigente', noRevisions: 'Atlas no tiene revisiones registradas de este archivo.',
     historyLoading: 'Leyendo revisiones…', historyError: 'No se han podido leer las revisiones.',
     historyHelp: 'El archivo debe seguir vigente o estar conservado en Atlas.',
@@ -24,7 +25,7 @@ const labels = {
     action: 'Replace figure', project: 'Atlas project address', revision: 'Project revision',
     address: 'Atlas file address', fileRevision: 'File revision (optional)',
     current: 'Leave the revision blank to use the current revision in Atlas.',
-    history: 'View revisions in Atlas', chooseRevision: 'Choose a recorded revision', selectRevision: 'Select a revision',
+    browse: 'Browse project files', history: 'View revisions in Atlas', chooseRevision: 'Choose a recorded revision', selectRevision: 'Select a revision',
     latest: 'Current', noRevisions: 'Atlas has no recorded revisions of this file.',
     historyLoading: 'Loading revisions…', historyError: 'Could not load revisions.',
     historyHelp: 'The file must be current or have a retained copy in Atlas.',
@@ -48,6 +49,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const [address, setAddress] = useState(null);
   const [fileRevision, setFileRevision] = useState('');
   const [historyAddress, setHistoryAddress] = useState('');
+  const [pickFile, setPickFile] = useState(false);
   const [context, setContext] = useState(null);
   const [project, setProject] = useState('');
   const [revision, setRevision] = useState('');
@@ -59,6 +61,13 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const currentAddress = current?.locator ? current.uri.split('#')[0] + '#' + encodeURIComponent(current.locator) : current?.uri;
   const fileAddress = address ?? currentAddress ?? '';
   const canSend = mode === 'json' ? text.trim() : fileAddress.trim();
+
+  function chooseFile(uri) {
+    setAddress(uri);
+    setFileRevision('');
+    setHistoryAddress('');
+    setPickFile(false);
+  }
 
   async function load() {
     setStatus('loading');
@@ -144,6 +153,11 @@ export default function FamilyFigure({ slide, dirty, save }) {
         </Field>
       </>}
       {mode === 'address' ? <>
+        {project.trim() && <>
+          <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" aria-expanded={pickFile}
+            disabled={!!busy} onClick={() => setPickFile(!pickFile)}>{copy.browse}</button>
+          {pickFile && <AtlasFigureFiles project={project.trim()} lang={lang} onChoose={chooseFile} disabled={!!busy} />}
+        </>}
         <Field label={copy.address}>
           <input className="field" placeholder="hoard://atlas/file/…" value={fileAddress} disabled={!!busy}
                  onChange={event => { setAddress(event.target.value); setFileRevision(''); setHistoryAddress(''); }} />

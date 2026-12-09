@@ -392,3 +392,19 @@ def test_restoring_a_slide_recovers_the_figure_and_its_original_reference(client
     restored = client.post(route + "/revert", json={"revision": 1}).json()
     assert restored["blocks"][1]["asset_id"] == block["asset_id"]
     assert client.get(route + "/family-figures").json()["items"][0]["asset"] == earlier
+
+
+def test_search_atlas_project_files_returns_names_and_openable_addresses(client, monkeypatch):
+    example = {"id": "sample-file", "title": "Sample numbers.json", "exists": True,
+               "uri": "hoard://atlas/file/sample-file"}
+
+    def proxy(app, tool, args):
+        assert (app, tool) == ("atlas", "atlas_files_search")
+        assert args == {"project_id": "sample-project", "query": "numbers", "offset": 12, "limit": 12}
+        return {"ok": True, "result": {"files": [example], "has_more": True}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    result = client.get("/api/family/atlas-project-files", params={
+        "project": "hoard://atlas/project/sample-project", "query": "numbers", "offset": 12,
+    }).json()
+    assert result == {"items": [{"uri": example["uri"], "title": example["title"], "present": True}], "next_offset": 24}
