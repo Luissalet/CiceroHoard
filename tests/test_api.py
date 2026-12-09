@@ -563,3 +563,23 @@ def test_library_search_opens_a_saved_slide_by_its_notes_or_content(client):
     body = client.get(search, params={"query": "caida grava"}).json()["items"]
     assert [item["slide_id"] for item in body] == [slide["id"]] and body[0]["field"] == "body"
     assert client.get(search, params={"query": "missing"}).json()["items"] == []
+
+
+def test_export_selected_slides_keeps_order_and_editable_notes(client):
+    from io import BytesIO
+
+    from pptx import Presentation
+
+    deck_id = client.post("/api/decks", json={"title": "Sample selection"}).json()["id"]
+    route = f"/api/decks/{deck_id}"
+    slides = [client.post(f"{route}/slides", json={"title": title, "notes": notes}).json() for title, notes in (
+        ("Sample opening", "Opening note."), ("Sample evidence", "Keep this note."), ("Sample appendix", "Omit this note."),
+    )]
+    identifiers = [slides[1]["id"], slides[0]["id"]]
+    result = client.post(f"{route}/export", json={"format": "pptx", "slide_ids": identifiers})
+    assert result.status_code == 201, result.json()
+    assert result.json()["filename"].endswith("-selection.pptx")
+    presentation = Presentation(BytesIO(client.get(result.json()["url"]).content))
+    assert [slide.shapes.title.text for slide in presentation.slides] == ["Sample evidence", "Sample opening"]
+    assert [slide.notes_slide.notes_text_frame.text for slide in presentation.slides] == ["Keep this note.", "Opening note."]
+    assert [slide["id"] for slide in client.get(route).json()["slides"]] == [slide["id"] for slide in slides]

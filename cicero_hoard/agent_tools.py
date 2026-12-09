@@ -446,6 +446,7 @@ class ThemeDeleteArgs(BaseModel):
 class ExportArgs(BaseModel):
     deck_id: str = DeckId
     format: ExportFormat
+    slide_ids: list[str] | None = Field(None, description="Export these slides in the supplied order; omit to export the entire presentation.")
 
 
 class TemplateInspectArgs(BaseModel):
@@ -688,7 +689,7 @@ def run_theme_delete(svc: Services, a: ThemeDeleteArgs) -> dict:
 
 
 def run_deck_export(svc: Services, a: ExportArgs) -> dict:
-    export = svc.export(a.deck_id, a.format)
+    export = svc.export(a.deck_id, a.format, slide_ids=a.slide_ids)
     path, _ = store.export_file(svc, export["id"])
     base = svc.base_url()
     return {"export": export, "path": str(path.resolve()), "download_url": f"{base}{export['url']}"}

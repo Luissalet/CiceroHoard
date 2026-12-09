@@ -25,7 +25,7 @@ MEDIA_TYPES = {
 @router.post("/decks/{deck_id}/export", status_code=201)
 def export_create(request: Request, deck_id: str, body: ExportBody):
     # A plain (threadpool) function: the PDF export drives a browser with a blocking API.
-    return services(request).export(deck_id, body.format)
+    return services(request).export(deck_id, body.format, slide_ids=body.slide_ids)
 
 
 @router.post("/decks/{deck_id}/export/handout", status_code=201)

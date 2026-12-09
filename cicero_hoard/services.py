@@ -301,15 +301,26 @@ class Services:
         report=(self._native_render_fn or native_slides.render)(build_pptx(deck,assets=self.assets_lookup()),folder)
         return folder,report
 
-    def export(self, deck_id: str, fmt: str, *, slides_per_page: int | None = None) -> dict[str, Any]:
+    def export(self, deck_id: str, fmt: str, *, slides_per_page: int | None = None,
+               slide_ids: list[str] | None = None) -> dict[str, Any]:
         with self.data_link_lock:
-            return self._export(deck_id, fmt, slides_per_page=slides_per_page)
+            return self._export(deck_id, fmt, slides_per_page=slides_per_page, slide_ids=slide_ids)
 
-    def _export(self, deck_id: str, fmt: str, *, slides_per_page: int | None = None) -> dict[str, Any]:
+    def _export(self, deck_id: str, fmt: str, *, slides_per_page: int | None = None,
+                slide_ids: list[str] | None = None) -> dict[str, Any]:
         warnings=[]
         if fmt not in EXPORT_FORMATS:
             raise CiceroError(f"Unknown export format {fmt!r}. Use one of: {', '.join(EXPORT_FORMATS)}.")
         deck = store.deck_view(self, deck_id)
+        if slide_ids is not None:
+            deck["slides"] = store.ordered_selection(deck["slides"], slide_ids)
+            retained = set(slide_ids)
+            for position, slide in enumerate(deck["slides"], start=1):
+                slide["position"] = position
+                for block in slide["blocks"]:
+                    action = block.get("action") or {}
+                    if action.get("kind") == "slide" and action.get("slide_id") not in retained:
+                        block.pop("action", None)
         if not deck["slides"]:
             raise CiceroError("The presentation has no slides to export.", code="no_slides")
         from .advanced import hydrate,static_deck
@@ -354,7 +365,7 @@ class Services:
         if fmt=='pptx':
             from .chart_cache import refresh_numeric_caches
             data,cache_review=refresh_numeric_caches(data)
-        filename_title = deck["title"]
+        filename_title = deck["title"] if slide_ids is None else f"{deck['title'][:48]}-selection"
         if fmt == "pdf" and slides_per_page is not None:
             from .pdf_handout import compose
 

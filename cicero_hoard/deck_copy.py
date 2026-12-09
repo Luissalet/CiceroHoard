@@ -6,7 +6,7 @@ import shutil
 
 from . import decks
 from .animations import AnimationStore
-from .errors import CiceroError, NotFound
+from .errors import CiceroError
 from .util import jdump, jload, sha256_hex
 
 
@@ -81,14 +81,6 @@ def _copy_assets(svc, deck_id, copy_id, now, written, needed=None):
     return ids
 
 
-def _selected_rows(rows, slide_ids):
-    by_id = {row["id"]: row for row in rows}
-    try:
-        return [by_id[slide_id] for slide_id in dict.fromkeys(slide_ids)]
-    except KeyError as error:
-        raise NotFound("A selected slide is no longer in this presentation.") from error
-
-
 def _asset_fields(block):
     yield block, "asset_id"
     if block["type"] == "scene3d":
@@ -146,7 +138,7 @@ def append_selection(svc, deck_id, target_id, slide_ids):
             decks._deck_row(svc, target_id)
             now = svc.clock()
             rows = svc.db.query("SELECT * FROM slides WHERE deck_id = ? ORDER BY position", (deck_id,))
-            slides = [(row, jload(row["blocks"], [])) for row in _selected_rows(rows, slide_ids)]
+            slides = [(row, jload(row["blocks"], [])) for row in decks.ordered_selection(rows, slide_ids)]
             sources = {source for row, _ in slides for source in jload(row["sources"], [])}
             assets = {owner[field] for _, blocks in slides for block in blocks
                       for owner, field in _asset_fields(block) if owner.get(field)}
@@ -176,7 +168,7 @@ def duplicate(svc, deck_id, title=None, slide_ids=None):
             target_count = original["slide_count"]
             status = original["status"]
             if slide_ids is not None:
-                slides = _selected_rows(slides, slide_ids)
+                slides = decks.ordered_selection(slides, slide_ids)
                 original_outline = {item["id"]: item for item in outline}
                 outline = [original_outline[item_id] for item_id in dict.fromkeys(slide["outline_id"] for slide in slides)
                            if item_id in original_outline]

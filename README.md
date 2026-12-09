@@ -58,6 +58,8 @@ For outline and slide generation, Cicero reads source documents locally and send
 - Slide defects sent back by an objection rehearsal: each slide with the objection it did not withstand, its expected answer and evidence. Open defects show in the deck check and close when the next rehearsal verdict no longer has them; one the rehearsal could not judge stays open.
 
 ### Exports
+
+- **Export a selection.** Choose and order slides in Review, then export them to PPTX, PDF, HTML or Markdown and download the file there.
 - **Print handout.** Lay out two or four slides per A4 page in a PDF with selectable text.
 - **Family archive.** Save the visible slide text directly as a family document and open the resulting record. It contains a link back to its presentation.
 - PPTX with real text boxes, speaker notes and native editable charts (16:9 or the template's size).

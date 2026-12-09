@@ -168,7 +168,7 @@ An `image` block must reference an asset that exists.
 | --- | --- | --- |
 | `POST /api/decks/{id}/export/handout` | `{slides_per_page: 2 or 4}` | 201, A4 PDF export with a download URL |
 | `POST /api/decks/{id}/archive-text` | | 201, the family archive document URI and title |
-| `POST /api/decks/{id}/export` | `{format: "pptx"\|"pdf"\|"html"\|"md"}` | 201, `{id, deck_id, format, filename, bytes, sha256, created_at, url}` |
+| `POST /api/decks/{id}/export` | `{format: "pptx"\|"pdf"\|"html"\|"md", slide_ids?}` with optional ordered slide IDs | 201, `{id, deck_id, format, filename, bytes, sha256, created_at, url}` |
 | `GET /api/decks/{id}/exports` | | `{items: [...]}` |
 | `GET /api/exports/{export_id}/file` | | the file as an attachment; HTML is served with `Content-Security-Policy: sandbox` |
 

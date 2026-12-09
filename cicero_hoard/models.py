@@ -554,6 +554,7 @@ class PdfHandoutBody(BaseModel):
 
 class ExportBody(_Body):
     format: ExportFormat
+    slide_ids: list[str] | None = None
 
 
 class ThemeFromTokensBody(_Body):

@@ -320,6 +320,14 @@ def set_outline(svc: Any, deck_id: str, items: list[OutlineItemIn | dict[str, An
 
 # ---------------- slides ----------------
 
+def ordered_selection(rows, slide_ids):
+    by_id = {row["id"]: row for row in rows}
+    try:
+        return [by_id[slide_id] for slide_id in dict.fromkeys(slide_ids)]
+    except KeyError as error:
+        raise NotFound("A selected slide is no longer in this presentation.") from error
+
+
 def _slide_row(svc: Any, deck_id: str, slide_id: str) -> Any:
     row = svc.db.one("SELECT * FROM slides WHERE id = ? AND deck_id = ?", (slide_id, deck_id))
     if row is None:

@@ -40,3 +40,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `slide_search` busca términos en el título, el texto visible y las notas guardadas de las diapositivas. Devuelve coincidencias con su fragmento, posición y acceso directo al editor.
+
+
+`deck_export` acepta `slide_ids` para exportar una selección en ese orden y devolver el enlace de descarga. Si se omite, exporta la presentación completa.

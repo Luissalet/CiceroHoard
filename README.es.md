@@ -58,6 +58,8 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - Defectos de diapositiva devueltos por un ensayo de objeciones: cada diapositiva con la objeción que no aguantó, la respuesta esperada y la evidencia. Los abiertos aparecen en la comprobación de la presentación y se cierran cuando el siguiente veredicto del ensayo ya no los trae; los que el ensayo no pudo juzgar siguen abiertos.
 
 ### Exportaciones
+
+- **Exportar una selección.** Elige y ordena las diapositivas en Revisión para exportarlas a PPTX, PDF, HTML o Markdown y descargar el archivo desde allí.
 - **PDF para imprimir.** Distribuye dos o cuatro diapositivas por página A4 en un PDF con texto seleccionable.
 - **Archivo de la familia.** Guarda el texto visible de las diapositivas directamente como documento de la familia y abre la ficha resultante. El texto incluye un enlace a la presentación.
 - PPTX con cuadros de texto reales, notas del orador y gráficos nativos editables (16:9 o el tamaño de la plantilla).
