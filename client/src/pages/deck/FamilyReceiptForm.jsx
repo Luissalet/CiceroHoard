@@ -30,7 +30,7 @@ const labels = {
     atlas_unavailable: 'Atlas could not deliver the requested file.' },
 };
 
-export default function FamilyReceiptForm({ action, url, referenceUrl, prepare, onReceived }) {
+export default function FamilyReceiptForm({ action, url, referenceUrl, prepare, onReceived, onOpen }) {
   const { lang, refresh } = useApp();
   const copy = labels[lang] || labels.es;
   const item = action[lang] || action.es;
@@ -103,7 +103,7 @@ export default function FamilyReceiptForm({ action, url, referenceUrl, prepare, 
       </button>
       {error && <p className="help" role="alert">{error}</p>}
       {receipt && <p className="help" role="status">{copy.completed}{' '}
-        <a className="underline" href={receipt.details.open_url}>{item.open || copy.open}</a>
+        <a className="underline" href={receipt.details.open_url} onClick={onOpen}>{item.open || copy.open}</a>
       </p>}
     </form>
   </details>;

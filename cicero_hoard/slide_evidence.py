@@ -1,6 +1,6 @@
-"""Numeric matches in a slide's cited sources and provenance of its visuals."""
+"""Numeric matches, visual references and the origin of a received slide."""
 
-from . import check, decks, figure_handoff
+from . import check, decks, visual_provenance
 from .family_delivery import Ref
 from .util import jload
 
@@ -18,6 +18,24 @@ def _source(row):
     }, check.all_number_values([text]))
 
 
+def _section_origin(svc, deck_id, slide_id):
+    row = svc.db.one(
+        """SELECT delivery.request_id, json_extract(delivery.receipt, '$.details.origin') AS origin,
+                  json_extract(section.value, '$.key') AS section_key
+           FROM family_receipts AS delivery
+           JOIN json_each(delivery.receipt, '$.details.sections') AS section
+           JOIN json_each(section.value, '$.slide_ids') AS slide
+           WHERE json_extract(delivery.receipt, '$.details.deck_id') = ? AND slide.value = ?
+           ORDER BY delivery.rowid DESC LIMIT 1""",
+        (deck_id, slide_id),
+    )
+    if not row:
+        return None
+    origin = Ref.model_validate_json(row["origin"])
+    return {"request_id": row["request_id"], "section_key": row["section_key"],
+            "origin": origin.model_dump(exclude_none=True), "address": origin.address()}
+
+
 def evidence(svc, deck_id, slide_id):
     slide = decks.get_slide(svc, deck_id, slide_id)
     cited = set(slide["sources"])
@@ -33,12 +51,13 @@ def evidence(svc, deck_id, slide_id):
         if block["type"] == "chart":
             for value in check.chart_values(block):
                 values.setdefault(f"{value:g}", set()).add(round(float(value), 6))
-    figures = {row["block_id"]: row["asset"] for row in figure_handoff.figures(svc, deck_id, slide_id)["items"]}
+    figures = {row["block_id"]: row["asset"] for row in visual_provenance.visible(svc, slide_id, slide["blocks"])}
     visuals = [{"position": index, "kind": block["type"],
                 "label": block.get("caption") or block.get("title") or "",
                 "asset": figures.get(block.get("id"))}
                for index, block in enumerate(slide["blocks"], start=1) if block["type"] in ("chart", "image")]
     return {"slide_id": slide_id, "revision": slide["revision"], "visuals": visuals,
             "sources": [source for source, _ in sources],
+            "section_origin": _section_origin(svc, deck_id, slide_id),
             "numbers": [{"value": value, "source_ids": [source["source_id"] for source, available in sources if normalized & available]}
                         for value, normalized in values.items()]}

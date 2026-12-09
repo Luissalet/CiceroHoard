@@ -169,6 +169,17 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
     payload: { ...body.payload, target: { uri: 'hoard://cicero/deck/' + deckId }, after_slide_id: slide.id },
   });
 
+  const openReceivedSection = event => {
+    if (!dirty || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const destination = event.currentTarget.hash;
+    event.preventDefault();
+    void run(t("busy_saving"), async () => {
+      await saveDraft();
+      await reload();
+      window.location.hash = destination;
+    });
+  };
+
   const citePassage = (passage, copy) => run(copy.citing, async () => {
     let saved = slide;
     let cited = false;
@@ -302,7 +313,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       <SlideEvidence slide={slide} sourceIds={draft.sources} dirty={dirty} onCite={citePassage}
                      onSources={sources => setDraft(current => ({ ...current, sources }))} />
       <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft} />
-      <FamilyReceiptForm action={appendSectionLabels} prepare={prepareSections} onReceived={reload}
+      <FamilyReceiptForm action={appendSectionLabels} prepare={prepareSections} onReceived={reload} onOpen={openReceivedSection}
         url={'/api/decks/' + encodeURIComponent(deckId) + '/family-sections'} />
 
       <Section title={t("regenerate")}>

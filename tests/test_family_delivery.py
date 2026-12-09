@@ -524,3 +524,17 @@ def test_create_editable_slides_from_selected_family_passages_with_exact_links(c
     for slide, passage, source in zip(slides, passages, result["sources"], strict=True):
         assert slide["title"] == passage["title"] and slide["blocks"][0]["text"] == passage["text"]
         assert slide["sources"] == [source["id"]] and source["origin_uri"] == passage["uri"]
+
+
+def test_section_origin_is_available_on_a_received_slide_without_citations(client):
+    section = {"key": "sample", "heading": "Example heading", "body": "Example text.", "citations": [], "figures": []}
+    request = sample_envelope({"sections": [section], "deck_title": "Example source"}, "sample-received-origin")
+    receipt = client.post("/api/decks/family-sections", json=request).json()
+    slide_id = receipt["details"]["sections"][0]["slide_ids"][0]
+    deck_id = receipt["details"]["deck_id"]
+    result = client.get(f"/api/decks/{deck_id}/slides/{slide_id}/evidence").json()
+    assert result["sources"] == []
+    assert result["section_origin"] == {
+        "request_id": request["request_id"], "section_key": "sample", "origin": request["origin"],
+        "address": request["origin"]["uri"] + "#" + request["origin"]["locator"],
+    }

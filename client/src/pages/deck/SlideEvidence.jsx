@@ -10,12 +10,12 @@ const labels = {
     loading: 'Buscando coincidencias…', error: 'No se ha podido cargar la procedencia.', retry: 'Reintentar',
     none: 'No hay cifras que mostrar.', noSources: 'Añade fuentes en Encargo.', missing: 'Sin coincidencia en las fuentes citadas',
     matches: 'Coincidencias en las fuentes citadas', unsaved: 'Guarda los cambios para actualizar las coincidencias.',
-    more: 'Mostrar más cifras', original: 'Procedencia', without: 'Sin procedencia registrada', revision: 'Revisión' },
+    sectionOrigin: 'Origen de la sección recibida', more: 'Mostrar más cifras', original: 'Procedencia', without: 'Sin procedencia registrada', revision: 'Revisión' },
   en: { title: 'Numbers and sources', sources: 'Cited sources', figures: 'Visuals',
     loading: 'Finding source matches…', error: 'Could not load the evidence.', retry: 'Retry',
     none: 'No numbers to show.', noSources: 'Add sources in the brief.', missing: 'No match in the cited sources',
     matches: 'Matches in the cited sources', unsaved: 'Save changes to refresh the matches.',
-    more: 'Show more numbers', original: 'Source', without: 'No recorded provenance', revision: 'Revision' },
+    sectionOrigin: 'Received section source', more: 'Show more numbers', original: 'Source', without: 'No recorded provenance', revision: 'Revision' },
 };
 
 function Evidence({ slide, lang, t, copy }) {
@@ -33,10 +33,15 @@ function Evidence({ slide, lang, t, copy }) {
     <p className="help" role="alert">{copy.error}</p>
     <button className="btn btn-sm" type="button" onClick={state.reload}>{copy.retry}</button>
   </div>;
-  const { numbers, sources, visuals } = state.data;
+  const { numbers, sources, visuals, section_origin: sectionOrigin } = state.data;
   const byId = new Map(sources.map(source => [source.source_id, source]));
 
   return <div className="space-y-3">
+    {sectionOrigin && <div className="rounded border border-[var(--line)] p-2 [overflow-wrap:anywhere]">
+      <p className="font-semibold">{copy.sectionOrigin}</p>
+      <FamilyLinks className="help" lang={lang}>{sectionOrigin.address}</FamilyLinks>
+      <p className="help">{copy.revision} {sectionOrigin.origin.revision}</p>
+    </div>}
     {numbers.length ? <ul className="space-y-2" aria-label={copy.matches}>
       {numbers.slice(0, limit).map(number => <li key={number.value} className="rounded border border-[var(--line)] p-2">
         <strong className="num">{number.value}</strong>

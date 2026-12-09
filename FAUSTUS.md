@@ -85,3 +85,6 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 
 `slide_cite_family_passage` incorpora en un solo paso el pasaje devuelto por la búsqueda de familia y lo cita en la diapositiva, conservando el localizador de origen.
+
+
+`slide_evidence` también devuelve `section_origin` para una diapositiva recibida de la familia. Incluye la dirección con el localizador, la revisión de origen y el identificador de entrega.
