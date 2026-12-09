@@ -7,6 +7,7 @@ import httpx
 from pydantic import BaseModel,Field
 from . import datasets,decks,data_links
 from .errors import CiceroError
+from .hoard_link import fam_open
 from .hoard_link.ids import new_ulid
 from .util import jdump
 
@@ -22,6 +23,7 @@ class ConnectorArgs(BaseModel):
     database_url:str=''
     query:str=''
     parameters:dict[str,Any]=Field(default_factory=dict)
+    uri: str = Field('', description='Family address of a Nightingale chart or dataset.')
     chart_id:Optional[int]=Field(None,description='nightingale: a saved Nightingale chart; its figures as the chart shows them.')
     dataset:str=Field('',description='nightingale: a Nightingale dataset, as a table of its current version (instead of chart_id).')
     columns:list[str]=Field(default_factory=list,description='nightingale: table columns, in order; all when empty.')
@@ -91,17 +93,39 @@ def _nightingale(svc,deck_id,definition,adapter):
     return datasets.import_data(svc,datasets.ImportArgs(deck_id=deck_id,title=title,number_format=definition.get('number_format','auto')),
                                 result['csv'].encode('utf-8'),'nightingale.csv',origin)
 
+def _from_family_address(args):
+    parsed = fam_open.parse(args.uri)
+    if not parsed or parsed["app"] != "nightingale" or not parsed["id"]:
+        raise CiceroError("Use the family address of a Nightingale chart or dataset.", code="nightingale_address")
+    if parsed["kind"] == "dataset":
+        return args.model_copy(update={"chart_id": None, "dataset": parsed["id"]})
+    if parsed["kind"] == "chart":
+        try:
+            return args.model_copy(update={"chart_id": int(parsed["id"]), "dataset": ""})
+        except ValueError:
+            pass
+    raise CiceroError("Use the family address of a Nightingale chart or dataset.", code="nightingale_address")
+
+
 def create(svc,args):
     decks._deck_row(svc,args.deck_id)
     if args.kind=='database' and not args.database_url:raise CiceroError('Supply database_url and query')
     if args.kind=='nightingale':
+        if args.uri.strip():
+            args = _from_family_address(args.model_copy(update={"uri": args.uri.strip()}))
         if (args.chart_id is None)==(not args.dataset):raise CiceroError('Supply a Nightingale chart_id or dataset, not both')
         # Nightingale writes plain machine numbers (point decimals, no grouping).
         if args.number_format=='auto':args=args.model_copy(update={'number_format':'en'})
     definition={'title':args.title,'number_format':args.number_format,'adapter':args.model_dump(exclude={'deck_id','title','interval_s','number_format'})}
-    link_id=new_ulid()
-    svc.db.execute('INSERT INTO data_links(id,deck_id,definition,enabled,interval_s) VALUES(?,?,?,?,?)',
-                   (link_id,args.deck_id,jdump(definition),True,args.interval_s))
+    key = jdump(definition)
+    with svc.db.transaction():
+        existing = None
+        if args.kind == "nightingale" and args.uri:
+            existing = svc.db.one("SELECT id FROM data_links WHERE deck_id = ? AND definition = ?", (args.deck_id, key))
+        link_id = existing["id"] if existing else new_ulid()
+        if existing is None:
+            svc.db.execute("INSERT INTO data_links(id,deck_id,definition,enabled,interval_s) VALUES(?,?,?,?,?)",
+                           (link_id, args.deck_id, key, True, args.interval_s))
     try:return {**data_links.refresh(svc,args.deck_id,link_id),'kind':args.kind}
     except Exception:
         svc.db.execute('UPDATE data_links SET enabled=0 WHERE id=?',(link_id,));raise

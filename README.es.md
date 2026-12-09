@@ -45,6 +45,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - Imágenes: sube las tuyas o pide una por diapositiva a Prospero's Hoard.
 
 ### Datos y presentación en directo
+- **Datos vinculados de la familia.** En el editor de diapositivas puedes vincular un gráfico o conjunto de Nightingale por su dirección, usar sus columnas en un visual y volver al original desde el vínculo.
 - **Guion del orador.** Edita las notas de varias diapositivas en Ensayo con el tiempo estimado de lectura. Al guardar se actualiza el plan de tiempos.
 - Importa CSV, TSV y XLSX como conjuntos inmutables, fíltralos, agrúpalos y ordénalos de forma reproducible, asócialos a gráficos y tablas y enlázalos a fuentes locales o URL, hojas de cálculo, consultas SQL o un gráfico o tabla de Nightingale que se refrescan como instantáneas; una fuente de Nightingale guarda en el origen de la instantánea su conjunto de datos, versión, consulta y huella.
 - Presentación en directo con URL separadas para presentador y público, pasos, pantalla en negro, cronómetro y encuestas al público. La vista del público omite las notas del orador. El editor permite editar diapositivas en colaboración y ver quién está presente.

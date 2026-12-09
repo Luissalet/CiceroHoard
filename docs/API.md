@@ -336,7 +336,7 @@ Advanced local routes share seven native MCP tools (`deck_visual_lab`, `deck_des
 - `GET /api/decks/{id}/visual-lab/{variant}.html|png`: real composition preview/render evidence.
 - `POST /api/decks/{id}/polls`: authoring, state, vote, open/close, reset, rounds, restore, block.
 - `GET /api/decks/{id}/polls/{poll}` and `POST .../{poll}/vote`: audience state/voting.
-- `POST /api/decks/{id}/connectors`: schedule refreshes from a SQL query, spreadsheet or Nightingale chart or dataset.
+- `POST /api/decks/{id}/connectors`: schedule refreshes from a SQL query, spreadsheet or Nightingale chart or dataset. With `kind: "nightingale"`, `uri` accepts a family address instead of `chart_id` or `dataset`.
 - `POST|WebSocket /api/decks/{id}/slides/{slide}/collaboration`: persistent granular Yjs state, updates, object field/order operations and presence.
 
 See [advanced authoring](ADVANCED_AUTHORING.md) for format boundaries and comparative evaluation scope.

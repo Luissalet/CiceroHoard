@@ -65,9 +65,15 @@ class BindArgs(BaseModel):
     expected_revision: Optional[int] = Field(None, ge=1)
 
 
+_LINKS_WITH_TITLE = """
+    SELECT link.*, source.title AS source_title FROM data_links AS link
+    LEFT JOIN sources AS source ON source.id = link.source_id
+"""
+
+
 def _row(svc, deck_id, link_id):
     decks._deck_row(svc, deck_id)
-    row = svc.db.one('SELECT * FROM data_links WHERE id=? AND deck_id=?', (link_id, deck_id))
+    row = svc.db.one(_LINKS_WITH_TITLE + 'WHERE link.id=? AND link.deck_id=?', (link_id, deck_id))
     if row is None:
         raise CiceroError('Linked dataset not found.')
     return row
@@ -75,7 +81,9 @@ def _row(svc, deck_id, link_id):
 
 def inspect(svc, args):
     decks._deck_row(svc, args.deck_id)
-    rows = [_row(svc, args.deck_id, args.link_id)] if args.link_id else svc.db.query('SELECT * FROM data_links WHERE deck_id=? ORDER BY id', (args.deck_id,))
+    rows = [_row(svc, args.deck_id, args.link_id)] if args.link_id else svc.db.query(
+        _LINKS_WITH_TITLE + 'WHERE link.deck_id=? ORDER BY link.id', (args.deck_id,),
+    )
     items = []
     for row in rows:
         bindings = [dict(r) for r in svc.db.query('SELECT id,slide_id,block_id,error,definition FROM data_bindings WHERE link_id=?', (row['id'],))]

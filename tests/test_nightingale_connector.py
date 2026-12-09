@@ -100,3 +100,31 @@ def test_station_declaration_takes_nightingale_figures():
     assert {"data-chart", "data-table"} <= accepted
     check = next(h for h in handoffs if h["accepts"] == "data-chart")["check"]
     assert "kind=nightingale" in check["en"] and "kind=nightingale" in check["es"]
+
+
+def test_family_addresses_link_charts_and_datasets_without_exporting_files(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from cicero_hoard.main import create_app
+
+    hub = NightingaleHub()
+    svc = make_services(tmp_path, hub=hub)
+    deck_id = new_deck(svc)["id"]
+    link_route = f"/api/decks/{deck_id}/connectors"
+    with TestClient(create_app(svc.config, svc), base_url="http://127.0.0.1") as client:
+        for address, selection in (
+            ("hoard://nightingale/chart/4", {"chart_id": 4}),
+            ("hoard://nightingale/dataset/returns", {"dataset": "returns"}),
+        ):
+            body = {"kind": "nightingale", "uri": address}
+            result = client.post(link_route, json=body)
+            assert result.status_code == 200 and result.json()["source_id"]
+            assert hub.calls[-1] == ("nightingale", "data_handoff", selection)
+            link_id = result.json()["link_id"]
+            assert client.post(link_route, json=body).json()["link_id"] == link_id
+            snapshot = datasets.load(svc, deck_id, result.json()["source_id"])
+            assert snapshot["origin"]["fingerprint"] == f"print-{hub.version}"
+        links = client.get(f"/api/decks/{deck_id}/data-links").json()["items"]
+        assert [link["definition"]["adapter"]["uri"] for link in links] == [
+            "hoard://nightingale/chart/4", "hoard://nightingale/dataset/returns",
+        ]

@@ -45,6 +45,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - Images: upload your own or ask Prospero's Hoard for one per slide.
 
 ### Data and live presentation
+- **Live family data.** Link a Nightingale chart or dataset by its family address in the slide editor. Bind the resulting columns to a visual and keep the original address alongside the link.
 - **Speaker script.** Edit the notes of several slides from Rehearsal, with a reading time estimate for each. Saving updates the timing plan.
 - Import CSV, TSV and XLSX as immutable datasets, filter, group and sort them reproducibly, map them to charts and tables, and link them to local or URL sources, spreadsheets, SQL queries or a Nightingale chart or table that refresh as snapshots; a Nightingale source keeps its dataset, version, query and fingerprint in the snapshot's origin.
 - Live presentation with separate presenter and audience URLs, stages, blackout, timer and audience polls. The audience view omits speaker notes. The editor supports collaborative slide editing and presence.
