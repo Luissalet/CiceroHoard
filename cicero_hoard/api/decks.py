@@ -9,7 +9,7 @@ from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDec
 from ..family_delivery import Envelope
 from ..family_outbox import RepeatSendBody, SendBody
 from ..figure_handoff import FigureAddition, FigureRevision
-from ..section_handoff import Sections
+from ..section_handoff import SectionAppend, Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
 from .deps import services, tool
 
@@ -61,6 +61,13 @@ def family_delivery(request: Request, request_id: str):
 @router.post("/decks/family-sections")
 def decks_create_from_sections(request: Request, body: Envelope[Sections]):
     return tool(request, "deck_from_sections", **body.model_dump(exclude_none=True))
+
+
+@router.post("/decks/{deck_id}/family-sections")
+def decks_append_family_sections(request: Request, deck_id: str, body: Envelope[SectionAppend]):
+    if body.payload.target.uri != f"hoard://cicero/deck/{deck_id}":
+        return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
+    return tool(request, "append_family_sections", **body.model_dump(exclude_none=True))
 
 
 @router.post("/decks/markdown", status_code=201)

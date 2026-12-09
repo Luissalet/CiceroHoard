@@ -7,6 +7,11 @@ export const sectionLabels = {
   en: { title: 'Receive family sections', create: 'Create a presentation from the sections' },
 };
 
+export const appendSectionLabels = {
+  es: { title: 'Insertar secciones de la familia', create: 'Insertar después de esta diapositiva', open: 'Abrir primera sección' },
+  en: { title: 'Insert family sections', create: 'Insert after this slide', open: 'Open the first section' },
+};
+
 export const styleLabels = {
   es: { title: 'Recibir revisión de estilo', create: 'Crear variante de estilo', reference: 'Referencia de esta presentación' },
   en: { title: 'Receive a style revision', create: 'Create a style variant', reference: 'Presentation reference' },
@@ -25,7 +30,7 @@ const labels = {
     atlas_unavailable: 'Atlas could not deliver the requested file.' },
 };
 
-export default function FamilyReceiptForm({ action, url, referenceUrl }) {
+export default function FamilyReceiptForm({ action, url, referenceUrl, prepare, onReceived }) {
   const { lang, refresh } = useApp();
   const copy = labels[lang] || labels.es;
   const item = action[lang] || action.es;
@@ -55,6 +60,7 @@ export default function FamilyReceiptForm({ action, url, referenceUrl }) {
     let body;
     try {
       body = JSON.parse(text);
+      if (prepare) body = prepare(body);
     } catch {
       setError(copy.badJson);
       return;
@@ -71,6 +77,7 @@ export default function FamilyReceiptForm({ action, url, referenceUrl }) {
         setError(copy[result.code] || copy.error);
         return;
       }
+      await onReceived?.();
       setReceipt(result);
       refresh();
     } catch {
@@ -96,7 +103,7 @@ export default function FamilyReceiptForm({ action, url, referenceUrl }) {
       </button>
       {error && <p className="help" role="alert">{error}</p>}
       {receipt && <p className="help" role="status">{copy.completed}{' '}
-        <a className="underline" href={receipt.details.open_url}>{copy.open}</a>
+        <a className="underline" href={receipt.details.open_url}>{item.open || copy.open}</a>
       </p>}
     </form>
   </details>;

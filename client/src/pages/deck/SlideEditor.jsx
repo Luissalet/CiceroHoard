@@ -12,6 +12,7 @@ import {Play,Eye} from 'lucide-react';
 import DataPanel from './DataPanel.jsx';
 import LinkedData from './LinkedData.jsx';
 import FamilyFigure from './FamilyFigure.jsx';
+import FamilyReceiptForm, { appendSectionLabels } from './FamilyReceiptForm.jsx';
 import SlideEvidence from './SlideEvidence.jsx';
 import { rememberSlide } from './deckVisit.js';
 
@@ -162,6 +163,12 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const saveDraft = () => api.slideUpdate(deckId, slide.id, patchBody());
   const saveInner = async () => { await saveDraft(); await reload(); };
 
+  const prepareSections = body => ({
+    ...body,
+    request_id: body.request_id && body.request_id + ':append:' + slide.id,
+    payload: { ...body.payload, target: { uri: 'hoard://cicero/deck/' + deckId }, after_slide_id: slide.id },
+  });
+
   const citePassage = (passage, copy) => run(copy.citing, async () => {
     let saved = slide;
     let cited = false;
@@ -295,6 +302,8 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       <SlideEvidence slide={slide} sourceIds={draft.sources} dirty={dirty} onCite={citePassage}
                      onSources={sources => setDraft(current => ({ ...current, sources }))} />
       <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft} />
+      <FamilyReceiptForm action={appendSectionLabels} prepare={prepareSections} onReceived={reload}
+        url={'/api/decks/' + encodeURIComponent(deckId) + '/family-sections'} />
 
       <Section title={t("regenerate")}>
         <Field label={t("regenerate_feedback")} help={dirty ? t("regenerate_dirty") : t("regenerate_help")}>

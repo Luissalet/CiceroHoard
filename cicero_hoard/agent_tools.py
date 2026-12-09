@@ -22,7 +22,7 @@ from . import family_outbox
 from .figure_handoff import FigureAddition, FigureRevision, apply as apply_figure, figures as family_figures, insert as insert_figure
 from .slide_evidence import evidence as slide_evidence
 from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history, atlas_project_files
-from .section_handoff import Sections, create as create_sections
+from .section_handoff import SectionAppend, Sections, append as append_sections, create as create_sections
 from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system
 from . import custom_themes
 from . import craft_apps
@@ -874,6 +874,8 @@ TOOLS: list[Tool] = [
          "List presentations by title, status or pin, with approval counts. Listar presentaciones.\n"
          "Sinónimos: presentaciones, diapositivas, mis decks, buscar presentación.\nKeywords: decks, list, presentations.",
          DeckListArgs, _ann(True), run_deck_list),
+    Tool("append_family_sections", "Insert editable family sections into an existing deck. Insertar secciones.",
+         Envelope[SectionAppend], _ann(False, False, True), append_sections, timeout_s=120),
     Tool("deck_from_sections", "Create editable slides from family sections and cited figures. Recibir secciones.",
          Envelope[Sections], _ann(False, False, True), create_sections, timeout_s=120),
     Tool("deck_style_variant", "Create an editable variant from a family design system. Crear variante de estilo.",

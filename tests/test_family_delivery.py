@@ -487,3 +487,27 @@ def test_repeat_send_reuses_the_destination_with_the_current_slide_order(client,
     assert orders == [[first, second], [second, first]]
     assert delivered[1]["project"] == project and delivered[1]["payload"]["dossier"] == dossier
     assert delivered[1]["payload"]["previous"] == initial["result"]
+
+
+def test_append_family_sections_preserves_the_deck_order_and_exact_citations(client):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample append"}).json()["id"]
+    first = decks.add_slide(client.svc, deck_id, title="Example opening", notes="Retain these notes.")
+    last = decks.add_slide(client.svc, deck_id, title="Example close")
+    route = f"/api/decks/{deck_id}"
+    target = client.get(route + "/family-ref").json()
+    citation = {"source": {"uri": "hoard://writer/project/sample", "locator": "section:7", "revision": "doc-3"},
+                "excerpt": "Example count: 36."}
+    sections = [{"key": key, "heading": title, "body": "Example count: 36.", "citations": [citation], "figures": []}
+                for key, title in [("alpha", "Sample Alpha"), ("beta", "Sample Beta")]]
+    request = sample_envelope({"target": target, "after_slide_id": first["id"], "sections": sections}, "sample-append")
+    receipt = client.post(route + "/family-sections", json=request).json()
+    assert receipt["status"] == "done" and len(receipt["outputs"]) == 2
+    assert client.post(route + "/family-sections", json=request).json() == receipt
+    slides = client.get(route).json()["slides"]
+    assert [slide["title"] for slide in slides] == ["Example opening", "Sample Alpha", "Sample Beta", "Example close"]
+    assert slides[0]["notes"] == first["notes"] and slides[-1]["id"] == last["id"]
+    assert receipt["details"]["open_url"].endswith("?slide=" + slides[1]["id"])
+    data = client.get(f"{route}/slides/{slides[1]['id']}/evidence").json()
+    assert data["sources"][0]["origin"] == citation["source"]

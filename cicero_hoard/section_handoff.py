@@ -3,7 +3,9 @@
 from pydantic import BaseModel
 
 from . import decks, family_delivery, visual_provenance
+from .errors import NotFound
 from .family_delivery import Asset, DeliveryProblem, Envelope, Quote
+from .hoard_link import fam_open
 from .models import DeckCreate, MAX_BLOCKS, MAX_SLIDES, MAX_TEXT_CHARS
 from .util import jdump
 
@@ -16,9 +18,22 @@ class Section(BaseModel):
     figures: list[Asset]
 
 
-class Sections(BaseModel):
+class SectionBatch(BaseModel):
     sections: list[Section]
+
+
+class Sections(SectionBatch):
     deck_title: str
+
+
+class SectionDestination(BaseModel):
+    uri: str
+    revision: str | None = None
+
+
+class SectionAppend(SectionBatch):
+    target: SectionDestination
+    after_slide_id: str | None = None
 
 
 def _prepare(svc, envelope):
@@ -33,14 +48,11 @@ def _prepare(svc, envelope):
     return files
 
 
-def _write(svc, envelope, files, written):
-    payload = envelope.payload
-    draft = DeckCreate(title=payload.deck_title[:200], slide_count=max(3, min(len(payload.sections), MAX_SLIDES)))
-    deck = decks.create_deck(svc, draft, announce=False)
-    deck_id = deck["id"]
+def _write_sections(svc, deck_id, sections, files, written, after_id=None):
     saved = []
+    outputs = []
     sources = {}
-    for section in payload.sections:
+    for section in sections:
         citations = []
         for record in section.citations:
             metadata = jdump(record.model_dump(exclude_none=True))
@@ -67,25 +79,65 @@ def _write(svc, envelope, files, written):
             group = blocks[offset:offset + MAX_BLOCKS]
             suffix = f" ({offset // MAX_BLOCKS + 1})" if offset else ""
             slide_sources = [*citations, *(chart_sources[block["id"]] for block in group if block.get("id") in chart_sources)]
-            slide = decks.add_slide(svc, deck_id, title=section.heading[:200 - len(suffix)] + suffix, blocks=group, sources=slide_sources)
-            slide_ids.append(slide["id"])
+            slide = decks.add_slide(svc, deck_id, after_id=after_id, title=section.heading[:200 - len(suffix)] + suffix,
+                                    blocks=group, sources=slide_sources)
+            after_id = slide["id"]
+            slide_ids.append(after_id)
+            outputs.append(family_delivery.slide_ref(slide))
             figure_blocks = [block for block in slide["blocks"] if block.get("id") in figures]
             for block in figure_blocks:
                 visual_provenance.remember(svc, slide["id"], block, figures[block["id"]])
             if figure_blocks:
                 decks._write_revision(svc, slide["id"], "edited")
         saved.append({"key": section.key, "slide_ids": slide_ids, "source_ids": list(dict.fromkeys([*citations, *chart_sources.values()]))})
-    view = decks.deck_view(svc, deck_id)
-    outputs = [family_delivery.slide_ref(slide) for slide in view["slides"]]
-    return family_delivery.deck_ref(svc, deck_id, view), outputs, {
-        "deck_id": deck_id, "sections": saved, "open_url": f"#/deck/{deck_id}/slides",
+    return saved, outputs
+
+
+def _receipt(svc, deck_id, envelope, saved, outputs, open_url):
+    return family_delivery.deck_ref(svc, deck_id), outputs, {
+        "deck_id": deck_id, "sections": saved, "open_url": open_url,
         "project": envelope.project.model_dump(exclude_none=True), "scope": envelope.scope.model_dump(exclude_none=True),
         "origin": envelope.origin.model_dump(exclude_none=True),
     }
 
 
-def create(svc, envelope: Envelope[Sections]):
-    receipt = family_delivery.receive(svc, "deck_from_sections", envelope, _prepare, _write)
+def _write_new(svc, envelope, files, written):
+    payload = envelope.payload
+    draft = DeckCreate(title=payload.deck_title[:200], slide_count=max(3, min(len(payload.sections), MAX_SLIDES)))
+    deck_id = decks.create_deck(svc, draft, announce=False)["id"]
+    saved, outputs = _write_sections(svc, deck_id, payload.sections, files, written)
+    return _receipt(svc, deck_id, envelope, saved, outputs, f"#/deck/{deck_id}/slides")
+
+
+def _write_append(svc, envelope, files, written):
+    payload = envelope.payload
+    target = fam_open.parse(payload.target.uri)
+    if not target or (target["app"], target["kind"]) != ("cicero", "deck"):
+        raise DeliveryProblem("revision_unavailable")
+    deck_id = target["id"]
+    try:
+        deck = decks.deck_view(svc, deck_id)
+        if payload.after_slide_id:
+            decks.get_slide(svc, deck_id, payload.after_slide_id)
+    except NotFound as error:
+        raise DeliveryProblem("revision_unavailable") from error
+    if payload.target.revision is not None and family_delivery.deck_ref(svc, deck_id, deck)["revision"] != payload.target.revision:
+        raise DeliveryProblem("revision_unavailable")
+    saved, outputs = _write_sections(svc, deck_id, payload.sections, files, written, after_id=payload.after_slide_id)
+    first_id = saved[0]["slide_ids"][0]
+    return _receipt(svc, deck_id, envelope, saved, outputs, f"#/deck/{deck_id}/slides?slide={first_id}")
+
+
+def _receive(svc, operation, envelope, write):
+    receipt = family_delivery.receive(svc, operation, envelope, _prepare, write)
     if receipt["status"] == "done":
         svc.refs_link(receipt["result"]["uri"], envelope.origin.uri, "derived_from")
     return receipt
+
+
+def create(svc, envelope: Envelope[Sections]):
+    return _receive(svc, "deck_from_sections", envelope, _write_new)
+
+
+def append(svc, envelope: Envelope[SectionAppend]):
+    return _receive(svc, "append_family_sections", envelope, _write_append)
