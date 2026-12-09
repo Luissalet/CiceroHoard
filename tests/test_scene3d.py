@@ -100,7 +100,7 @@ def test_actual_three_model_texture_camera_motion_and_offline(services,client,tm
             page.route('http://127.0.0.1/fixture',lambda route:route.fulfill(status=200,headers=dict(response.headers),body=html))
             page.goto('http://127.0.0.1/fixture',wait_until='load')
             page.wait_for_timeout(150);assert not errors,errors
-            page.wait_for_function("document.querySelector('.scene3d').dataset.ready==='true'||document.querySelector('.scene3d').dataset.error")
+            page.locator('.scene3d[data-ready="true"], .scene3d[data-error]').wait_for(state='attached')
             el=page.locator('.scene3d');assert el.get_attribute('data-error') is None
             assert el.get_attribute('data-models-loaded')=='1'
             canvas=el.locator('canvas');first=canvas.screenshot();camera=el.get_attribute('data-camera')
