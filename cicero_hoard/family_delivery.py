@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from mimetypes import guess_type
 from pathlib import Path
 from typing import Generic, Literal, TypeVar
 from urllib.parse import quote, urljoin, urlsplit
@@ -37,6 +38,12 @@ class Asset(BaseModel):
     mime: str
     sha256: str
     size_bytes: int
+
+
+class AtlasFileAddress(BaseModel):
+    uri: str
+    revision: str | None = None
+    locator: str | None = None
 
 
 class Quote(BaseModel):
@@ -127,6 +134,33 @@ def deck_ref(svc, deck_id, deck=None):
 
 def slide_ref(slide):
     return {"uri": f"hoard://cicero/slide/{slide['id']}", "revision": str(slide["revision"])}
+
+
+def resolve_atlas_asset(svc, address: AtlasFileAddress) -> Asset:
+    parsed = fam_open.parse(address.uri)
+    if not parsed or (parsed["app"], parsed["kind"]) != ("atlas", "file"):
+        raise DeliveryProblem("file_address")
+    arguments = {"file_id": parsed["id"], "reason": "Resolve the registered file revision for a slide"}
+    if address.revision:
+        arguments["revision"] = address.revision
+    answer = svc.family_call("atlas", "atlas_file_revision", arguments)
+    if not answer.get("ok"):
+        raise DeliveryProblem("atlas_unavailable", True)
+    descriptor = answer.get("result") or {}
+    if descriptor.get("state") != "available":
+        raise DeliveryProblem("revision_unavailable", True)
+    ref = descriptor.get("ref") or {}
+    revision = ref.get("revision") or ""
+    digest = revision.removeprefix("sha256:")
+    size = descriptor.get("size_bytes")
+    if size is None:
+        size = next((entry["size"] for entry in (descriptor.get("history") or [])
+                     if entry.get("revision") == revision), None)
+    if not ref.get("uri") or len(digest) != 64 or size is None:
+        raise DeliveryProblem("atlas_unavailable", True)
+    mime, _ = guess_type(descriptor.get("filename") or "")
+    return Asset(file=Ref(uri=ref["uri"], revision=revision, locator=address.locator or parsed["locator"]),
+                 mime=mime or "application/octet-stream", sha256=digest, size_bytes=size)
 
 
 def download(svc, asset):

@@ -56,7 +56,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/slides/copy` | `{target_id, slide_ids}` in the requested order | 201, `{deck_id, slide_ids}` for the newly copied drafts |
 | `GET /api/decks/{id}/slides/{slide_id}/evidence` | | Numeric matches in the slide's citations and recorded visual references |
 | `GET /api/decks/{id}/slides/{slide_id}/family-figures` | | Exact provenance and project context for saved figures |
-| `POST /api/decks/{id}/slides/{slide_id}/family-figures` | Family v1 envelope with `target`, `figure` and `block_id` or `block_index` | Confirmed slide receipt, retaining notes and composition |
+| `POST /api/decks/{id}/slides/{slide_id}/family-figures` | Family v1 envelope with `target`, `figure` (Asset or Atlas address with optional revision), and `block_id` or `block_index` | Confirmed slide receipt, retaining notes and composition |
 | `GET /api/decks/{id}/family-ref` | | Exact deck `Ref` for family operations |
 | `POST /api/decks/{id}/family-style` | Family v1 envelope with `target`, `palette`, `typefaces` and `base_revision` | Receipt for a styled copy. Palette order is background, surface, text, muted, accent and secondary accent. |
 | `GET /api/decks/{id}/family-sends` | | Saved send receipts and destination references |

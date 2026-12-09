@@ -17,7 +17,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - **Library.** Search by title, filter by status and resume the last slide you opened on this browser. Pin presentations to keep them first or filter the library to pinned items.
 - **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.
 - **Numbers and sources.** Choose the slide's citations in the editor and see which cited text contains each number. Open the recorded source or visual revision from the same panel.
-- **Update a family figure.** Replace an image or the data in an editable chart from an Atlas file revision while keeping the slide's notes and visual placement.
+- **Update a family figure.** Replace an image or the data in an editable chart from an Atlas file revision while keeping the slide's notes and visual placement. Enter an Atlas file address and, optionally, a revision to use the registered material directly.
 - **Receive family sections.** Import a structured delivery into editable slides with its precise citations and registered figures.
 - **Import Markdown.** Paste a draft from the library to turn headings, subtitles, bullet lists, paragraphs and speaker notes into editable slides.
 - **Reuse slides.** Select and order slides in Review to copy them as editable drafts at the end of another presentation. The copies keep their notes, cited sources and assets. You can move the group within the current presentation while keeping its slide IDs and links.

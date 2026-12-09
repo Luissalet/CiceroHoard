@@ -7,6 +7,10 @@ import FamilyLinks from '../../components/FamilyLinks.jsx';
 const labels = {
   es: { title: 'Renovar figura de la familia', visual: 'Visual de la diapositiva', asset: 'Archivo de la nueva revisión (JSON)',
     action: 'Actualizar figura', project: 'Dirección del proyecto de Atlas', revision: 'Revisión del proyecto',
+    address: 'Dirección del archivo de Atlas', fileRevision: 'Revisión del archivo (opcional)',
+    current: 'Si dejas la revisión vacía se usa la que Atlas tiene como vigente.',
+    json: 'Usar ficha JSON', useAddress: 'Usar dirección de Atlas',
+    file_address: 'Escribe la dirección de un archivo registrado en Atlas.', atlas_unavailable: 'Atlas no ha podido entregar el archivo.',
     loading: 'Leyendo procedencia…', busy: 'Actualizando figura…', done: 'Figura actualizada.',
     save: 'Al actualizar la figura se guardarán los cambios de la diapositiva.',
     badJson: 'Pega la ficha JSON del archivo de Atlas.', source: 'Procedencia',
@@ -14,6 +18,10 @@ const labels = {
     revision_unavailable: 'La revisión indicada ya no está disponible.', error: 'No se ha podido actualizar la figura.' },
   en: { title: 'Update family figure', visual: 'Slide visual', asset: 'File for the new revision (JSON)',
     action: 'Replace figure', project: 'Atlas project address', revision: 'Project revision',
+    address: 'Atlas file address', fileRevision: 'File revision (optional)',
+    current: 'Leave the revision blank to use the current revision in Atlas.',
+    json: 'Use JSON record', useAddress: 'Use Atlas address',
+    file_address: 'Enter the address of a file registered in Atlas.', atlas_unavailable: 'Atlas could not deliver the file.',
     loading: 'Reading provenance…', busy: 'Updating figure…', done: 'Figure updated.',
     save: 'Updating the figure also saves changes to this slide.',
     badJson: 'Paste the Atlas file JSON.', source: 'Source',
@@ -28,6 +36,9 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const url = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slide.id) + '/family-figures';
   const [picked, setPicked] = useState('');
   const [text, setText] = useState('');
+  const [mode, setMode] = useState('address');
+  const [address, setAddress] = useState(null);
+  const [fileRevision, setFileRevision] = useState('');
   const [context, setContext] = useState(null);
   const [project, setProject] = useState('');
   const [revision, setRevision] = useState('');
@@ -36,6 +47,9 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const visuals = slide.blocks.map((block, index) => ({ block, index })).filter(({ block }) => ['image', 'chart'].includes(block.type));
   const selected = visuals.find(({ index }) => String(index) === picked) || visuals[0];
   const current = context?.items.find(item => item.block_id === selected?.block.id)?.asset.file;
+  const currentAddress = current?.locator ? current.uri.split('#')[0] + '#' + encodeURIComponent(current.locator) : current?.uri;
+  const fileAddress = address ?? currentAddress ?? '';
+  const canSend = mode === 'json' ? text.trim() : fileAddress.trim();
 
   async function load() {
     setStatus('loading');
@@ -56,13 +70,15 @@ export default function FamilyFigure({ slide, dirty, save }) {
 
   async function replace(event) {
     event.preventDefault();
-    let figure;
-    try {
-      figure = JSON.parse(text);
-      if (!figure?.file?.uri) throw new Error();
-    } catch {
-      setStatus('badJson');
-      return;
+    let figure = { uri: fileAddress.trim(), ...(fileRevision.trim() && { revision: fileRevision.trim() }) };
+    if (mode === 'json') {
+      try {
+        figure = JSON.parse(text);
+        if (!figure?.file?.uri) throw new Error();
+      } catch {
+        setStatus('badJson');
+        return;
+      }
     }
     await run(copy.busy, async () => {
       let saved = slide;
@@ -79,7 +95,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
         const id = identity.current.id;
         const response = await fetch(url, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ v: 1, request_id: id, flow_id: id, origin: figure.file,
+          body: JSON.stringify({ v: 1, request_id: id, flow_id: id, origin: figure.file || target,
             project: { uri: project.trim(), revision: revision.trim() },
             scope: context?.project?.uri === project.trim() && context?.scope ? context.scope : { sphere: 'work' }, payload }),
         });
@@ -101,14 +117,14 @@ export default function FamilyFigure({ slide, dirty, save }) {
     <form className="mt-3 space-y-3" aria-label={copy.title} onSubmit={replace}>
       <Field label={copy.visual}>
         <select className="field" value={String(selected.index)} disabled={!!busy}
-                onChange={event => { setPicked(event.target.value); setStatus(''); }}>
+                onChange={event => { setPicked(event.target.value); setAddress(null); setFileRevision(''); setStatus(''); }}>
           {visuals.map(({ block, index }) => <option value={index} key={block.id || index}>
             {index + 1}. {block.caption || block.title || t('block_' + block.type)}
           </option>)}
         </select>
       </Field>
       {current && <FamilyLinks className="help [overflow-wrap:anywhere]" lang={lang}>
-        {copy.source + ' · ' + current.uri + (current.locator ? '#' + encodeURIComponent(current.locator) : '')}
+        {copy.source + ' · ' + currentAddress}
       </FamilyLinks>}
       {status !== 'loading' && !context?.project && <>
         <Field label={copy.project}>
@@ -118,14 +134,28 @@ export default function FamilyFigure({ slide, dirty, save }) {
           <input className="field" value={revision} required disabled={!!busy} onChange={event => setRevision(event.target.value)} />
         </Field>
       </>}
-      <Field label={copy.asset}>
+      {mode === 'address' ? <>
+        <Field label={copy.address}>
+          <input className="field" placeholder="hoard://atlas/file/…" value={fileAddress} disabled={!!busy}
+                 onChange={event => setAddress(event.target.value)} />
+        </Field>
+        <Field label={copy.fileRevision} help={copy.current}>
+          <input className="field" value={fileRevision} disabled={!!busy} onChange={event => setFileRevision(event.target.value)} />
+        </Field>
+      </> : <Field label={copy.asset}>
         <textarea className="field font-mono" rows={4} value={text} disabled={!!busy}
                   onChange={event => setText(event.target.value)} />
-      </Field>
+      </Field>}
       {dirty && <p className="help">{copy.save}</p>}
-      <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={!!busy || status === 'loading' || !text.trim()}>
-        {busy === copy.busy ? copy.busy : copy.action}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={!!busy || status === 'loading' || !canSend}>
+          {busy === copy.busy ? copy.busy : copy.action}
+        </button>
+        <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy}
+                onClick={() => { setMode(mode === 'address' ? 'json' : 'address'); setStatus(''); }}>
+          {mode === 'address' ? copy.json : copy.useAddress}
+        </button>
+      </div>
       {status && <p className="help" role={['done', 'loading'].includes(status) ? 'status' : 'alert'}>{copy[status]}</p>}
     </form>
   </details>;

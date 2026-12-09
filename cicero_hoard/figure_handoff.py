@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ValidationError
 
 from . import decks, family_delivery
-from .family_delivery import Asset, DeliveryProblem, Envelope, Ref
+from .family_delivery import Asset, AtlasFileAddress, DeliveryProblem, Envelope, Ref
 from .hoard_link import fam_open
 from .models import ChartBlock
 from .util import jdump, jload
@@ -11,13 +11,15 @@ from .util import jdump, jload
 
 class FigureRevision(BaseModel):
     target: Ref
-    figure: Asset
+    figure: Asset | AtlasFileAddress
     block_id: str | None = None
     block_index: int | None = None
 
 
 def _prepare(svc, envelope):
-    return family_delivery.download(svc, envelope.payload.figure)
+    figure = envelope.payload.figure
+    asset = figure if isinstance(figure, Asset) else family_delivery.resolve_atlas_asset(svc, figure)
+    return asset, family_delivery.download(svc, asset)
 
 
 def _chart(old, data):
@@ -55,8 +57,7 @@ def _write(svc, envelope, file, written):
     if index is None or not 0 <= index < len(blocks):
         raise DeliveryProblem("figure_missing")
     old = blocks[index]
-    data, filename = file
-    asset = request.figure
+    asset, (data, filename) = file
     reference = asset.file.address()
     patch = {"expected_revision": slide["revision"], "blocks": blocks}
     if old["type"] == "chart":
@@ -87,7 +88,7 @@ def apply(svc, envelope: Envelope[FigureRevision]):
     with svc.data_link_lock:
         receipt = family_delivery.receive(svc, "replace_family_figure", envelope, _prepare, _write)
     if receipt["status"] == "done":
-        svc.refs_link(receipt["result"]["uri"], envelope.payload.figure.file.uri, "derived_from")
+        svc.refs_link(receipt["result"]["uri"], receipt["details"]["figure"]["file"]["uri"], "derived_from")
     return receipt
 
 

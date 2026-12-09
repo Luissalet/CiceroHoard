@@ -246,3 +246,38 @@ def test_family_send_uses_only_the_chosen_slides_and_their_citations(client, mon
     assert payloads[1]["creative"]["uri"].endswith(third["id"])
     assert [shot["key"] for shot in payloads[2]["shots"]] == selection
     assert all(item["slide_ids"] == selection for item in client.get(route).json()["items"])
+
+
+def test_renew_figure_from_an_atlas_address_resolves_the_available_revision(client, monkeypatch):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample Atlas figure"}).json()["id"]
+    existing = decks.add_asset(client.svc, deck_id, image_bytes(), "initial.png")
+    slide = decks.add_slide(client.svc, deck_id, notes="Keep the explanation.",
+                           blocks=[{"id": "sample-visual", "type": "image", "asset_id": existing["asset_id"]}])
+    replacement = image_bytes("lime")
+    revision = "sha256:" + sha256_hex(replacement)
+    address = "hoard://atlas/file/sample-figure"
+    calls = []
+
+    def proxy(app, tool, args, timeout=30):
+        calls.append((tool, args.get("revision")))
+        result = {"state": "available", "ref": {"uri": address, "revision": revision},
+                  "download_url": "/api/files/sample-figure/download", "filename": "sample.png", "size_bytes": len(replacement)}
+        return {"ok": True, "result": result}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    monkeypatch.setattr(family_delivery.fam_open, "apps", lambda: {"atlas": {"url": "http://localhost"}})
+    monkeypatch.setattr(family_delivery, "urlopen", lambda *args, **kwargs: io.BytesIO(replacement))
+    payload = {"target": family_delivery.slide_ref(slide), "block_id": "sample-visual",
+               "figure": {"uri": address + "#figure:4"}}
+    args = sample_envelope(payload, "sample-address")
+    route = f"/api/decks/{deck_id}/slides/{slide['id']}/family-figures"
+    receipt = client.post(route, json=args).json()
+    assert receipt["status"] == "done"
+    assert receipt["details"]["figure"]["file"] == {"uri": address, "locator": "figure:4", "revision": revision}
+    assert client.post(route, json=args).json() == receipt
+    assert calls == [("atlas_file_revision", None), ("atlas_file_download", revision)]
+    updated = decks.get_slide(client.svc, deck_id, slide["id"])
+    assert updated["notes"] == slide["notes"]
+    assert client.get(f"/api/assets/{updated['blocks'][0]['asset_id']}").content == replacement

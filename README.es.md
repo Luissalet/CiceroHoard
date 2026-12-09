@@ -17,7 +17,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - **Biblioteca.** Busca por título, filtra por estado y retoma la última diapositiva que abriste en este navegador. Fija las presentaciones para verlas primero o mostrar solo las fijadas.
 - **Memoria central.** Publica o actualiza desde la biblioteca una ficha con la dirección de la presentación, título, resumen del encargo, idioma y enlaces a las fuentes aportadas por la familia.
 - **Cifras y procedencia.** Elige las citas de la diapositiva en el editor y consulta qué citas contienen cada valor. Abre desde el panel la fuente o la revisión registrada del visual.
-- **Renovar una figura de la familia.** Sustituye una imagen o los datos de un gráfico editable con una revisión del archivo de Atlas y conserva las notas y la posición del visual.
+- **Renovar una figura de la familia.** Sustituye una imagen o los datos de un gráfico editable con una revisión del archivo de Atlas y conserva las notas y la posición del visual. Indica la dirección del archivo de Atlas y, si quieres, una revisión concreta para usar directamente el material registrado.
 - **Recibir secciones de la familia.** Incorpora una entrega estructurada como diapositivas editables, con sus citas exactas y las figuras registradas.
 - **Importar Markdown.** Pega un borrador desde la biblioteca para convertir títulos, subtítulos, listas, párrafos y notas del orador en diapositivas editables.
 - **Reutilizar diapositivas.** Selecciona y ordena diapositivas en Revisión para copiarlas como borradores editables al final de otra presentación. Las copias conservan sus notas, fuentes citadas y recursos. Puedes mover el grupo dentro de la presentación y conservar los identificadores y enlaces de las diapositivas.
