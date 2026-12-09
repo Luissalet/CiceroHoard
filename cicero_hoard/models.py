@@ -469,6 +469,10 @@ class FamilyDeckPassages(BaseModel):
     language: Language | None = None
 
 
+class SlideFamilyPassage(FamilyPassage):
+    expected_revision: int | None = None
+
+
 class FamilyDeck(FamilyPassage):
     language: Language | None = None
 

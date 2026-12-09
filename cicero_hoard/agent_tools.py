@@ -14,7 +14,7 @@ from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
-    ArchiveTextBody, Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassage, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES,
+    ArchiveTextBody, Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassage, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES, SlideFamilyPassage,
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
@@ -390,6 +390,16 @@ class SlideRefArgs(BaseModel):
 
 def run_slide_evidence(svc: Services, args: SlideRefArgs) -> dict:
     return slide_evidence(svc, args.deck_id, args.slide_id)
+
+
+class CiteFamilyPassageArgs(SlideRefArgs, SlideFamilyPassage):
+    pass
+
+
+def run_slide_cite_family_passage(svc: Services, args: CiteFamilyPassageArgs) -> dict:
+    from .family_sources import cite_passage
+
+    return cite_passage(svc, args.deck_id, args.slide_id, args)
 
 
 def run_slide_family_figures(svc: Services, args: SlideRefArgs) -> dict:
@@ -876,6 +886,8 @@ TOOLS: list[Tool] = [
          Envelope[FigureRevision], _ann(False, False, True), apply_figure, timeout_s=120),
     Tool("slide_evidence", "Read numeric source matches and visual references. Consultar cifras y procedencia.",
          SlideRefArgs, _ann(True), run_slide_evidence),
+    Tool("slide_cite_family_passage", "Add and cite a family passage on a slide. Citar un pasaje.",
+         CiteFamilyPassageArgs, _ann(False, False, True), run_slide_cite_family_passage),
     Tool("slide_family_figures", "Read the exact family figure revisions of a slide. Consultar figuras.",
          SlideRefArgs, _ann(True), run_slide_family_figures),
     Tool("family_atlas_files", "Find registered files in one Atlas project. Buscar archivos del proyecto.",

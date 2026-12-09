@@ -162,6 +162,25 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const saveDraft = () => api.slideUpdate(deckId, slide.id, patchBody());
   const saveInner = async () => { await saveDraft(); await reload(); };
 
+  const citePassage = (passage, copy) => run(copy.citing, async () => {
+    let saved = slide;
+    let cited = false;
+    try {
+      if (dirty) saved = await saveDraft();
+      const url = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slide.id) + '/family-citations';
+      const response = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...passage, expected_revision: saved.revision }),
+      });
+      if (!response.ok) throw new Error(copy.citeError);
+      cited = true;
+    } finally {
+      if (cited || saved !== slide) await reload();
+    }
+    notify(copy.cited);
+    return true;
+  });
+
   const save = () => run(t("busy_saving"), async () => { await saveInner(); notify(t("saved")); return true; });
   const duplicate = async () => {
     const created = await run(t("busy_adding"), async () => {
@@ -273,7 +292,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
         <FamilyLinksOf text={draft.notes} label={t("family_links_in_notes")} />
       </Section>
       <LinkedData slide={slide} disabled={off||dirty}/>
-      <SlideEvidence slide={slide} sourceIds={draft.sources} dirty={dirty}
+      <SlideEvidence slide={slide} sourceIds={draft.sources} dirty={dirty} onCite={citePassage}
                      onSources={sources => setDraft(current => ({ ...current, sources }))} />
       <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft} />
 

@@ -432,3 +432,21 @@ def test_insert_family_chart_preserves_the_slide_and_keeps_its_source(client, mo
     evidence = client.get(path + "/evidence").json()
     assert evidence["visuals"][0]["asset"] == figure
     assert evidence["sources"][0]["origin"] == figure["file"]
+
+
+def test_cite_family_passage_attaches_the_existing_locator_to_a_slide(client):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample citation"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Measured 42 points", notes="Retain these notes.")
+    path = f"/api/decks/{deck_id}/slides/{slide['id']}"
+    passage = {"uri": "hoard://writer/project/sample#section:4", "title": "Example source",
+               "text": "The example recorded 42 points.", "expected_revision": 1}
+    cited = client.post(path + "/family-citations", json=passage).json()
+    assert cited["slide"]["notes"] == slide["notes"]
+    assert cited["slide"]["sources"] == [cited["source"]["id"]]
+    result = client.get(path + "/evidence").json()
+    assert result["numbers"] == [{"value": "42", "source_ids": cited["slide"]["sources"]}]
+    assert result["sources"][0]["address"] == passage["uri"]
+    replay = client.post(path + "/family-citations", json={**passage, "expected_revision": 2}).json()
+    assert replay["slide"]["revision"] == 2 and replay["source"]["id"] == cited["source"]["id"]

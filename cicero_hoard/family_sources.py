@@ -3,10 +3,10 @@
 from urllib.parse import quote, unquote, urlsplit
 
 from . import decks
-from .errors import CiceroError, NotFound
+from .errors import CiceroError, NotFound, RevisionConflict
 from .extract import MAX_TEXT_CHARS, normalize_text
 from .hoard_link import fam_know, fam_open
-from .models import DeckCreate, FamilyPassage
+from .models import DeckCreate, FamilyPassage, SlideFamilyPassage
 
 
 def _memory_excerpt(address, app):
@@ -94,6 +94,23 @@ def add_passage(svc, deck_id, address, title, text):
     language = decks._deck_row(svc, deck_id)["language"]
     title = _passage_title(address, title, language)
     return _attach(svc, deck_id, address, title, text, match_text=True)
+
+
+def cite_passage(svc, deck_id, slide_id, passage: SlideFamilyPassage):
+    with svc.db.transaction():
+        slide = decks.get_slide(svc, deck_id, slide_id)
+        if passage.expected_revision is not None and passage.expected_revision != slide["revision"]:
+            raise RevisionConflict("The slide changed while adding this citation.")
+        language = decks._deck_row(svc, deck_id)["language"]
+        title = _passage_title(passage.uri, passage.title, language)
+        source = _attach(svc, deck_id, passage.uri, title, passage.text, match_text=True, link=False)
+        if source["id"] in slide["sources"]:
+            return {"slide": slide, "source": source}
+        saved = decks.patch_slide(svc, deck_id, slide_id, {
+            "expected_revision": slide["revision"], "sources": [*slide["sources"], source["id"]],
+        })
+    _link(svc, deck_id, passage.uri, title)
+    return {"slide": saved, "source": source}
 
 
 def create_from_passage(svc, address, title, text, language=None):

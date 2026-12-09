@@ -3,6 +3,7 @@ import { useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
 import { useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
+import FamilyCitationSearch from './FamilyCitationSearch.jsx';
 
 const labels = {
   es: { title: 'Cifras y procedencia', sources: 'Fuentes citadas', figures: 'Visuales',
@@ -70,7 +71,7 @@ function Evidence({ slide, lang, t, copy }) {
   </div>;
 }
 
-export default function SlideEvidence({ slide, sourceIds, onSources, dirty }) {
+export default function SlideEvidence({ slide, sourceIds, onSources, onCite, dirty }) {
   const { lang, t } = useApp();
   const { deck, busy } = useDeck();
   const copy = labels[lang] || labels.es;
@@ -88,6 +89,7 @@ export default function SlideEvidence({ slide, sourceIds, onSources, dirty }) {
           <span className="min-w-0">{source.title}</span>
         </label>) : <p className="help">{copy.noSources}</p>}
       </fieldset>
+      <FamilyCitationSearch lang={lang} disabled={!!busy} onCite={onCite} />
       {dirty && <p className="help">{copy.unsaved}</p>}
       <Evidence key={slide.revision} slide={slide} lang={lang} t={t} copy={copy} />
     </div>}

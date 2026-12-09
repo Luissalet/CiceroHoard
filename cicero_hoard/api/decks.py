@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody
+from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
 from ..family_delivery import Envelope
 from ..family_outbox import SendBody
 from ..figure_handoff import FigureAddition, FigureRevision
@@ -134,6 +134,11 @@ def deck_family_send_retry(request: Request, deck_id: str, request_id: str):
 @router.get("/decks/{deck_id}/slides/{slide_id}/evidence")
 def slide_evidence(request: Request, deck_id: str, slide_id: str):
     return tool(request, "slide_evidence", deck_id=deck_id, slide_id=slide_id)
+
+
+@router.post("/decks/{deck_id}/slides/{slide_id}/family-citations")
+def slide_cite_family_passage(request: Request, deck_id: str, slide_id: str, body: SlideFamilyPassage):
+    return tool(request, "slide_cite_family_passage", deck_id=deck_id, slide_id=slide_id, **body.model_dump())
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/family-figures")

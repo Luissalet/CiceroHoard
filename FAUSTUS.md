@@ -82,3 +82,6 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 
 `family_atlas_files` busca archivos registrados a partir de la dirección de un proyecto de Atlas. Devuelve sus títulos y direcciones. El editor usa ese catálogo para elegir el archivo antes de consultar sus revisiones.
+
+
+`slide_cite_family_passage` incorpora en un solo paso el pasaje devuelto por la búsqueda de familia y lo cita en la diapositiva, conservando el localizador de origen.
