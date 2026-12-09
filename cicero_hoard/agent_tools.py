@@ -18,6 +18,8 @@ from .models import (
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
+from .family_delivery import Envelope, received
+from .section_handoff import Sections, create as create_sections
 from . import custom_themes
 from . import craft_apps
 from . import agent_undo
@@ -108,6 +110,14 @@ class SourceRemoveArgs(SourceRefArgs):
 
 class DeckIdArgs(BaseModel):
     deck_id: str = DeckId
+
+
+class DeliveryLookupArgs(BaseModel):
+    request_id: str
+
+
+def run_family_delivery_get(svc: Services, args: DeliveryLookupArgs) -> dict:
+    return received(svc, args.request_id)
 
 
 class SlideSearchArgs(BaseModel):
@@ -775,6 +785,10 @@ TOOLS: list[Tool] = [
          "List presentations by title, status or pin, with approval counts. Listar presentaciones.\n"
          "Sinónimos: presentaciones, diapositivas, mis decks, buscar presentación.\nKeywords: decks, list, presentations.",
          DeckListArgs, _ann(True), run_deck_list),
+    Tool("deck_from_sections", "Create editable slides from family sections and cited figures. Recibir secciones.",
+         Envelope[Sections], _ann(False, False, True), create_sections, timeout_s=120),
+    Tool("family_delivery_get", "Recover a family delivery receipt by request ID. Consultar recibo.",
+         DeliveryLookupArgs, _ann(True), run_family_delivery_get),
     Tool("deck_from_markdown", "Create editable slides from pasted Markdown. Crear una presentación desde Markdown.",
          MarkdownDeckBody, _ann(False, False, False), run_deck_from_markdown),
     Tool("deck_create",

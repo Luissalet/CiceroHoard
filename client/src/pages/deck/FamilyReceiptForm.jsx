@@ -1,0 +1,76 @@
+import React, { useState } from 'react';
+import { useApp } from '../../App.jsx';
+import { Field } from '../../components/ui.jsx';
+
+export const sectionLabels = {
+  es: { title: 'Recibir secciones de la familia', create: 'Crear presentación con las secciones' },
+  en: { title: 'Receive family sections', create: 'Create a presentation from the sections' },
+};
+
+const labels = {
+  es: { envelope: 'Entrega de la familia (JSON)', busy: 'Recibiendo…', completed: 'Entrega guardada.',
+    open: 'Abrir presentación', badJson: 'Pega el contenido JSON de la entrega.', error: 'No se ha podido recibir la entrega.',
+    revision_unavailable: 'La revisión indicada ya no está disponible.', request_mismatch: 'La clave pertenece a otra entrega.',
+    atlas_unavailable: 'Atlas no ha podido entregar el archivo solicitado.' },
+  en: { envelope: 'Family delivery (JSON)', busy: 'Receiving…', completed: 'Delivery saved.',
+    open: 'Open presentation', badJson: 'Paste the delivery JSON.', error: 'Could not receive the delivery.',
+    revision_unavailable: 'The requested revision is no longer available.', request_mismatch: 'The key belongs to a different delivery.',
+    atlas_unavailable: 'Atlas could not deliver the requested file.' },
+};
+
+export default function FamilyReceiptForm({ action, url }) {
+  const { lang, refresh } = useApp();
+  const copy = labels[lang] || labels.es;
+  const item = action[lang] || action.es;
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState(null);
+
+  async function send(event) {
+    event.preventDefault();
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      setError(copy.badJson);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setReceipt(null);
+    try {
+      const response = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      const result = await response.json();
+      if (!response.ok || result.status !== 'done') {
+        setError(copy[result.code] || copy.error);
+        return;
+      }
+      setReceipt(result);
+      refresh();
+    } catch {
+      setError(copy.error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <details className="panel mt-2">
+    <summary className="cursor-pointer font-semibold">{item.title}</summary>
+    <form className="mt-3 space-y-3" aria-label={item.title} onSubmit={send}>
+      <Field label={copy.envelope}>
+        <textarea className="field font-mono" rows={6} value={text} disabled={busy}
+                  onChange={event => setText(event.target.value)} />
+      </Field>
+      <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={busy || !text.trim()}>
+        {busy ? copy.busy : item.create}
+      </button>
+      {error && <p className="help" role="alert">{error}</p>}
+      {receipt && <p className="help" role="status">{copy.completed}{' '}
+        <a className="underline" href={receipt.details.open_url}>{copy.open}</a>
+      </p>}
+    </form>
+  </details>;
+}

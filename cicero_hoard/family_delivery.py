@@ -1,0 +1,171 @@
+"""The versioned family contract and Cicero's durable delivery receipts."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Generic, Literal, TypeVar
+from urllib.parse import quote, urljoin, urlsplit
+from urllib.request import urlopen
+
+from pydantic import BaseModel
+
+from . import decks
+from .errors import CiceroError
+from .hoard_link import fam_open
+from .util import jdump, jload, sha256_hex
+
+
+class Ref(BaseModel):
+    uri: str
+    revision: str
+    locator: str | None = None
+
+    def address(self) -> str:
+        root = self.uri.partition("#")[0]
+        return root + "#" + quote(self.locator, safe=":-_.") if self.locator else self.uri
+
+
+class Scope(BaseModel):
+    sphere: str
+    project: str | None = None
+    world: str | None = None
+
+
+class Asset(BaseModel):
+    file: Ref
+    mime: str
+    sha256: str
+    size_bytes: int
+
+
+class Quote(BaseModel):
+    source: Ref
+    excerpt: str
+
+
+Payload = TypeVar("Payload")
+
+
+class Envelope(BaseModel, Generic[Payload]):
+    v: Literal[1]
+    request_id: str
+    flow_id: str
+    origin: Ref
+    scope: Scope
+    project: Ref
+    payload: Payload
+
+
+class DeliveryProblem(Exception):
+    def __init__(self, code: str, retryable: bool = False):
+        self.code = code
+        self.retryable = retryable
+
+
+def failed(request_id, code, retryable=False):
+    return {"status": "failed", "request_id": request_id, "code": code, "retryable": retryable}
+
+
+def received(svc, request_id):
+    row = svc.db.one("SELECT receipt FROM family_receipts WHERE request_id = ?", (request_id,))
+    return jload(row["receipt"], {}) if row else {"status": "missing", "request_id": request_id}
+
+
+def fingerprint(operation, args):
+    return sha256_hex(json.dumps([operation, args], sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+
+
+def receive(svc, operation, envelope, prepare, write):
+    request = envelope.request_id
+    body = envelope.model_dump(mode="json", exclude_none=True)
+    digest = fingerprint(operation, body)
+
+    def existing():
+        row = svc.db.one("SELECT fingerprint, receipt FROM family_receipts WHERE request_id = ?", (request,))
+        if row:
+            return jload(row["receipt"], {}) if row["fingerprint"] == digest else failed(request, "request_mismatch")
+        return None
+
+    receipt = existing()
+    if receipt is not None:
+        return receipt
+    written = []
+    try:
+        # Remote files are read before opening a local database transaction.
+        prepared = prepare(svc, envelope)
+        with svc.db.transaction():
+            receipt = existing()
+            if receipt is not None:
+                return receipt
+            result, outputs, details = write(svc, envelope, prepared, written)
+            receipt = {"status": "done", "request_id": request, "result": result, "outputs": outputs, "details": details}
+            svc.db.execute("INSERT INTO family_receipts VALUES (?, ?, ?, ?)", (request, digest, jdump(body), jdump(receipt)))
+    except (DeliveryProblem, CiceroError) as error:
+        for path in written:
+            path.unlink(missing_ok=True)
+        return failed(request, error.code, getattr(error, "retryable", False))
+    except Exception:
+        for path in written:
+            path.unlink(missing_ok=True)
+        raise
+    return receipt
+
+
+def deck_ref(svc, deck_id, deck=None):
+    if deck is None:
+        deck = decks.deck_view(svc, deck_id)
+    edition = {key: value for key, value in deck.items() if key not in ("created_at", "updated_at", "pinned", "template")}
+    if deck.get("template"):
+        edition["template"] = {key: value for key, value in deck["template"].items() if key != "path"}
+    from .animations import AnimationStore
+
+    edition["title_settings"] = svc.db.get_setting("titles:" + deck_id, {})
+    edition["animation_settings"] = AnimationStore(svc.config.data_dir).get(deck_id)
+    return {"uri": deck["ref"], "revision": fingerprint("deck", edition)}
+
+
+def slide_ref(slide):
+    return {"uri": f"hoard://cicero/slide/{slide['id']}", "revision": str(slide["revision"])}
+
+
+def download(svc, asset):
+    ref = asset.file
+    parsed = fam_open.parse(ref.uri)
+    if not parsed or (parsed["app"], parsed["kind"]) != ("atlas", "file"):
+        raise DeliveryProblem("revision_unavailable")
+    answer = svc.family_call("atlas", "atlas_file_download", {
+        "file_id": parsed["id"], "revision": ref.revision,
+        "reason": "Read the exact source file for the presentation delivery",
+    })
+    if not answer.get("ok"):
+        raise DeliveryProblem("atlas_unavailable", True)
+    descriptor = answer.get("result") or {}
+    path = descriptor.get("download_url", "")
+    if descriptor.get("state") != "available" or not path:
+        raise DeliveryProblem("revision_unavailable", True)
+    atlas = fam_open.apps().get("atlas", {}).get("url")
+    if not atlas:
+        raise DeliveryProblem("atlas_unavailable", True)
+    url = urljoin(atlas.rstrip("/") + "/", path)
+    if urlsplit(url).netloc != urlsplit(atlas).netloc:
+        raise DeliveryProblem("atlas_unavailable", True)
+    try:
+        with urlopen(url, timeout=30) as response:
+            data = response.read(asset.size_bytes + 1)
+    except OSError as error:
+        raise DeliveryProblem("atlas_unavailable", True) from error
+    if len(data) != asset.size_bytes or sha256_hex(data) != asset.sha256.lower():
+        raise DeliveryProblem("revision_unavailable", True)
+    return data, Path(descriptor.get("filename") or "figure").name
+
+
+def save_image(svc, deck_id, asset, data, filename, written):
+    if asset.mime == "image/svg+xml":
+        saved = decks.add_svg_asset(svc, deck_id, data, filename)
+    else:
+        saved = decks.add_asset(svc, deck_id, data, filename)
+    asset_id = saved["asset_id"]
+    if not saved.get("reused"):
+        written.append(decks.asset_info(svc, asset_id)["path"])
+    return asset_id

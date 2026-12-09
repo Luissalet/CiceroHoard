@@ -176,6 +176,19 @@ MIGRATIONS: list[str] = [
     "ALTER TABLE sources ADD COLUMN origin_uri TEXT NOT NULL DEFAULT '';",
     # 11: library pins belong to a deck and survive browser changes.
     "ALTER TABLE decks ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;",
+    # 12: exact family deliveries, citations and figures persist with the native deck.
+    """
+    CREATE TABLE family_receipts (
+      request_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, envelope TEXT NOT NULL, receipt TEXT NOT NULL
+    );
+    CREATE TABLE family_quotes (
+      source_id INTEGER PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE, quote TEXT NOT NULL
+    );
+    CREATE TABLE family_figures (
+      slide_id TEXT NOT NULL REFERENCES slides(id) ON DELETE CASCADE, block_id TEXT NOT NULL, asset TEXT NOT NULL,
+      PRIMARY KEY(slide_id, block_id)
+    );
+    """,
 ]
 
 

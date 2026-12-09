@@ -85,7 +85,10 @@ def _renumber(svc: Any, deck_id: str) -> None:
 
 def deck_view(svc: Any, deck_id: str) -> dict[str, Any]:
     row = _deck_row(svc, deck_id)
-    sources = [_source_dict(r) for r in svc.db.query("SELECT * FROM sources WHERE deck_id = ? ORDER BY id", (deck_id,))]
+    source_rows = svc.db.query("SELECT s.*, q.quote FROM sources s LEFT JOIN family_quotes q ON q.source_id = s.id "
+                               "WHERE s.deck_id = ? ORDER BY s.id", (deck_id,))
+    sources = [{**_source_dict(row), **({"origin_quote": jload(row["quote"], {})} if row["quote"] else {})}
+               for row in source_rows]
     slides = [_slide_dict(r) for r in svc.db.query("SELECT * FROM slides WHERE deck_id = ? ORDER BY position", (deck_id,))]
     custom = custom_themes.get_custom(svc, row["theme"])
     view = {
