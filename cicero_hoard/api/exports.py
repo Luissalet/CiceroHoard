@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 
 from .. import decks as store
 from ..models import ExportBody
-from .deps import services
+from .deps import services, tool
 
 
 router = APIRouter(prefix="/api")
@@ -26,6 +26,11 @@ MEDIA_TYPES = {
 def export_create(request: Request, deck_id: str, body: ExportBody):
     # A plain (threadpool) function: the PDF export drives a browser with a blocking API.
     return services(request).export(deck_id, body.format)
+
+
+@router.post("/decks/{deck_id}/archive-text", status_code=201)
+def archive_text(request: Request, deck_id: str):
+    return tool(request, "deck_archive_text", deck_id=deck_id)
 
 
 @router.get("/decks/{deck_id}/exports")

@@ -9,3 +9,5 @@ Usa `deck_duplicate` para crear una variante editable de una presentación exist
 `source_add_family` incorpora un documento legible a partir de su dirección, registra la procedencia y devuelve el identificador de la fuente dentro de la presentación.
 
 `deck_publish_memory` actualiza la ficha de una presentación en la memoria central. La respuesta distingue la publicación completada de la que queda en cola. La ficha recoge un resumen del encargo y los enlaces de procedencia.
+
+`deck_archive_text` crea un documento de familia con el texto visible de las diapositivas y devuelve su dirección. Conserva en el archivo la dirección de la presentación.

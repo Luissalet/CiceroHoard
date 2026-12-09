@@ -51,6 +51,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 - Slide defects sent back by an objection rehearsal: each slide with the objection it did not withstand, its expected answer and evidence. Open defects show in the deck check and close when the next rehearsal verdict no longer has them; one the rehearsal could not judge stays open.
 
 ### Exports
+- **Family archive.** Save the visible slide text directly as a family document and open the resulting record. It contains a link back to its presentation.
 - PPTX with real text boxes, speaker notes and native editable charts (16:9 or the template's size).
 - PDF, one page per slide, rendered by a local Chromium browser for built-in layouts or a local office slide engine for attached templates.
 - One self-contained HTML file with arrow-key navigation (no speaker notes).
@@ -113,7 +114,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 <details>
 <summary>Built-in MCP tools by group</summary>
 
-- Status and decks: `cicero_status`, `deck_list`, `deck_create`, `deck_duplicate`, `deck_publish_memory`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Status and decks: `cicero_status`, `deck_list`, `deck_create`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Sources and outline: `source_add`, `source_add_family`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Slides: `slides_generate`, `slide_get`, `slide_add`, `slides_add`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Review and design: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.

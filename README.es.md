@@ -51,6 +51,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - Defectos de diapositiva devueltos por un ensayo de objeciones: cada diapositiva con la objeción que no aguantó, la respuesta esperada y la evidencia. Los abiertos aparecen en la comprobación de la presentación y se cierran cuando el siguiente veredicto del ensayo ya no los trae; los que el ensayo no pudo juzgar siguen abiertos.
 
 ### Exportaciones
+- **Archivo de la familia.** Guarda el texto visible de las diapositivas directamente como documento de la familia y abre la ficha resultante. El texto incluye un enlace a la presentación.
 - PPTX con cuadros de texto reales, notas del orador y gráficos nativos editables (16:9 o el tamaño de la plantilla).
 - PDF, una página por diapositiva, renderizado por un navegador Chromium local para los diseños incluidos o por un motor local de diapositivas de oficina para las plantillas adjuntas.
 - Un único HTML autónomo con navegación con las teclas de flecha (sin notas del orador).
@@ -113,7 +114,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 <details>
 <summary>Herramientas MCP incluidas por grupos</summary>
 
-- Estado y presentaciones: `cicero_status`, `deck_list`, `deck_create`, `deck_duplicate`, `deck_publish_memory`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
+- Estado y presentaciones: `cicero_status`, `deck_list`, `deck_create`, `deck_duplicate`, `deck_publish_memory`, `deck_archive_text`, `deck_get`, `deck_update`, `deck_delete`, `deck_import_pptx`.
 - Fuentes y esquema: `source_add`, `source_add_family`, `source_list`, `source_get`, `source_remove`, `outline_generate`, `outline_update`.
 - Diapositivas: `slides_generate`, `slide_get`, `slide_add`, `slides_add`, `slide_update`, `slide_edit_text`, `slide_set_image`, `slide_image`, `slide_regenerate`, `slide_approve`, `slide_revert`, `slide_delete`, `slides_reorder`, `asset_import`, `figure_get`.
 - Revisión y diseño: `deck_check`, `deck_visual_review`, `deck_design`, `deck_design_audit`, `deck_visual_lab`, `deck_benchmark`, `titles_overview`, `titles_propose`, `titles_apply`, `titles_restore`, `titles_mode`.
