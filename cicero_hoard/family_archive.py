@@ -1,4 +1,4 @@
-"""Send the visible text of a presentation to its family document archive."""
+"""Send presentation text or a rehearsal script to the family document archive."""
 
 from urllib.parse import quote
 
@@ -13,11 +13,15 @@ def archive(svc, deck_id):
         raise CiceroError("The presentation has no slides to archive.", code="no_slides")
     visible_deck = {**deck, "slides": [{**slide, "notes": ""} for slide in deck["slides"]]}
     markdown = build_markdown(visible_deck).decode("utf-8")
+    return save_document(svc, deck, deck["title"], markdown, "Archive the visible text of the selected presentation")
+
+
+def save_document(svc, deck, title, text, reason):
     result = svc.family_call("kafka", "doc_add_text", {
-        "title": deck["title"][:160],
+        "title": title[:160],
         "kind": "other",
-        "text": f"{deck['ref']}\n\n{markdown}",
-        "reason": "Archive the visible text of the selected presentation",
+        "text": f"{deck['ref']}\n\n{text}",
+        "reason": reason,
     }, timeout=30)
     if not result.get("ok"):
         raise CiceroError("The document archive could not save the presentation.", code="archive_unavailable")
@@ -28,4 +32,4 @@ def archive(svc, deck_id):
         raise CiceroError("The archive did not return a document address.", code="archive_address")
     address = f"hoard://kafka/document/{quote(str(doc_id), safe='')}"
     svc.refs_link(deck["ref"], address, "archived_as", from_label=deck["title"][:80])
-    return {"uri": address, "title": deck["title"]}
+    return {"uri": address, "title": title}

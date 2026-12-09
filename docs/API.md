@@ -294,6 +294,7 @@ uncached formulas produce missing values and warnings, not invented results.
 - `POST /api/decks/{id}/rehearsal`: build a rehearsal plan from speaker notes.
 - `PATCH /api/decks/{id}/rehearsal/notes`: save `{changes: [{slide_id, notes, expected_revision}]}` together and return the updated deck.
 - `GET /api/decks/{id}/rehearsal.txt`: download the plan as text.
+- `POST /api/decks/{id}/rehearsal/archive` accepts the rehearsal options and returns the document address and title.
 - `GET|POST /api/decks/{id}/rehearsal/runs`: list recorded runs or save the active session's timings.
 - `DELETE /api/decks/{id}/rehearsal/runs/{run_id}`: delete a recorded run.
 

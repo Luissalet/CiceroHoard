@@ -16,6 +16,11 @@ async def rehearsal_notes(request: Request, deck_id: str):
     return tool(request, 'deck_rehearsal_notes', **{**await request.json(), 'deck_id': deck_id})
 
 
+@router.post('/decks/{deck_id}/rehearsal/archive', status_code=201)
+def rehearsal_archive(request: Request, deck_id: str, body: dict | None = None):
+    return tool(request, 'deck_archive_script', **{**(body or {}), 'deck_id': deck_id})
+
+
 @router.get('/decks/{deck_id}/rehearsal.txt',response_class=PlainTextResponse)
 def rehearsal_download(request:Request,deck_id:str):
     plan = tool(request,'deck_rehearsal',**{**dict(request.query_params),'deck_id':deck_id})

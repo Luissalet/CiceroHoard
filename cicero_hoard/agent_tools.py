@@ -242,13 +242,26 @@ class RehearsalArgs(DeckIdArgs):
                                  description="Share of the limit kept free; slots are planned inside the rest and risk is 'tight' when the estimate enters it.")
 
 
-def run_deck_rehearsal(svc: Services, a: RehearsalArgs) -> dict:
+def _rehearsal_with_text(deck: dict, a: RehearsalArgs) -> dict:
     from .rehearsal import rehearsal_plan, rehearsal_text
-    deck = store.deck_view(svc, a.deck_id)
     plan = rehearsal_plan(deck, duration_minutes=a.duration_minutes,
                           words_per_minute=a.words_per_minute, pause_seconds=a.pause_seconds,
                           main_slides=a.main_slides, reserve_ratio=a.reserve_ratio)
     return {**plan, 'text': rehearsal_text(deck, plan, a.language or deck['language'])}
+
+
+def run_deck_rehearsal(svc: Services, args: RehearsalArgs) -> dict:
+    return _rehearsal_with_text(store.deck_view(svc, args.deck_id), args)
+
+
+def run_rehearsal_archive(svc: Services, args: RehearsalArgs) -> dict:
+    from .family_archive import save_document
+
+    deck = store.deck_view(svc, args.deck_id)
+    plan = _rehearsal_with_text(deck, args)
+    suffix = " — Speaker script" if (args.language or deck["language"]) == "en" else " — Guion del orador"
+    title = deck["title"][:160 - len(suffix)] + suffix
+    return save_document(svc, deck, title, plan["text"], "Archive the speaker script of the selected presentation")
 
 
 class OutlineUpdateArgs(BaseModel):
@@ -737,6 +750,8 @@ TOOLS: list[Tool] = [
          DeckFamilyLinkArgs, _ann(False, True, True), run_deck_family_link_remove),
     Tool("deck_publish_memory", "Publish the shareable card of a presentation to central memory. Publicar una ficha en la memoria central.",
          DeckIdArgs, _ann(False, False, True), run_family_publish),
+    Tool("deck_archive_script", "Send the timed speaker script to the family archive. Archivar el guion.",
+         RehearsalArgs, _ann(False, False, False), run_rehearsal_archive),
     Tool("deck_archive_text", "Archive visible slide text as a family document. Archivar el texto de las diapositivas.",
          DeckIdArgs, _ann(False, False, True), run_family_archive),
     Tool("deck_from_family_passage", "Prepare a deck with its first family source. Crear una presentación con su primera fuente.",

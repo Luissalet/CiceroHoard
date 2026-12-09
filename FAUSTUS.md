@@ -34,3 +34,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `slides_copy_to_deck` añade una selección ordenada de diapositivas como borradores a una presentación existente. Conserva el contenido editable, notas, fuentes citadas y recursos. Devuelve los identificadores nuevos para abrir el editor de destino.
+
+
+`deck_archive_script` envía las notas guardadas y los tiempos estimados de Ensayo al archivo documental. Devuelve la dirección del documento, que incluye la dirección de la presentación de origen.

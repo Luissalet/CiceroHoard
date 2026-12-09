@@ -19,22 +19,41 @@ export default function Rehearsal() {
   const options = rehearsalOptions || {duration_minutes: 15, words_per_minute: 130,
     pause_seconds: 10, main_slides: slides.length, reserve_percent: 10};
   const [plan, setPlan] = useState(null);
+  const [archived, setArchived] = useState(null);
+  const archiveLabels = lang === 'en'
+    ? { send: 'Send script to document archive', sending: 'Sending script…', saved: 'Script saved in the document archive.',
+        error: 'Could not send the script to the document archive.' }
+    : { send: 'Enviar guion al archivo documental', sending: 'Enviando guion…', saved: 'Guion guardado en el archivo documental.',
+        error: 'No se ha podido enviar el guion al archivo documental.' };
   const notes = id => slides.find(slide => slide.id === id)?.notes || '';
   const edit = id => goReplace(`deck/${deckId}/slides?slide=${encodeURIComponent(id)}`);
   const change = event => {
     setRehearsalOptions({...options, [event.target.name]: event.target.value});
     setPlan(null);
   };
+  const rehearsalParameters = () => ({
+    duration_minutes: Number(options.duration_minutes), words_per_minute: Number(options.words_per_minute),
+    pause_seconds: Number(options.pause_seconds), main_slides: Number(options.main_slides),
+    reserve_ratio: Number(options.reserve_percent) / 100, language: lang,
+  });
   const calculate = async event => {
     event?.preventDefault();
     setPlan(null);
-    const result = await run(t('rehearsal_calculating'), () => api.rehearsal(deckId, {
-      duration_minutes: Number(options.duration_minutes), words_per_minute: Number(options.words_per_minute),
-      pause_seconds: Number(options.pause_seconds), main_slides: Number(options.main_slides),
-      reserve_ratio: Number(options.reserve_percent) / 100,
-      language: lang,
-    }));
+    const result = await run(t('rehearsal_calculating'), () => api.rehearsal(deckId, rehearsalParameters()));
     if (result) setPlan(result);
+  };
+  const archiveScript = async () => {
+    setArchived(null);
+    const result = await run(archiveLabels.sending, async () => {
+      const response = await fetch('/api/decks/' + encodeURIComponent(deckId) + '/rehearsal/archive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(rehearsalParameters()),
+      });
+      if (!response.ok) throw new Error(archiveLabels.error);
+      return response.json();
+    });
+    if (result) setArchived(result);
   };
   useEffect(() => { if (slides.length) void calculate(); }, [deckId, deck.content_version, lang]);
   const copy = async () => {
@@ -64,9 +83,16 @@ export default function Rehearsal() {
         <button className="btn btn-primary" type="submit" disabled={!!busy}>{t('rehearsal_calculate')}</button>
         <button className="btn" type="button" disabled={!plan || !!busy} onClick={copy}>{t('rehearsal_copy')}</button>
         <a className="btn" href={downloadUrl} aria-disabled={!plan || !!busy} onClick={event => { if (!plan || busy) event.preventDefault(); }}>{t('rehearsal_download')}</a>
+        <button className="btn" type="button" disabled={!!busy} onClick={archiveScript}>
+          {busy === archiveLabels.sending ? archiveLabels.sending : archiveLabels.send}
+        </button>
         <a className="btn" href={`#/presenter/${deckId}`}>{t('presenter_console')}</a>
       </div>
     </form>
+    {archived && <p className="help mt-2 [overflow-wrap:anywhere]" role="status">
+      {archiveLabels.saved}{' '}
+      <FamilyLinks as="span" lang={lang}>{archived.uri}</FamilyLinks>
+    </p>}
     <p className="help mt-2">{t('rehearsal_main_help')}</p>
     {!plan && !busy && <p className="help mt-5" role="status">{t('rehearsal_changed')}</p>}
     {plan && <>
