@@ -134,7 +134,12 @@
         "unsaved-changes"
       ],
       "panel": "/api/copilot/panel.js"
-    }
+    },
+    "open": [
+      {"uri": "hoard://cicero/deck/{id}", "path": "/#/deck/{id}"},
+      {"uri": "hoard://cicero/source/{id}", "locator": "chars:{from}-{to}", "path": "/#/source/{id}?from={from}&to={to}"},
+      {"uri": "hoard://cicero/source/{id}", "path": "/#/source/{id}"}
+    ]
   },
   "skills": {"slugs": ["presentation-from-brief", "diagram-authoring", "image-composition", "deep-research", "studio-cicero-deck-and-rehearsal"], "limit": 5}
 }

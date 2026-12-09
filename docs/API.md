@@ -78,6 +78,7 @@ the template's existing two-digit numbering remains the default.
 | `POST /api/decks/{id}/sources` | JSON `{title?, text, kind? ("text"\|"markdown")}` or multipart with a `file` part (and optional `title` field) | 201, `{id, title, kind, chars, created_at, truncated}` |
 | `GET /api/decks/{id}/sources` | | `{items: [...]}` without the text |
 | `GET /api/decks/{id}/sources/{source_id}?offset=0&max_chars=12000` | | the source with a slice of `text` and `offset` |
+| `GET /api/sources/{source_id}/deck` | | `{source_id, deck_id}`: the deck a source belongs to (how `hoard://cicero/source/<id>` finds its page); 404 when it is gone |
 | `DELETE /api/decks/{id}/sources/{source_id}` | | `{deleted: true, id}`; slides that cited it lose the reference |
 
 Multipart endpoints return HTTP 413 with code `too_large` for files above their size limit.

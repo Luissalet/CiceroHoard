@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api.js";
 import { go, useApp } from "../../App.jsx";
 import { useDeck, useDirty } from "../../components/deckContext.js";
@@ -59,11 +59,32 @@ function BriefForm() {
   );
 }
 
-function SourceRow({ source, onShown }) {
+function SourceRow({ source, onShown, focus }) {
   const { t, lang } = useApp();
   const { deckId, run, busy, reload } = useDeck();
   const [text, setText] = useState(null);
   const [open, setOpen] = useState(false);
+  // focus (from #/deck/<id>/brief?source=<id>&from=&to=, what a family URI opens): the text is shown around that passage, marked.
+  const [range, setRange] = useState(null);
+  const rowRef = useRef(null);
+  const markRef = useRef(null);
+  useEffect(() => {
+    if (!focus) return;
+    (async () => {
+      const from = Number.isInteger(focus.from) && focus.from >= 0 ? focus.from : null;
+      const offset = from !== null ? Math.max(0, from - 1000) : 0;
+      const res = await run(t("busy_loading"), () => api.source(deckId, source.id, offset ? { offset } : undefined));
+      if (!res) return;
+      const shown = res.text ?? "";
+      setText(shown);
+      setRange(from !== null ? { offset, from, to: Math.max(from, Number.isInteger(focus.to) ? focus.to : from) } : null);
+      setOpen(true);
+      if (onShown) onShown(source, shown);
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (focus && open) (markRef.current || rowRef.current)?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [focus, open, range]);
   const toggle = async () => {
     let shown = text;
     if (!open && text === null) {
@@ -80,7 +101,8 @@ function SourceRow({ source, onShown }) {
     return done;
   };
   return (
-    <li className="rounded-md border p-2.5" style={{ borderColor: "var(--line)" }}>
+    <li ref={rowRef} className={focus ? "rounded-md border p-2.5 source-focus" : "rounded-md border p-2.5"} style={{ borderColor: "var(--line)" }}
+      aria-current={focus ? "true" : undefined} data-source-id={source.id}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{source.title}</span>
         <span className="chip">{t(`kind_${source.kind}`)}</span>
@@ -88,7 +110,9 @@ function SourceRow({ source, onShown }) {
         <button type="button" className="btn btn-sm" aria-expanded={open} onClick={toggle} disabled={!!busy}>{open ? t("hide_text") : t("show_text")}</button>
         <ConfirmButton t={t} disabled={!!busy} label={t("remove")} confirmLabel={t("source_remove_confirm")} onConfirm={remove} />
       </div>
-      {open && <div className="pre-box mt-2 mono" tabIndex={0} role="region" aria-label={source.title}>{text}</div>}
+      {open && <div className="pre-box mt-2 mono" tabIndex={0} role="region" aria-label={source.title}>
+        {range ? <>{range.offset > 0 && "… "}{text.slice(0, range.from - range.offset)}<mark ref={markRef}>{text.slice(range.from - range.offset, range.to - range.offset)}</mark>{text.slice(range.to - range.offset)}</> : text}
+      </div>}
     </li>
   );
 }
@@ -176,6 +200,11 @@ export default function Brief() {
     if (done) { notify(t("deck_deleted")); refresh(); go("decks"); }
   };
   const sources = deck.sources || [];
+  const focus = useMemo(() => {
+    const q = new URLSearchParams(window.location.hash.split("?")[1] || "");
+    const int = (key) => (/^\d+$/.test(q.get(key) || "") ? Number(q.get(key)) : null);
+    return q.get("source") ? { id: q.get("source"), from: int("from"), to: int("to") } : null;
+  }, []);
   const onShown = (source, text) => setShown((current) => (text !== null
     ? { id: source.id, title: source.title, text: String(text).slice(0, 1500) }
     : current && current.id === source.id ? null : current));
@@ -187,7 +216,7 @@ export default function Brief() {
         {sources.length === 0 ? (
           <p className="help mt-3">{t("sources_empty")}</p>
         ) : (
-          <ul className="mt-3 space-y-2">{sources.map((s) => <SourceRow key={s.id} source={s} onShown={onShown} />)}</ul>
+          <ul className="mt-3 space-y-2">{sources.map((s) => <SourceRow key={s.id} source={s} onShown={onShown} focus={focus && String(s.id) === focus.id ? focus : null} />)}</ul>
         )}
         <DeckRelated deck={deck} sources={sources} shown={shown} />
       </Section>

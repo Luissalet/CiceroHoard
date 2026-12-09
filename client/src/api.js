@@ -95,7 +95,8 @@ export const api = {
     form.append("file", file);
     return request("POST", `${deckBase(id)}/sources`, { form });
   },
-  source: (id, sid) => request("GET", `${deckBase(id)}/sources/${e(sid)}`),
+  source: (id, sid, params) => request("GET", `${deckBase(id)}/sources/${e(sid)}`, { params }),
+  sourceDeck: (sid) => request("GET", `/api/sources/${e(sid)}/deck`),
   sourceDelete: (id, sid) => request("DELETE", `${deckBase(id)}/sources/${e(sid)}`),
 
   outlineGenerate: (id) => request("POST", `${deckBase(id)}/outline/generate`),

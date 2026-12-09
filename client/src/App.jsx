@@ -46,6 +46,25 @@ export function Toast({ message, onClose }) {
   return <div className="toast" role="status" onClick={onClose}>{message}</div>;
 }
 
+/** #/source/<id> (what hoard://cicero/source/<id> opens; the URI carries no deck): finds the source's deck and opens its brief on it. */
+function SourceJump({ sourceId, query }) {
+  const { t } = useApp();
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.sourceDeck(sourceId)
+      .then((r) => {
+        if (!live) return;
+        const next = new URLSearchParams({ source: String(r.source_id) });
+        for (const key of ["from", "to"]) if (query.get(key)) next.set(key, query.get(key));
+        goReplace(`deck/${encodeURIComponent(r.deck_id)}/brief?${next}`);
+      })
+      .catch(() => { if (live) setMissing(true); });
+    return () => { live = false; };
+  }, [sourceId, query]);
+  return <p className="help p-6" role={missing ? "alert" : "status"}>{t(missing ? "source_missing" : "source_finding")}</p>;
+}
+
 export default function App() {
   const route = useHashRoute();
   const [lang, setLang] = useState(initialLang);
@@ -83,6 +102,7 @@ export default function App() {
   let body;
   if (route.page === "deck" && route.id) body = <Deck key={route.id} deckId={route.id} tab={route.tab} query={route.query} />;
   else if (route.page === "preview" && route.id) body = <Preview key={route.id} deckId={route.id} query={route.query} />;
+  else if (route.page === "source" && route.id) body = <SourceJump key={route.id} sourceId={route.id} query={route.query} />;
   else if (route.page === "settings") body = <Settings />;
   else body = <Decks />;
 

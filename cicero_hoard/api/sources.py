@@ -9,7 +9,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 from starlette.requests import ClientDisconnect
 
 from .. import decks as store
-from ..errors import CiceroError, UploadTooLarge
+from ..errors import CiceroError, NotFound, UploadTooLarge
 from ..models import SourceText
 from .deps import services, tool
 
@@ -89,6 +89,15 @@ def sources_list(request: Request, deck_id: str):
 @router.get("/decks/{deck_id}/sources/{source_id}")
 def sources_get(request: Request, deck_id: str, source_id: int, offset: int = 0, max_chars: int = 12000):
     return tool(request, "source_get", deck_id=deck_id, source_id=source_id, offset=offset, max_chars=max_chars)
+
+
+@router.get("/sources/{source_id}/deck")
+def source_deck(request: Request, source_id: int):
+    """The deck a source belongs to: how hoard://cicero/source/<id> (which carries no deck) finds its page."""
+    row = services(request).db.one("SELECT id, deck_id FROM sources WHERE id = ?", (source_id,))
+    if row is None:
+        raise NotFound(f"Source {source_id} not found.")
+    return {"source_id": row["id"], "deck_id": row["deck_id"]}
 
 
 @router.delete("/decks/{deck_id}/sources/{source_id}")
