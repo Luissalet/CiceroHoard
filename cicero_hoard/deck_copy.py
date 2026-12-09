@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 
 from . import decks
+from .animations import AnimationStore
 from .util import clip, jdump, jload, sha256_hex
 
 
@@ -105,6 +106,14 @@ def duplicate(svc, deck_id, title=None):
                      row["notes"], row["status"], jdump(citations), row["image_prompt"], row["outline_id"], now, now),
                 )
                 decks._write_revision(svc, slide_id, "duplicated")
+            animations = AnimationStore(svc.config.data_dir)
+            if animations._path(deck_id).is_file():
+                motion = animations.get(deck_id)
+                motion["slides"] = {
+                    slide_ids[old]: layer for old, layer in motion["slides"].items() if old in slide_ids
+                }
+                written.append(animations._path(copy_id))
+                animations.set(copy_id, motion, set(slide_ids.values()), merge=False)
             for setting in ("chrome", "transitions", "titles"):
                 value = svc.db.get_setting(f"{setting}:{deck_id}", {}) or {}
                 if value:
