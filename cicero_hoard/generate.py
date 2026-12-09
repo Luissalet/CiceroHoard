@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
@@ -146,6 +147,16 @@ def excerpts(sources: list[dict[str, Any]], query: str, budget: int) -> tuple[st
     picked.sort()
     text = "\n\n".join(f"[S{sid}] {chunk}" for sid, _i, chunk in picked)
     return text, sorted({sid for sid, _i, _c in picked})
+
+
+def observed_excerpts(svc: Any, deck_id: str, sources: list[dict[str, Any]], query: str, budget: int) -> tuple[str, list[int]]:
+    """``excerpts`` unchanged; with knowledge.backend shadow/mopple the same query is also compared with Mopple in the background."""
+    started = time.perf_counter()
+    text, ids = excerpts(sources, query, budget)
+    observe = getattr(svc, "knowledge_observe", None)
+    if observe is not None and sources:
+        observe(deck_id, query, ids, (time.perf_counter() - started) * 1000)
+    return text, ids
 
 
 # ---------------- prompts ----------------
@@ -489,7 +500,7 @@ def generate_outline(svc: Any, deck_id: str) -> dict[str, Any]:
     deck = store.deck_view(svc, deck_id)
     sources = store.source_texts(svc, deck_id)
     warnings: list[str] = []
-    excerpt_text, _ids = excerpts(sources, f"{deck['title']} {deck['brief']}", OUTLINE_BUDGET)
+    excerpt_text, _ids = observed_excerpts(svc, deck_id, sources, f"{deck['title']} {deck['brief']}", OUTLINE_BUDGET)
     generator, model = "model", None
     try:
         items, model = chat_json(svc, outline_messages(deck, excerpt_text), lambda d, strict: parse_outline(d, strict, deck["slide_count"], warnings),
@@ -572,7 +583,7 @@ def generate_slides(svc: Any, deck_id: str, only_missing: bool = False) -> dict[
         index, item, _current = job
         neighbours = (outline[index - 2]["title"] if index > 1 else "", outline[index]["title"] if index < total else "")
         query = " ".join([item["title"], item.get("purpose", ""), *item.get("points", [])])
-        excerpt_text, _ = excerpts(sources, query, SLIDE_BUDGET)
+        excerpt_text, _ = observed_excerpts(svc, deck_id, sources, query, SLIDE_BUDGET)
         slide_warnings: list[str] = []
         try:
             content, name = chat_json(
@@ -649,7 +660,7 @@ def regenerate_slide(svc: Any, deck_id: str, slide_id: str, feedback: str) -> di
     reference = all_number_values([s["text"] for s in sources]) if sources else None
     item = next((o for o in deck["outline"] if o["id"] == slide.get("outline_id")), {})
     query = " ".join([slide["title"], feedback, item.get("purpose", ""), *item.get("points", [])])
-    excerpt_text, _ = excerpts(sources, query, SLIDE_BUDGET)
+    excerpt_text, _ = observed_excerpts(svc, deck_id, sources, query, SLIDE_BUDGET)
     warnings: list[str] = []
     total = len(deck["slides"])
     neighbours = (deck["slides"][slide["position"] - 2]["title"] if slide["position"] > 1 else "",

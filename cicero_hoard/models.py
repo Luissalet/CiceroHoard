@@ -560,6 +560,7 @@ class SlideSetImageBody(_Body):
 class SettingsBody(_Body):
     model: Optional[str] = Field(None, max_length=200)
     default_language: Optional[Language] = None
+    knowledge_backend: Optional[Literal["local", "shadow", "mopple"]] = None
 
 
 class GeneratedSlide(BaseModel):

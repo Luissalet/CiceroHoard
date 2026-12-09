@@ -22,6 +22,9 @@ from .errors import CiceroError, NotFound, RevisionConflict
 from .hoard_link import fam_refs, family, tokens
 from .hoard_link.config import LinkConfig
 from .images import ImageStudio
+from .mopple_shadow import BACKENDS as KNOWLEDGE_BACKENDS
+from .mopple_shadow import SETTING as KNOWLEDGE_SETTING
+from .mopple_shadow import Shadow
 from .render import render_document
 from . import custom_themes
 from . import native_slides
@@ -47,6 +50,7 @@ class Services:
         except OSError:
             pass
         self.db = Database(config.db_path)
+        self.shadow = Shadow(config.data_dir)  # idle unless knowledge.backend is shadow/mopple
         self._injected_link = link
         self._link: Any = None
         self.link_sync: Any = link if link is not None else self._build_link()
@@ -72,6 +76,7 @@ class Services:
         self.data_link_worker.start()
 
     def stop(self) -> None:
+        self.shadow.close()
         self.data_link_worker.stop()
         self._close_link()
         self.db.close()
@@ -121,6 +126,7 @@ class Services:
         return {
             "model": str(self.db.get_setting("model", "") or ""),
             "default_language": self.default_language(),
+            "knowledge_backend": self.knowledge_backend(),
             "pdf_available": self.pdf_available(),
             "image_studio": {"configured_url": self.config.image_studio_url or None, "timeout_s": self.config.image_timeout},
             "file_roots": [str(p) for p in self.config.file_roots],
@@ -132,6 +138,10 @@ class Services:
             if patch["default_language"] not in ("es", "en"):
                 raise CiceroError("default_language must be 'es' or 'en'.")
             self.db.set_setting("default_language", patch["default_language"])
+        if "knowledge_backend" in patch:
+            if patch["knowledge_backend"] not in KNOWLEDGE_BACKENDS:
+                raise CiceroError("knowledge_backend must be 'local', 'shadow' or 'mopple'.")
+            self.db.set_setting(KNOWLEDGE_SETTING, patch["knowledge_backend"])
         if "model" in patch:
             model = (patch["model"] or "").strip()
             self.db.set_setting("model", model)
@@ -139,6 +149,20 @@ class Services:
                 self._close_link()
                 self.link_sync = self._build_link()
         return self.get_settings()
+
+    # ---------------- knowledge backend ----------------
+    def knowledge_backend(self) -> str:
+        value = self.db.get_setting(KNOWLEDGE_SETTING, "local")
+        return value if value in KNOWLEDGE_BACKENDS else "local"
+
+    def knowledge_observe(self, deck_id: str, query: str, source_ids: list[int], local_ms: float) -> None:
+        """After a local excerpt retrieval. ``local`` (default): nothing else runs; ``shadow``/``mopple``: the same query goes to
+        Mopple in the background, only to compare. Never raises, never waits."""
+        try:
+            if self.knowledge_backend() in ("shadow", "mopple"):
+                self.shadow.submit(query, deck_id, [str(i) for i in source_ids], local_ms)
+        except Exception as error:  # noqa: BLE001
+            log.warning("shadow submit skipped: %s", type(error).__name__)
 
     # ---------------- status ----------------
     def counts(self) -> dict[str, int]:
@@ -152,7 +176,7 @@ class Services:
         except Exception as error:  # noqa: BLE001
             model = {"error": f"{type(error).__name__}: {error}"}
         return {"service": SERVICE, "version": __version__, "counts": self.counts(), "model": model, "pdf_available": self.pdf_available(),
-                "family": family.status(), "uptime_s": int(time.time() - self.started_at),
+                "family": family.status(), "knowledge": self.shadow.summary(self.knowledge_backend()), "uptime_s": int(time.time() - self.started_at),
                 "db": str(self.config.db_path) if self.config.data_dir_configured else "data/cicero.db", "schema": self.db.schema_version}
 
     # ---------------- rendering and export ----------------
