@@ -622,7 +622,7 @@ TOOLS: list[Tool] = [
          "Sinónimos: estado, salud, ¿funciona?, modelo disponible.\nKeywords: status, health, counts.",
          Empty, _ann(True), run_status),
     Tool("deck_list",
-         "List presentations with optional title words and status filters, including slide approval counts and last update. Listar presentaciones.\n"
+         "List presentations by title words or status, with approval counts. Listar presentaciones.\n"
          "Sinónimos: presentaciones, diapositivas, mis decks, buscar presentación.\nKeywords: decks, list, presentations.",
          DeckListArgs, _ann(True), run_deck_list),
     Tool("deck_create",
