@@ -174,6 +174,8 @@ MIGRATIONS: list[str] = [
     """,
     # 10: family addresses identify durable source provenance.
     "ALTER TABLE sources ADD COLUMN origin_uri TEXT NOT NULL DEFAULT '';",
+    # 11: library pins belong to a deck and survive browser changes.
+    "ALTER TABLE decks ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;",
 ]
 
 

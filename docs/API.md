@@ -42,13 +42,13 @@ unless they are top-level navigations, and state-changing methods are never acce
 
 | method and path | body | answer |
 | --- | --- | --- |
-| `GET /api/decks` | Query: `query?` (title words), `status?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme}]}` |
+| `GET /api/decks` | Query: `query?` (title words), `status?`, `pinned?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme, pinned}]}` |
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
 | `POST /api/decks/family` | `{uri, title?, text, language?}` | 201, `{deck, source}` for a new presentation and its first source |
 | `POST /api/decks/{id}/duplicate` | Optional `{title?, slide_ids?}` with slide IDs in the requested order | 201, an independent editable copy of the deck with linked data saved as snapshots |
 | `POST /api/decks/{id}/memory` | | the family URI and publication status (`published` or `queued`) |
-| `GET /api/decks/{id}` | | the deck: `{id, ref, title, brief, audience, tone, language, slide_count, theme, status, created_at, updated_at, model_used, sources[], outline[], slides[]}` |
-| `PATCH /api/decks/{id}` | any of the create fields | the deck |
+| `GET /api/decks/{id}` | | the deck: `{id, ref, title, brief, audience, tone, language, slide_count, theme, status, pinned, created_at, updated_at, model_used, sources[], outline[], slides[]}` |
+| `PATCH /api/decks/{id}` | any of the create fields or `pinned` | the deck |
 | `DELETE /api/decks/{id}?confirm=true` | | `{deleted: true, id}`; without `confirm=true` it answers 400 |
 | `GET /api/decks/{id}/check` | | `{issues: [{slide_id, position, kind, severity ("warning"\|"info"), message}]}` |
 | `GET /api/decks/{id}/preview.html` | | the whole deck as one HTML page (stacked slides); CSP `default-src 'none'` |

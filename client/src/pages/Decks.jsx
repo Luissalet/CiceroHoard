@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Pin } from "lucide-react";
 import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
 import { Busy, Empty, Field, useAsync } from "../components/ui.jsx";
@@ -8,7 +9,7 @@ import FamilySearch from "./deck/FamilySearch.jsx";
 import { lastSlide } from "./deck/deckVisit.js";
 
 const foldTitle = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const filters = { title: "", status: "" };
+const filters = { title: "", status: "", pinnedOnly: false };
 
 function readFilters() {
   try {
@@ -27,6 +28,10 @@ export default function Decks() {
   const libraryText = lang === "en"
     ? { search: "Search by title", status: "Status", all: "All statuses", none: "No presentations match your search.", resume: "Resume last slide" }
     : { search: "Buscar por título", status: "Estado", all: "Todos los estados", none: "Ninguna presentación coincide con la búsqueda.", resume: "Retomar última diapositiva" };
+  const pinText = lang === "en"
+    ? { pin: "Pin", pinned: "Pinned", filter: "Pinned only", empty: "No pinned presentations.", failed: "Could not update the presentation pin." }
+    : { pin: "Fijar", pinned: "Fijada", filter: "Solo fijadas", empty: "No hay presentaciones fijadas.", failed: "No se ha podido cambiar el estado de fijado." };
+  const [pinning, setPinning] = useState(null);
   const changeFilter = (key, value) => {
     const next = { ...libraryFilters, [key]: value };
     setLibraryFilters(next);
@@ -101,10 +106,23 @@ export default function Decks() {
     }
   };
 
+  const togglePin = async deck => {
+    setPinning(deck.id);
+    try {
+      await api.deckUpdate(deck.id, { pinned: !deck.pinned });
+      list.reload();
+    } catch {
+      notify(pinText.failed);
+    } finally {
+      setPinning(null);
+    }
+  };
+
   const items = list.data?.items || [];
   const query = foldTitle(libraryFilters.title).trim().split(/\s+/).filter(Boolean);
   const visible = items.filter(deck =>
     (!libraryFilters.status || deck.status === libraryFilters.status) &&
+    (!libraryFilters.pinnedOnly || deck.pinned) &&
     query.every(word => foldTitle(deck.title).includes(word))
   );
   const themeItems = themes.data?.items || [];
@@ -169,7 +187,7 @@ export default function Decks() {
           </div>
         </form>
       )}
-      {!list.loading && !list.error && <FamilySearch decks={items} />}
+      {list.data && !list.error && <FamilySearch decks={items} />}
       {list.loading && <Busy label={t("loading")} />}
       {list.error && <Empty>
         <p role="alert">{list.error.code === "network" ? t("network_error") : list.error.message}</p>
@@ -177,7 +195,7 @@ export default function Decks() {
       </Empty>}
       {!list.loading && !list.error && items.length === 0 && <Empty>{t("decks_empty")}</Empty>}
       {items.length > 0 && (
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" role="search" aria-label={libraryText.search}>
+        <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]" role="search" aria-label={libraryText.search}>
           <Field label={libraryText.search}>
             <input type="search" className="field min-h-11 sm:min-h-0" value={libraryFilters.title}
                    onChange={event => changeFilter("title", event.target.value)} />
@@ -189,9 +207,16 @@ export default function Decks() {
               {Object.keys(STATUS_CHIP).map(status => <option key={status} value={status}>{t(`status_${status}`)}</option>)}
             </select>
           </Field>
+          <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-8">
+            <input type="checkbox" checked={libraryFilters.pinnedOnly}
+                   onChange={event => changeFilter("pinnedOnly", event.target.checked)} />
+            {pinText.filter}
+          </label>
         </div>
       )}
-      {items.length > 0 && visible.length === 0 && <Empty><p role="status">{libraryText.none}</p></Empty>}
+      {items.length > 0 && visible.length === 0 && <Empty>
+        <p role="status">{libraryFilters.pinnedOnly && !items.some(deck => deck.pinned) ? pinText.empty : libraryText.none}</p>
+      </Empty>}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((d) => {
           const visited = d.slides > 0 ? lastSlide(d.id) : null;
@@ -209,6 +234,12 @@ export default function Decks() {
               <div className="help mt-2 text-right">{t("updated")}: {clock(d.updated_at, lang)}</div>
             </a>
             <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" aria-pressed={d.pinned}
+                      aria-label={`${pinText.pin} ${d.title}`} disabled={pinning === d.id || list.loading}
+                      onClick={() => togglePin(d)}>
+                <Pin aria-hidden="true" size={15} fill={d.pinned ? "currentColor" : "none"} />
+                {d.pinned ? pinText.pinned : pinText.pin}
+              </button>
               {visited && <a className="btn btn-sm min-h-11 sm:min-h-0" href={`#/deck/${d.id}/slides?slide=${encodeURIComponent(visited)}`}>
                 {libraryText.resume}
               </a>}

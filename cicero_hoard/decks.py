@@ -91,6 +91,7 @@ def deck_view(svc: Any, deck_id: str) -> dict[str, Any]:
     view = {
         "id": row["id"], "ref": deck_ref(row["id"]), "title": row["title"], "brief": row["brief"], "audience": row["audience"], "tone": row["tone"],
         "language": row["language"], "slide_count": row["slide_count"], "theme": row["theme"], "status": row["status"],
+        "pinned": bool(row["pinned"]),
         "created_at": iso_stamp(row["created_ts"]), "updated_at": iso_stamp(row["updated_ts"]), "model_used": row["model_used"],
         "sources": sources, "outline": jload(row["outline"], []), "slides": slides,
     }
@@ -136,7 +137,7 @@ def emit_created(svc: Any, deck_id: str, title: str) -> None:
     svc.emit("cicero.deck.created", {"id": deck_id, "title": clip(title, 80), "ref": deck_ref(deck_id)})
 
 
-def list_decks(svc: Any, query: str = "", status: str | None = None) -> dict[str, Any]:
+def list_decks(svc: Any, query: str = "", status: str | None = None, pinned: bool | None = None) -> dict[str, Any]:
     def fold(text: str) -> str:
         return "".join(char for char in unicodedata.normalize("NFD", text.casefold()) if not unicodedata.combining(char))
 
@@ -144,10 +145,13 @@ def list_decks(svc: Any, query: str = "", status: str | None = None) -> dict[str
     rows = svc.db.query(
         "SELECT d.*, (SELECT COUNT(*) FROM slides s WHERE s.deck_id = d.id) AS n_slides, "
         "(SELECT COUNT(*) FROM slides s WHERE s.deck_id = d.id AND s.status = 'approved') AS n_approved "
-        "FROM decks d ORDER BY d.updated_ts DESC, d.created_ts DESC")
+        "FROM decks d ORDER BY d.pinned DESC, d.updated_ts DESC, d.created_ts DESC, d.id DESC")
     return {"items": [{"id": r["id"], "title": r["title"], "status": r["status"], "language": r["language"], "slides": r["n_slides"],
-                       "approved": r["n_approved"], "updated_at": iso_stamp(r["updated_ts"]), "theme": r["theme"]} for r in rows
-                      if (status is None or r["status"] == status) and all(term in fold(r["title"]) for term in terms)]}
+                       "approved": r["n_approved"], "updated_at": iso_stamp(r["updated_ts"]), "theme": r["theme"],
+                       "pinned": bool(r["pinned"])} for r in rows
+                      if (status is None or r["status"] == status)
+                      and (pinned is None or bool(r["pinned"]) == pinned)
+                      and all(term in fold(r["title"]) for term in terms)]}
 
 
 def update_deck(svc: Any, deck_id: str, patch: DeckPatch | dict[str, Any]) -> dict[str, Any]:
@@ -156,8 +160,10 @@ def update_deck(svc: Any, deck_id: str, patch: DeckPatch | dict[str, Any]) -> di
     if "theme" in fields:
         custom_themes.require(svc, fields["theme"])
     if fields:
+        if fields.keys() != {"pinned"}:
+            fields["updated_ts"] = svc.clock()
         cols = ", ".join(f"{k} = ?" for k in fields)
-        svc.db.execute(f"UPDATE decks SET {cols}, updated_ts = ? WHERE id = ?", (*fields.values(), svc.clock(), deck_id))
+        svc.db.execute(f"UPDATE decks SET {cols} WHERE id = ?", (*fields.values(), deck_id))
     return deck_view(svc, deck_id)
 
 

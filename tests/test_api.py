@@ -488,3 +488,20 @@ def test_update_slide_review_states_as_a_batch(client):
     assert all(slide["status"] == "draft" for slide in returned["deck"]["slides"])
     ready = client.patch(route, json={}).json()
     assert ready["changed"] == 3 and ready["deck"]["status"] == "ready"
+
+
+def test_presentation_pins_persist_and_sort_the_library(client, monkeypatch):
+    earlier = client.post("/api/decks", json={"title": "Earlier sample"}).json()
+    later = client.post("/api/decks", json={"title": "Later sample"}).json()
+    original_clock = client.svc.clock
+    monkeypatch.setattr(client.svc, "clock", lambda: original_clock() + 60)
+    route = f"/api/decks/{earlier['id']}"
+
+    pinned = client.patch(route, json={"pinned": True}).json()
+    assert pinned["pinned"] is True and pinned["updated_at"] == earlier["updated_at"]
+    library = client.get("/api/decks").json()["items"]
+    assert [item["id"] for item in library] == [earlier["id"], later["id"]]
+    pinned_only = client.get("/api/decks", params={"pinned": True}).json()["items"]
+    assert [item["id"] for item in pinned_only] == [earlier["id"]]
+    assert client.patch(route, json={"pinned": False}).json()["pinned"] is False
+    assert client.get("/api/decks", params={"pinned": True}).json()["items"] == []

@@ -127,7 +127,7 @@ def undo_deck_fields(svc: Any, record: dict, dry_run: bool = False) -> dict:
     except NotFound:
         raise _conflict("The presentation no longer exists.") from None
     if _digest(_deck_fields(deck, fields)) != record.get("etag"):
-        raise _conflict("The presentation's title, brief, audience, tone, language, slide count or theme changed after this write.")
+        raise _conflict("An edited presentation field changed after this write.")
     if dry_run:
         return {"would_restore": fields}
     store.update_deck(svc, deck_id, fields)

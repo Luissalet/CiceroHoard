@@ -462,6 +462,7 @@ class DeckDuplicate(BaseModel):
 
 
 class DeckPatch(_Body):
+    pinned: Optional[bool] = None
     title: Optional[str] = Field(None, min_length=1, max_length=200)
     brief: Optional[str] = Field(None, max_length=8000)
     audience: Optional[str] = Field(None, max_length=300)

@@ -12,7 +12,7 @@ Usa `deck_duplicate` para crear una variante editable de una presentación exist
 
 `deck_archive_text` crea un documento de familia con el texto visible de las diapositivas y devuelve su dirección. Conserva en el archivo la dirección de la presentación.
 
-`deck_list` admite una consulta por palabras del título y un filtro por estado. Sin filtros devuelve la biblioteca completa.
+`deck_list` admite una consulta por palabras del título y un filtro por estado. También admite `pinned` para filtrar por fijado. Usa `deck_update` con `pinned` para fijar o desfijar una presentación. Sin filtros, la biblioteca devuelve primero las fijadas.
 
 Con `source_search_family` puedes buscar pasajes de la memoria central. Entrega el resultado a `source_add_family_passage` para incorporar ese texto y su dirección exacta a una presentación.
 

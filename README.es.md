@@ -13,7 +13,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 ## Qué hace
 
 ### Presentaciones, fuentes y diapositivas
-- **Biblioteca.** Busca por título, filtra por estado y retoma la última diapositiva que abriste en este navegador.
+- **Biblioteca.** Busca por título, filtra por estado y retoma la última diapositiva que abriste en este navegador. Fija las presentaciones para verlas primero o mostrar solo las fijadas.
 - **Memoria central.** Publica o actualiza desde la biblioteca una ficha con la dirección de la presentación, título, resumen del encargo, idioma y enlaces a las fuentes aportadas por la familia.
 - **Fuentes de la familia.** Añade un documento desde una dirección de familia en la tarjeta de la biblioteca. Cicero guarda la dirección junto a la fuente para abrir el original desde el encargo. Desde la biblioteca puedes buscar en la memoria central y añadir el pasaje que elijas con su enlace al fragmento original. También puedes crear una presentación con ese pasaje como primera fuente.
 - **Duplicar una presentación.** Crea desde la biblioteca una variante editable con sus diapositivas, notas, fuentes, recursos y tema. Los datos enlazados de la copia parten de las instantáneas guardadas. En Revisión puedes elegir y ordenar las diapositivas para crear una versión editable para otro público. También puedes aprobar una selección o devolverla a borrador en una sola operación.

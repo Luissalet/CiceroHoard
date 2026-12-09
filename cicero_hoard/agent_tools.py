@@ -476,10 +476,11 @@ def run_status(svc: Services, args: Empty) -> dict:
 class DeckListArgs(BaseModel):
     query: str = ""
     status: Literal["draft", "outline", "review", "ready"] | None = None
+    pinned: bool | None = None
 
 
 def run_deck_list(svc: Services, args: DeckListArgs) -> dict:
-    return store.list_decks(svc, args.query, args.status)
+    return store.list_decks(svc, args.query, args.status, args.pinned)
 
 
 def run_deck_create(svc: Services, a: DeckCreate) -> dict:
@@ -667,7 +668,7 @@ TOOLS: list[Tool] = [
          "Sinónimos: estado, salud, ¿funciona?, modelo disponible.\nKeywords: status, health, counts.",
          Empty, _ann(True), run_status),
     Tool("deck_list",
-         "List presentations by title words or status, with approval counts. Listar presentaciones.\n"
+         "List presentations by title, status or pin, with approval counts. Listar presentaciones.\n"
          "Sinónimos: presentaciones, diapositivas, mis decks, buscar presentación.\nKeywords: decks, list, presentations.",
          DeckListArgs, _ann(True), run_deck_list),
     Tool("deck_create",
@@ -687,7 +688,7 @@ TOOLS: list[Tool] = [
          "Sinónimos: abrir presentación, estado, qué diapositivas hay, esquema.\nKeywords: deck, outline, slides, status.",
          DeckGetArgs, _ann(True), run_deck_get),
     Tool("deck_update",
-         "Edit the brief, audience, tone, language, slide count, title or theme of a presentation. Editar presentación.\n"
+         "Edit a presentation's details, theme or library pin. Editar presentación.\n"
          "Sinónimos: cambiar encargo, público, tono, idioma, número de diapositivas.\nKeywords: update deck, brief, tone.",
          DeckUpdateArgs, _ann(False, False, True), run_deck_update),
     Tool("deck_delete",

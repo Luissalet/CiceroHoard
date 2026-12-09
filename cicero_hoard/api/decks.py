@@ -19,8 +19,8 @@ PREVIEW_HEADERS = {
 
 
 @router.get("/decks")
-def decks_list(request: Request, query: str = "", status: DeckStatus | None = None):
-    return tool(request, "deck_list", query=query, status=status)
+def decks_list(request: Request, query: str = "", status: DeckStatus | None = None, pinned: bool | None = None):
+    return tool(request, "deck_list", query=query, status=status, pinned=pinned)
 
 
 @router.post("/decks", status_code=201)
