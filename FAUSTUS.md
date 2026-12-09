@@ -76,3 +76,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `family_atlas_revisions` consulta la historia de una dirección de archivo de Atlas. Devuelve la revisión vigente y la lista de revisiones registradas. El editor permite seleccionar una y comprueba su disponibilidad al renovar la figura.
+
+
+Al comparar o restaurar una revisión de una diapositiva, la procedencia acompaña al visual de esa revisión. El editor vuelve a mostrar la URI, el localizador y la revisión registrados para los datos restaurados.

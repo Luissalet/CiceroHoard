@@ -19,7 +19,7 @@ from typing import Any, Optional
 from .errors import CiceroError, NotFound, Refused, RevisionConflict
 from .extract import extract_bytes, kind_for
 from .models import Block, DeckCreate, DeckPatch, LAYOUTS, MAX_SLIDES, OutlineItemIn, dump_blocks
-from . import custom_themes
+from . import custom_themes, visual_provenance
 from .themes import DEFAULT_THEME
 from .hoard_link.atomic import write_bytes_atomic
 from .hoard_link.ids import new_ulid as new_id
@@ -361,6 +361,7 @@ def get_slide(svc: Any, deck_id: str, slide_id: str) -> dict[str, Any]:
 def _write_revision(svc: Any, slide_id: str, reason: str) -> None:
     row = svc.db.one("SELECT * FROM slides WHERE id = ?", (slide_id,))
     snapshot = _slide_dict(row)
+    snapshot["family_figures"] = visual_provenance.visible(svc, slide_id, snapshot["blocks"])
     svc.db.execute("INSERT OR REPLACE INTO revisions(slide_id, revision, created_ts, reason, snapshot) VALUES (?,?,?,?,?)",
                    (slide_id, row["revision"], svc.clock(), reason, jdump(snapshot)))
 
@@ -495,7 +496,7 @@ def patch_slide(svc: Any, deck_id: str, slide_id: str, patch: dict[str, Any], *,
             svc.db.set_setting('manual_citations:' + slide_id, pinned)
         conn.execute(f"UPDATE slides SET {', '.join(sets)}, status = 'draft', revision = revision + 1, updated_ts = ? WHERE id = ?",
                      (*params, svc.clock(), slide_id))
-    _write_revision(svc, slide_id, reason)
+        _write_revision(svc, slide_id, reason)
     _refresh_status(svc, deck_id)
     return get_slide(svc, deck_id, slide_id)
 
@@ -587,8 +588,10 @@ def compare_revision(svc: Any, deck_id: str, slide_id: str, revision: int) -> di
     current = get_slide(svc, deck_id, slide_id)
     base = f"/api/decks/{quote(deck_id, safe='')}/slides/{quote(slide_id, safe='')}"
     return {
-        "before": {**before, "preview_url": f"{base}/revisions/{revision}/preview.html"},
-        "current": {**current, "preview_url": f"{base}/preview.html"},
+        "before": {**before, "family_figures": visual_provenance.for_snapshot(svc, deck_id, before, current),
+                   "preview_url": f"{base}/revisions/{revision}/preview.html"},
+        "current": {**current, "family_figures": visual_provenance.visible(svc, slide_id, current["blocks"]),
+                    "preview_url": f"{base}/preview.html"},
         "changed_fields": [field for field in SLIDE_FIELDS if before.get(field) != current.get(field)],
     }
 
@@ -606,12 +609,15 @@ def revert_slide(svc: Any, deck_id: str, slide_id: str, revision: int) -> dict[s
     # a snapshot can name images or sources that no longer exist; keep only what is still there
     patch["blocks"] = _available_blocks(svc, deck_id, patch['blocks'])
     with svc.db.transaction() as conn:
+        current = get_slide(svc, deck_id, slide_id)
+        figure_sources = visual_provenance.for_snapshot(svc, deck_id, snap, current)
         conn.execute(
             "UPDATE slides SET layout = ?, title = ?, subtitle = ?, blocks = ?, notes = ?, sources = ?, image_prompt = ?, status = 'draft', "
             "revision = revision + 1, updated_ts = ? WHERE id = ?",
             (patch["layout"] or "bullets", patch["title"] or "", patch["subtitle"], jdump(patch["blocks"]), patch["notes"] or "",
              jdump(patch["sources"]), patch["image_prompt"], svc.clock(), slide_id))
-    _write_revision(svc, slide_id, "reverted")
+        visual_provenance.restore(svc, slide_id, patch["blocks"], figure_sources)
+        _write_revision(svc, slide_id, "reverted")
     _refresh_status(svc, deck_id)
     return get_slide(svc, deck_id, slide_id)
 

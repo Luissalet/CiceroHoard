@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel
 
-from . import decks, family_delivery
+from . import decks, family_delivery, visual_provenance
 from .family_delivery import Asset, DeliveryProblem, Envelope, Quote
 from .models import DeckCreate, MAX_BLOCKS, MAX_SLIDES, MAX_TEXT_CHARS
 from .util import jdump
@@ -69,10 +69,11 @@ def _write(svc, envelope, files, written):
             slide_sources = [*citations, *(chart_sources[block["id"]] for block in group if block.get("id") in chart_sources)]
             slide = decks.add_slide(svc, deck_id, title=section.heading[:200 - len(suffix)] + suffix, blocks=group, sources=slide_sources)
             slide_ids.append(slide["id"])
-            for block in group:
-                if block.get("id") in figures:
-                    svc.db.execute("INSERT INTO family_figures VALUES (?, ?, ?)",
-                                   (slide["id"], block["id"], jdump(figures[block["id"]])))
+            figure_blocks = [block for block in slide["blocks"] if block.get("id") in figures]
+            for block in figure_blocks:
+                visual_provenance.remember(svc, slide["id"], block, figures[block["id"]])
+            if figure_blocks:
+                decks._write_revision(svc, slide["id"], "edited")
         saved.append({"key": section.key, "slide_ids": slide_ids, "source_ids": list(dict.fromkeys([*citations, *chart_sources.values()]))})
     view = decks.deck_view(svc, deck_id)
     outputs = [family_delivery.slide_ref(slide) for slide in view["slides"]]

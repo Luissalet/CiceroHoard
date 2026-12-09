@@ -360,3 +360,35 @@ def test_section_handoff_creates_a_native_chart_with_exact_citation(client, monk
     assert {"value": "12", "source_ids": slides[1]["sources"]} in result["numbers"]
     assert result["sources"][0]["origin"] == figure["file"]
     assert result["visuals"][0]["asset"] == figure
+
+
+def test_restoring_a_slide_recovers_the_figure_and_its_original_reference(client, monkeypatch):
+    from cicero_hoard.util import jdump, jload
+
+    first, second = image_bytes("navy"), image_bytes("orange")
+    earlier = sample_asset(first, "figure-original", "panel:1")
+    latest = sample_asset(second, "figure-new", "panel:2")
+    monkeypatch.setattr(family_delivery, "download", lambda svc, asset: (
+        (first, "initial.png") if asset.file.revision == "figure-original" else (second, "renewed.png")))
+    section = {"key": "sample", "heading": "Example", "body": "Measured counts.", "citations": [], "figures": [earlier]}
+    receipt = client.post("/api/decks/family-sections", json=sample_envelope(
+        {"sections": [section], "deck_title": "Sample restored visuals"}, "sample-revision-import")).json()
+    deck_id = receipt["details"]["deck_id"]
+    slide_id = receipt["details"]["sections"][0]["slide_ids"][0]
+    route = f"/api/decks/{deck_id}/slides/{slide_id}"
+    svc = client.svc
+    initial = svc.db.one("SELECT snapshot FROM revisions WHERE slide_id = ? AND revision = 1", (slide_id,))
+    snapshot = jload(initial["snapshot"], {})
+    block = snapshot["blocks"][1]
+    assert snapshot.pop("family_figures")[0]["asset"] == earlier
+    svc.db.execute("UPDATE revisions SET snapshot = ? WHERE slide_id = ? AND revision = 1", (jdump(snapshot), slide_id))
+    result = client.post(route + "/family-figures", json=sample_envelope({
+        "target": {"uri": f"hoard://cicero/slide/{slide_id}", "revision": "1"}, "figure": latest, "block_id": block["id"],
+    }, "sample-revision-renew")).json()
+    assert result["status"] == "done"
+    comparison = client.get(route + "/revisions/1/compare").json()
+    assert comparison["before"]["family_figures"][0]["asset"]["file"] == earlier["file"]
+    assert comparison["current"]["family_figures"][0]["asset"]["file"] == latest["file"]
+    restored = client.post(route + "/revert", json={"revision": 1}).json()
+    assert restored["blocks"][1]["asset_id"] == block["asset_id"]
+    assert client.get(route + "/family-figures").json()["items"][0]["asset"] == earlier

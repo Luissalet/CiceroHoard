@@ -31,8 +31,8 @@ function Revisions({ slide }) {
   const [items, setItems] = useState(null);
   const [comparison, setComparison] = useState(null);
   const labels = lang === "en"
-    ? { compare: "Compare", section: "Revision comparison", current: "Current saved slide", failed: "Could not load the comparison." }
-    : { compare: "Comparar", section: "Comparación de revisiones", current: "Diapositiva guardada actual", failed: "No se ha podido cargar la comparación." };
+    ? { compare: "Compare", section: "Revision comparison", visuals: "Visual sources", current: "Current saved slide", failed: "Could not load the comparison." }
+    : { compare: "Comparar", section: "Comparación de revisiones", visuals: "Procedencia de los visuales", current: "Diapositiva guardada actual", failed: "No se ha podido cargar la comparación." };
   const compare = async revision => {
     if (comparison?.before.revision === revision) {
       setComparison(null);
@@ -94,6 +94,15 @@ function Revisions({ slide }) {
                 <FamilyLinks className="help whitespace-pre-wrap [overflow-wrap:anywhere]" lang={lang}>
                   {version.notes || t("notes_empty")}
                 </FamilyLinks>
+                {version.family_figures?.length > 0 && <ul aria-label={labels.visuals} className="space-y-1">
+                  {version.family_figures.map(({ block_id, asset: { file } }) => {
+                    const address = file.locator ? file.uri.split('#')[0] + '#' + encodeURIComponent(file.locator) : file.uri;
+                    return <li key={block_id} className="help [overflow-wrap:anywhere]">
+                      <FamilyLinks className="help" lang={lang}>{address}</FamilyLinks>
+                      <span title={file.revision}>{file.revision}</span>
+                    </li>;
+                  })}
+                </ul>}
               </div>
             );
           })}

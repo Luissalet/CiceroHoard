@@ -2,11 +2,10 @@
 
 from pydantic import BaseModel, ValidationError
 
-from . import decks, family_delivery
+from . import decks, family_delivery, visual_provenance
 from .family_delivery import Asset, AtlasFileAddress, DeliveryProblem, Envelope, Ref
 from .hoard_link import fam_open
 from .models import ChartBlock
-from .util import jdump, jload
 
 
 class FigureRevision(BaseModel):
@@ -70,9 +69,8 @@ def _write(svc, envelope, file, written):
         raise DeliveryProblem("figure_missing")
     block_id = old.get("id") or decks.new_id()
     blocks[index] = {**block, "id": block_id}
+    visual_provenance.remember(svc, slide["id"], blocks[index], asset.model_dump(exclude_none=True))
     updated = decks.patch_slide(svc, deck_id, slide["id"], patch, reason="edited")
-    svc.db.execute("INSERT OR REPLACE INTO family_figures VALUES (?, ?, ?)",
-                   (slide["id"], block_id, jdump(asset.model_dump(exclude_none=True))))
     return family_delivery.slide_ref(updated), [], {
         "deck_id": deck_id, "block_id": block_id, "figure": asset.model_dump(exclude_none=True),
         "open_url": f"#/deck/{deck_id}/slides?slide={slide['id']}",
@@ -89,7 +87,5 @@ def apply(svc, envelope: Envelope[FigureRevision]):
 
 def figures(svc, deck_id, slide_id):
     slide = decks.get_slide(svc, deck_id, slide_id)
-    active = {block.get("id") for block in slide["blocks"]}
-    rows = svc.db.query("SELECT block_id, asset FROM family_figures WHERE slide_id = ?", (slide_id,))
-    return {"items": [{"block_id": row["block_id"], "asset": jload(row["asset"], {})} for row in rows
-                      if row["block_id"] in active], **family_delivery.project_context(svc, deck_id)}
+    return {"items": visual_provenance.visible(svc, slide_id, slide["blocks"]),
+            **family_delivery.project_context(svc, deck_id)}

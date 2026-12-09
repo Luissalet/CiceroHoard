@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import shutil
 
-from . import decks
+from . import decks, visual_provenance
 from .animations import AnimationStore
 from .errors import CiceroError
 from .util import jdump, jload, sha256_hex
@@ -127,10 +127,9 @@ def _insert_slides(svc, target_id, slides, first_position, now, source_ids, asse
             (slide_id, target_id, position, row["layout"], row["title"], row["subtitle"], jdump(blocks),
              row["notes"], status, jdump(citations), row["image_prompt"], outline_id, now, now),
         )
+        figures = visual_provenance.visible(svc, row["id"], jload(row["blocks"], []))
+        visual_provenance.restore(svc, slide_id, blocks, figures)
         decks._write_revision(svc, slide_id, "duplicated")
-        for record in svc.db.query("SELECT block_id, asset FROM family_figures WHERE slide_id = ?", (row["id"],)):
-            if any(block.get("id") == record["block_id"] for block in blocks):
-                svc.db.execute("INSERT INTO family_figures VALUES (?, ?, ?)", (slide_id, record["block_id"], record["asset"]))
     return copied_ids
 
 
