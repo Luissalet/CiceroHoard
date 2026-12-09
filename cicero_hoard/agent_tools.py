@@ -140,6 +140,16 @@ def run_rehearsal_notes(svc: Services, args: RehearsalNotesArgs) -> dict:
         return store.deck_view(svc, args.deck_id)
 
 
+class FamilySourceArgs(DeckIdArgs):
+    uri: str
+
+
+def run_family_source(svc: Services, args: FamilySourceArgs) -> dict:
+    from .family_sources import add
+
+    return add(svc, args.deck_id, args.uri)
+
+
 class RehearsalArgs(DeckIdArgs):
     language: Optional[Language] = Field(None, description="Language of the portable speaker script; defaults to the deck language.")
     duration_minutes: float = Field(15, ge=1, le=180)
@@ -620,6 +630,8 @@ TOOLS: list[Tool] = [
          "Add a source to a presentation: pasted text or a local txt/md/pdf/docx/pptx file. Añadir fuente.\n"
          "Figures on slides must come from sources. Sinónimos: documento, material, pegar texto, adjuntar.\nKeywords: source, document, text, file.",
          SourceAddArgs, _ann(False, False, False), run_source_add),
+    Tool("source_add_family", "Attach citeable material from a family address. Incorporar una fuente de la familia.",
+         FamilySourceArgs, _ann(False, False, True), run_family_source),
     Tool("source_list",
          "List the sources of a presentation (id, title, kind, size). Listar fuentes.\n"
          "Sinónimos: fuentes, documentos, material.\nKeywords: sources, list.",

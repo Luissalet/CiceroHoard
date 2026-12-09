@@ -172,6 +172,8 @@ MIGRATIONS: list[str] = [
     CREATE TABLE design_audits(deck_id TEXT PRIMARY KEY REFERENCES decks(id) ON DELETE CASCADE,
       result TEXT NOT NULL,created_ts REAL NOT NULL);
     """,
+    # 10: family addresses identify durable source provenance.
+    "ALTER TABLE sources ADD COLUMN origin_uri TEXT NOT NULL DEFAULT '';",
 ]
 
 

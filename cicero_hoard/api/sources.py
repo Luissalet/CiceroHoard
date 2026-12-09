@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
+from pydantic import BaseModel
 from fastapi.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -14,6 +15,10 @@ from ..models import SourceText
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
+
+
+class SourceFamily(BaseModel):
+    uri: str
 
 
 class _MultipartTooLarge(MultiPartException):
@@ -79,6 +84,12 @@ async def sources_add(request: Request, deck_id: str):
         raise CiceroError("Send JSON {title, text} or a multipart file.") from error
     body = SourceText.model_validate(payload)
     return await run_in_threadpool(store.add_source_text, svc, deck_id, body.title or "Text", body.text, body.kind)
+
+
+@router.post("/decks/{deck_id}/sources/family", status_code=201)
+async def sources_add_family(request: Request, deck_id: str):
+    body = SourceFamily.model_validate(await request.json())
+    return await run_in_threadpool(tool, request, "source_add_family", deck_id=deck_id, uri=body.uri)
 
 
 @router.get("/decks/{deck_id}/sources")

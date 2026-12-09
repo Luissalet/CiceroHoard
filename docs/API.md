@@ -77,6 +77,7 @@ the template's existing two-digit numbering remains the default.
 | method and path | body | answer |
 | --- | --- | --- |
 | `POST /api/decks/{id}/sources` | JSON `{title?, text, kind? ("text"\|"markdown")}` or multipart with a `file` part (and optional `title` field) | 201, `{id, title, kind, chars, created_at, truncated}` |
+| `POST /api/decks/{id}/sources/family` | `{uri}` | 201, the source including `origin_uri`; reusing the address returns the existing source |
 | `GET /api/decks/{id}/sources` | | `{items: [...]}` without the text |
 | `GET /api/decks/{id}/sources/{source_id}?offset=0&max_chars=12000` | | the source with a slice of `text` and `offset` |
 | `GET /api/sources/{source_id}/deck` | | `{source_id, deck_id}`: the deck a source belongs to (how `hoard://cicero/source/<id>` finds its page); 404 when it is gone |

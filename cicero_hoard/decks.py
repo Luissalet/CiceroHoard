@@ -42,7 +42,7 @@ def _slide_dict(row: Any) -> dict[str, Any]:
 
 def _source_dict(row: Any) -> dict[str, Any]:
     return {"id": row["id"], "title": row["title"], "kind": row["kind"], "chars": row["chars"], "created_at": iso_stamp(row["created_ts"]),
-            "truncated": bool(row["truncated"])}
+            "truncated": bool(row["truncated"]), **({"origin_uri": row["origin_uri"]} if row["origin_uri"] else {})}
 
 
 def _deck_row(svc: Any, deck_id: str) -> Any:
@@ -567,8 +567,9 @@ def reinsert_source(svc: Any, deck_id: str, row: dict[str, Any], citing: dict[st
     if svc.db.one("SELECT 1 FROM sources WHERE id = ?", (row["id"],)) is not None:
         raise CiceroError(f"Source {row['id']} exists already.", code="conflict")
     with svc.db.transaction() as conn:
-        conn.execute("INSERT INTO sources(id, deck_id, title, kind, chars, text, sha256, truncated, created_ts) VALUES (?,?,?,?,?,?,?,?,?)",
-                     (row["id"], deck_id, row["title"], row["kind"], row["chars"], row["text"], row["sha256"], row["truncated"], row["created_ts"]))
+        conn.execute("INSERT INTO sources(id, deck_id, title, kind, chars, text, sha256, truncated, created_ts, origin_uri) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     (row["id"], deck_id, row["title"], row["kind"], row["chars"], row["text"], row["sha256"], row["truncated"],
+                      row["created_ts"], row.get("origin_uri", "")))
         for slide_id, ids in citing.items():
             current = conn.execute("SELECT sources FROM slides WHERE id = ? AND deck_id = ?", (slide_id, deck_id)).fetchone()
             if current is None:

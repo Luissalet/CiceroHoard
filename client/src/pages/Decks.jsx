@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
 import { Empty, Field, useAsync } from "../components/ui.jsx";
 import { STATUS_CHIP, clock } from "../format.js";
+import FamilyActions from "./deck/FamilyActions.jsx";
 
 const EMPTY_FORM = { title: "", brief: "", audience: "", tone: "", language: "", slide_count: 10, theme: "" };
 
@@ -154,12 +155,13 @@ export default function Decks() {
               </div>
               <div className="help mt-2 text-right">{t("updated")}: {clock(d.updated_at, lang)}</div>
             </a>
-            <div className="mt-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" className="btn btn-sm" aria-label={`${duplicateLabel}: ${d.title}`}
                       disabled={duplicating !== null} onClick={() => duplicate(d.id)}>
                 {duplicating === d.id ? duplicatingLabel : duplicateLabel}
               </button>
             </div>
+            <FamilyActions deckId={d.id} />
           </article>
         ))}
       </div>

@@ -5,3 +5,5 @@ El puente MCP de Cicero permite crear, leer, editar, revisar y exportar presenta
 Usa `deck_duplicate` para crear una variante editable de una presentación existente. La respuesta incluye el identificador de la copia. Las citas y los saltos entre diapositivas de la copia apuntan a sus propios elementos. Los datos enlazados parten de las instantáneas ya guardadas. Los ensayos medidos, votos y sesiones corresponden a la presentación en la que se hicieron.
 
 `deck_rehearsal_notes` guarda en una operación las notas de varias diapositivas a partir de sus revisiones actuales. Usa `deck_rehearsal` para volver a calcular el plan con las notas guardadas.
+
+`source_add_family` incorpora un documento legible a partir de su dirección, registra la procedencia y devuelve el identificador de la fuente dentro de la presentación.

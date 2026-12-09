@@ -13,8 +13,8 @@ def _copy_sources(svc, deck_id, copy_id, now):
     ids = {}
     for row in sources:
         result = svc.db.execute(
-            "INSERT INTO sources(deck_id,title,kind,chars,text,sha256,truncated,created_ts) VALUES(?,?,?,?,?,?,?,?)",
-            (copy_id, row["title"], row["kind"], row["chars"], row["text"], row["sha256"], row["truncated"], now),
+            "INSERT INTO sources(deck_id,title,kind,chars,text,sha256,truncated,created_ts,origin_uri) VALUES(?,?,?,?,?,?,?,?,?)",
+            (copy_id, row["title"], row["kind"], row["chars"], row["text"], row["sha256"], row["truncated"], now, row["origin_uri"]),
         )
         ids[row["id"]] = result.lastrowid
     for row in sources:
