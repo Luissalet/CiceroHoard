@@ -525,3 +525,19 @@ def test_revision_comparison_renders_the_saved_slide_without_changing_current_st
     assert "Earlier sample heading" in earlier_html and "Current sample heading" not in earlier_html
     assert "Current sample heading" in current_html
     assert client.get(slide_route).json()["revision"] == updated["revision"]
+
+
+
+def test_library_quick_preview_uses_the_requested_slide_or_falls_back_to_the_cover(client):
+    deck_id = client.post("/api/decks", json={"title": "Sample preview deck"}).json()["id"]
+    slides = f"/api/decks/{deck_id}/slides"
+    route = f"/api/decks/{deck_id}/quick-preview"
+    assert client.get(route).json() == {"deck_id": deck_id, "slide": None}
+    cover = client.post(slides, json={"title": "Sample cover"}).json()
+    detail = client.post(slides, json={"title": "Sample details"}).json()
+
+    selected = client.get(route, params={"slide_id": detail["id"]}).json()
+    assert selected["slide"] == {key: detail[key] for key in ("id", "position", "title", "revision")}
+    assert selected["editor_url"] == f"#/deck/{deck_id}/slides?slide={detail['id']}"
+    assert "Sample details" in client.get(selected["preview_url"]).text
+    assert client.get(route, params={"slide_id": "missing"}).json()["slide"]["id"] == cover["id"]

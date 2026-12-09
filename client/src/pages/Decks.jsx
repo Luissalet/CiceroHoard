@@ -5,6 +5,7 @@ import { go, useApp } from "../App.jsx";
 import { Busy, Empty, Field, useAsync } from "../components/ui.jsx";
 import { STATUS_CHIP, clock } from "../format.js";
 import FamilyActions from "./deck/FamilyActions.jsx";
+import DeckQuickPreview, { quickPreviewLabel } from "./deck/DeckQuickPreview.jsx";
 import FamilySearch from "./deck/FamilySearch.jsx";
 import { lastSlide } from "./deck/deckVisit.js";
 
@@ -24,6 +25,7 @@ const EMPTY_FORM = { title: "", brief: "", audience: "", tone: "", language: "",
 export default function Decks() {
   const { t, notify, lang, refresh } = useApp();
   const [creating, setCreating] = useState(false);
+  const [previewDeckId, setPreviewDeckId] = useState(null);
   const [libraryFilters, setLibraryFilters] = useState(readFilters);
   const libraryText = lang === "en"
     ? { search: "Search by title", status: "Status", all: "All statuses", none: "No presentations match your search.", resume: "Resume last slide" }
@@ -220,6 +222,7 @@ export default function Decks() {
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((d) => {
           const visited = d.slides > 0 ? lastSlide(d.id) : null;
+          const previewOpen = previewDeckId === d.id;
           return <article key={d.id} className="card flex min-w-0 flex-col">
             <a className="block grow" href={`#/deck/${d.id}/${d.slides > 0 ? "slides" : "brief"}`}>
               <div className="flex items-start justify-between gap-2">
@@ -240,6 +243,10 @@ export default function Decks() {
                 <Pin aria-hidden="true" size={15} fill={d.pinned ? "currentColor" : "none"} />
                 {d.pinned ? pinText.pinned : pinText.pin}
               </button>
+              <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" aria-expanded={previewOpen}
+                      onClick={() => setPreviewDeckId(previewOpen ? null : d.id)}>
+                {quickPreviewLabel(lang)}
+              </button>
               {visited && <a className="btn btn-sm min-h-11 sm:min-h-0" href={`#/deck/${d.id}/slides?slide=${encodeURIComponent(visited)}`}>
                 {libraryText.resume}
               </a>}
@@ -248,6 +255,7 @@ export default function Decks() {
                 {duplicating === d.id ? duplicatingLabel : duplicateLabel}
               </button>
             </div>
+            {previewOpen && <DeckQuickPreview deckId={d.id} slideId={visited} lang={lang} />}
             <FamilyActions deckId={d.id} />
           </article>;
         })}

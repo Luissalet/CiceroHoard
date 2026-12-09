@@ -120,6 +120,26 @@ def deck_view(svc: Any, deck_id: str) -> dict[str, Any]:
     return titles.annotate(svc, view)
 
 
+def quick_preview(svc: Any, deck_id: str, slide_id: str | None = None) -> dict[str, Any]:
+    _deck_row(svc, deck_id)
+    row = None
+    if slide_id:
+        row = svc.db.one("SELECT id, position, title, revision FROM slides WHERE deck_id = ? AND id = ?",
+                         (deck_id, slide_id))
+    if row is None:
+        row = svc.db.one("SELECT id, position, title, revision FROM slides WHERE deck_id = ? ORDER BY position LIMIT 1",
+                         (deck_id,))
+    if row is None:
+        return {"deck_id": deck_id, "slide": None}
+    sid = row["id"]
+    return {
+        "deck_id": deck_id,
+        "slide": dict(row),
+        "preview_url": f"/api/decks/{deck_id}/slides/{sid}/preview.html",
+        "editor_url": f"#/deck/{deck_id}/slides?slide={sid}",
+    }
+
+
 def create_deck(svc: Any, data: DeckCreate, *, announce: bool = True) -> dict[str, Any]:
     language = data.language or svc.default_language()
     theme = custom_themes.require(svc, data.theme) if data.theme else DEFAULT_THEME

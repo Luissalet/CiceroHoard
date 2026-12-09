@@ -110,6 +110,14 @@ class DeckIdArgs(BaseModel):
     deck_id: str = DeckId
 
 
+class DeckQuickPreviewArgs(DeckIdArgs):
+    slide_id: str | None = Field(None, description="Slide id to preview; defaults to the first slide if absent or no longer present.")
+
+
+def run_deck_quick_preview(svc: Services, args: DeckQuickPreviewArgs) -> dict:
+    return store.quick_preview(svc, args.deck_id, args.slide_id)
+
+
 class DeckFamilyLinkArgs(DeckIdArgs, FamilyLinkBody):
     pass
 
@@ -707,6 +715,8 @@ TOOLS: list[Tool] = [
          DeckCreate, _ann(False, False, False), run_deck_create),
     Tool("deck_duplicate", "Duplicate all or selected slides into a new deck. Duplicar una selección de diapositivas.",
          DeckDuplicateArgs, _ann(False, False, False), run_deck_duplicate),
+    Tool("deck_quick_preview", "Find a slide to preview and open directly in the editor. Vista previa rápida.",
+         DeckQuickPreviewArgs, _ann(True), run_deck_quick_preview),
     Tool("deck_family_links", "List records linked to a presentation across the family. Ver relaciones de familia.",
          DeckIdArgs, _ann(True), run_deck_family_links),
     Tool("deck_family_link_add", "Link a presentation to another record. Relacionar una presentación.",

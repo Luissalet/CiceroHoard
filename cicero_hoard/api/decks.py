@@ -39,6 +39,11 @@ def decks_duplicate(request: Request, deck_id: str, body: DeckDuplicate | None =
     return tool(request, "deck_duplicate", deck_id=deck_id, **arguments)
 
 
+@router.get("/decks/{deck_id}/quick-preview")
+def deck_quick_preview(request: Request, deck_id: str, slide_id: str | None = None):
+    return tool(request, "deck_quick_preview", deck_id=deck_id, slide_id=slide_id)
+
+
 @router.get("/decks/{deck_id}/family-links")
 def deck_family_links(request: Request, deck_id: str):
     return tool(request, "deck_family_links", deck_id=deck_id)

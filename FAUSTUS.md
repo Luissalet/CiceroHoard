@@ -28,3 +28,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `deck_family_links` consulta las relaciones de la presentación en la familia. `deck_family_link_add` relaciona un elemento por su dirección, con su fragmento si lo hay, y `deck_family_link_remove` quita una relación manual.
+
+
+`deck_quick_preview` devuelve una ficha de la diapositiva con enlaces a su vista previa y a su editor. Acepta una diapositiva concreta y, si falta, elige la primera disponible.
