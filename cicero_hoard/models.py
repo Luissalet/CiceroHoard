@@ -477,6 +477,11 @@ class DeckDuplicate(BaseModel):
     slide_ids: list[str] | None = None
 
 
+class SlideMoveBody(BaseModel):
+    slide_ids: list[str]
+    before_id: str | None = Field(None, description="Insert before this unselected slide; omit to move to the end.")
+
+
 class SlideCopyBody(BaseModel):
     target_id: str
     slide_ids: list[str]

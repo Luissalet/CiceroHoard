@@ -49,3 +49,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `deck_from_markdown` convierte un borrador Markdown en diapositivas editables y devuelve la presentación y los identificadores para abrirlas. Usa `#` para los títulos, `##` para los subtítulos y `<!-- Notas: … -->` para las notas del orador.
+
+
+`slides_move` mueve una selección ordenada dentro de su presentación. Indica `before_id` para colocarla antes de otra diapositiva o deja ese campo vacío para añadirla al final. Las diapositivas conservan sus identificadores y enlaces.

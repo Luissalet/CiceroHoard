@@ -4,6 +4,7 @@ import { go, useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
 import { Field } from '../../components/ui.jsx';
 import CopySelectedSlides from './CopySelectedSlides.jsx';
+import MoveSelection from './MoveSelection.jsx';
 import ExportSelection from './ExportSelection.jsx';
 import ArchiveTextButton from './ArchiveTextButton.jsx';
 
@@ -104,6 +105,7 @@ export default function SlideSelection({ slides, onApproval }) {
         <button type="submit" className="btn btn-primary" disabled={!!busy || !selected.length}>{copy.create}</button>
       </form>
       {!!selected.length && <>
+        <MoveSelection selected={selected} slides={slides} />
         <CopySelectedSlides selected={selected} lang={lang} />
         <ExportSelection key={selected.join(',')} slides={selected} />
         <ArchiveTextButton key={'archive-' + selected.join(',')} slides={selected} />

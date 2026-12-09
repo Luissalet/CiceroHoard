@@ -630,3 +630,27 @@ def test_library_quick_preview_returns_neighbours_in_presentation_order(client):
     last = client.get(f"{route}/quick-preview", params={"slide_id": three}).json()
     assert last["navigation"] == {"previous_id": two, "next_id": None, "total": 3}
     assert last["editor_url"] == f"#/deck/{deck_id}/slides?slide={three}"
+
+
+
+def test_move_selected_slides_preserves_identity_and_the_order_of_other_slides(client):
+    deck_id = client.post("/api/decks", json={"title": "Sample reordered deck"}).json()["id"]
+    route = f"/api/decks/{deck_id}"
+    first, second, third, fourth = [
+        client.post(f"{route}/slides", json={"title": title}).json()
+        for title in ("Opening", "Supporting detail", "Summary", "Final slide")
+    ]
+    edited = client.patch(f"{route}/slides/{fourth['id']}", json={
+        "notes": "Saved note.",
+        "blocks": [{"type": "text", "text": "Back to the opening.", "action": {"kind": "slide", "slide_id": first["id"]}}],
+    }).json()
+
+    response = client.patch(f"{route}/slides/move", json={
+        "slide_ids": [fourth["id"], second["id"]], "before_id": third["id"],
+    })
+    assert response.status_code == 200, response.json()
+    ordered = response.json()["slides"]
+    assert [slide["id"] for slide in ordered] == [first["id"], fourth["id"], second["id"], third["id"]]
+    moved = ordered[1]
+    assert moved["revision"] == edited["revision"] and moved["notes"] == "Saved note."
+    assert moved["blocks"][0]["action"]["slide_id"] == first["id"]

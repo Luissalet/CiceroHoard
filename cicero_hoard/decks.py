@@ -506,6 +506,21 @@ def reorder_slides(svc: Any, deck_id: str, order: list[str]) -> dict[str, Any]:
     return deck_view(svc, deck_id)
 
 
+def move_selected_slides(svc: Any, deck_id: str, slide_ids: list[str], before_id: str | None = None) -> dict[str, Any]:
+    with svc.db.transaction():
+        if not slide_ids:
+            return deck_view(svc, deck_id)
+        rows = svc.db.query("SELECT id FROM slides WHERE deck_id = ? ORDER BY position", (deck_id,))
+        picked = [row["id"] for row in ordered_selection(rows, slide_ids)]
+        selected = set(picked)
+        remaining = [row["id"] for row in rows if row["id"] not in selected]
+        if before_id is not None and before_id not in remaining:
+            raise CiceroError("Choose a destination outside the slide selection.", code="slide_destination")
+        index = remaining.index(before_id) if before_id is not None else len(remaining)
+        order = remaining[:index] + picked + remaining[index:]
+        return reorder_slides(svc, deck_id, order)
+
+
 def set_approval(svc: Any, deck_id: str, slide_id: str, approved: bool) -> dict[str, Any]:
     _slide_row(svc, deck_id, slide_id)
     svc.db.execute("UPDATE slides SET status = ?, updated_ts = ? WHERE id = ?", ("approved" if approved else "draft", svc.clock(), slide_id))

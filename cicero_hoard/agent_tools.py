@@ -15,7 +15,7 @@ from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
     ArchiveTextBody, Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyLinkBody, FamilyPassage, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES,
-    OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlidePatch, SlideSetImageBody,
+    OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
 from . import custom_themes
@@ -149,6 +149,14 @@ def run_deck_family_link_remove(svc: Services, args: DeckFamilyLinkArgs) -> dict
     from .deck_relations import remove
 
     return remove(svc, args.deck_id, args.uri)
+
+
+class SlideMoveArgs(DeckIdArgs, SlideMoveBody):
+    pass
+
+
+def run_slide_move(svc: Services, args: SlideMoveArgs) -> dict:
+    return store.move_selected_slides(svc, args.deck_id, args.slide_ids, args.before_id)
 
 
 class SlideCopyArgs(DeckIdArgs, SlideCopyBody):
@@ -768,6 +776,8 @@ TOOLS: list[Tool] = [
          DeckCreate, _ann(False, False, False), run_deck_create),
     Tool("deck_duplicate", "Duplicate all or selected slides into a new deck. Duplicar una selección de diapositivas.",
          DeckDuplicateArgs, _ann(False, False, False), run_deck_duplicate),
+    Tool("slides_move", "Move a group of slides within a presentation. Mover varias diapositivas.",
+         SlideMoveArgs, _ann(False, False, True), run_slide_move),
     Tool("slides_copy_to_deck", "Copy selected slides into an existing presentation. Copiar diapositivas.",
          SlideCopyArgs, _ann(False, False, False), run_slide_copy),
     Tool("slide_search", "Find saved slides by title, content or notes. Buscar en diapositivas.",

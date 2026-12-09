@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody
+from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
@@ -52,6 +52,11 @@ def decks_create_from_family(request: Request, body: FamilyDeck):
 def decks_duplicate(request: Request, deck_id: str, body: DeckDuplicate | None = None):
     arguments = body.model_dump(exclude_none=True) if body else {}
     return tool(request, "deck_duplicate", deck_id=deck_id, **arguments)
+
+
+@router.patch("/decks/{deck_id}/slides/move")
+def deck_slide_move(request: Request, deck_id: str, body: SlideMoveBody):
+    return tool(request, "slides_move", deck_id=deck_id, **body.model_dump())
 
 
 @router.post("/decks/{deck_id}/slides/copy", status_code=201)
