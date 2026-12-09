@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
-import { Field } from '../../components/ui.jsx';
+import { Busy, Field, useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 
 const labels = {
@@ -9,6 +9,10 @@ const labels = {
     action: 'Actualizar figura', project: 'Dirección del proyecto de Atlas', revision: 'Revisión del proyecto',
     address: 'Dirección del archivo de Atlas', fileRevision: 'Revisión del archivo (opcional)',
     current: 'Si dejas la revisión vacía se usa la que Atlas tiene como vigente.',
+    history: 'Ver revisiones en Atlas', chooseRevision: 'Elegir revisión registrada', selectRevision: 'Selecciona una revisión',
+    latest: 'Vigente', noRevisions: 'Atlas no tiene revisiones registradas de este archivo.',
+    historyLoading: 'Leyendo revisiones…', historyError: 'No se han podido leer las revisiones.',
+    historyHelp: 'El archivo debe seguir vigente o estar conservado en Atlas.',
     json: 'Usar ficha JSON', useAddress: 'Usar dirección de Atlas',
     file_address: 'Escribe la dirección de un archivo registrado en Atlas.', atlas_unavailable: 'Atlas no ha podido entregar el archivo.',
     loading: 'Leyendo procedencia…', busy: 'Actualizando figura…', done: 'Figura actualizada.',
@@ -20,6 +24,10 @@ const labels = {
     action: 'Replace figure', project: 'Atlas project address', revision: 'Project revision',
     address: 'Atlas file address', fileRevision: 'File revision (optional)',
     current: 'Leave the revision blank to use the current revision in Atlas.',
+    history: 'View revisions in Atlas', chooseRevision: 'Choose a recorded revision', selectRevision: 'Select a revision',
+    latest: 'Current', noRevisions: 'Atlas has no recorded revisions of this file.',
+    historyLoading: 'Loading revisions…', historyError: 'Could not load revisions.',
+    historyHelp: 'The file must be current or have a retained copy in Atlas.',
     json: 'Use JSON record', useAddress: 'Use Atlas address',
     file_address: 'Enter the address of a file registered in Atlas.', atlas_unavailable: 'Atlas could not deliver the file.',
     loading: 'Reading provenance…', busy: 'Updating figure…', done: 'Figure updated.',
@@ -39,6 +47,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const [mode, setMode] = useState('address');
   const [address, setAddress] = useState(null);
   const [fileRevision, setFileRevision] = useState('');
+  const [historyAddress, setHistoryAddress] = useState('');
   const [context, setContext] = useState(null);
   const [project, setProject] = useState('');
   const [revision, setRevision] = useState('');
@@ -117,7 +126,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
     <form className="mt-3 space-y-3" aria-label={copy.title} onSubmit={replace}>
       <Field label={copy.visual}>
         <select className="field" value={String(selected.index)} disabled={!!busy}
-                onChange={event => { setPicked(event.target.value); setAddress(null); setFileRevision(''); setStatus(''); }}>
+                onChange={event => { setPicked(event.target.value); setAddress(null); setFileRevision(''); setHistoryAddress(''); setStatus(''); }}>
           {visuals.map(({ block, index }) => <option value={index} key={block.id || index}>
             {index + 1}. {block.caption || block.title || t('block_' + block.type)}
           </option>)}
@@ -137,8 +146,13 @@ export default function FamilyFigure({ slide, dirty, save }) {
       {mode === 'address' ? <>
         <Field label={copy.address}>
           <input className="field" placeholder="hoard://atlas/file/…" value={fileAddress} disabled={!!busy}
-                 onChange={event => setAddress(event.target.value)} />
+                 onChange={event => { setAddress(event.target.value); setFileRevision(''); setHistoryAddress(''); }} />
         </Field>
+        <button type="button" className="btn btn-sm" aria-expanded={!!historyAddress}
+          disabled={!!busy || !fileAddress.trim()}
+          onClick={() => setHistoryAddress(historyAddress ? '' : fileAddress.trim())}>{copy.history}</button>
+        {historyAddress && <RevisionPicker address={historyAddress} value={fileRevision}
+          onSelect={setFileRevision} disabled={!!busy} copy={copy} />}
         <Field label={copy.fileRevision} help={copy.current}>
           <input className="field" value={fileRevision} disabled={!!busy} onChange={event => setFileRevision(event.target.value)} />
         </Field>
@@ -159,4 +173,30 @@ export default function FamilyFigure({ slide, dirty, save }) {
       {status && <p className="help" role={['done', 'loading'].includes(status) ? 'status' : 'alert'}>{copy[status]}</p>}
     </form>
   </details>;
+}
+
+function RevisionPicker({ address, value, onSelect, disabled, copy }) {
+  const { t } = useApp();
+  const history = useAsync(async () => {
+    const response = await fetch('/api/family/atlas-file-revisions?' + new URLSearchParams({ uri: address }));
+    const result = await response.json();
+    if (!response.ok) throw new Error(copy[result.code] || copy.historyError);
+    return result;
+  }, [address]);
+  if (history.loading) return <Busy label={copy.historyLoading} />;
+  if (history.error) return <p className="help" role="alert">{history.error.message}{' '}
+    <button className="btn-link" type="button" onClick={history.reload}>{t('retry')}</button>
+  </p>;
+  const items = history.data?.items || [];
+  if (!items.length) return <p className="help">{copy.noRevisions}</p>;
+  return <Field label={copy.chooseRevision} help={copy.historyHelp}>
+    <select className="field" disabled={disabled}
+      value={items.some(item => item.revision === value) ? value : ''}
+      onChange={event => onSelect(event.target.value)}>
+      <option value="">{copy.selectRevision}</option>
+      {items.map(item => <option value={item.revision} key={item.seq}>
+        {'#' + item.seq}{item.revision === history.data.current ? ' · ' + copy.latest : ''}
+      </option>)}
+    </select>
+  </Field>;
 }

@@ -38,6 +38,11 @@ def decks_create(request: Request, body: DeckCreate):
     return tool(request, "deck_create", **body.model_dump(exclude_none=True))
 
 
+@router.get("/family/atlas-file-revisions")
+def family_atlas_revisions(request: Request, uri: str):
+    return tool(request, "family_atlas_revisions", uri=uri)
+
+
 @router.get("/family/deliveries")
 def family_deliveries(request: Request, deck_id: str | None = None, offset: int = 0):
     return tool(request, "family_deliveries", deck_id=deck_id, offset=offset)

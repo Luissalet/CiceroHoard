@@ -170,7 +170,7 @@ def slide_ref(slide):
     return {"uri": f"hoard://cicero/slide/{slide['id']}", "revision": str(slide["revision"])}
 
 
-def resolve_atlas_asset(svc, address: AtlasFileAddress) -> Asset:
+def _atlas_revision(svc, address: AtlasFileAddress):
     parsed = fam_open.parse(address.uri)
     if not parsed or (parsed["app"], parsed["kind"]) != ("atlas", "file"):
         raise DeliveryProblem("file_address")
@@ -180,7 +180,19 @@ def resolve_atlas_asset(svc, address: AtlasFileAddress) -> Asset:
     answer = svc.family_call("atlas", "atlas_file_revision", arguments)
     if not answer.get("ok"):
         raise DeliveryProblem("atlas_unavailable", True)
-    descriptor = answer.get("result") or {}
+    return parsed, answer.get("result") or {}
+
+
+def atlas_revision_history(svc, uri):
+    try:
+        _, descriptor = _atlas_revision(svc, AtlasFileAddress(uri=uri))
+    except DeliveryProblem as error:
+        raise CiceroError("Could not read the file's Atlas revision history.", code=error.code) from error
+    return {"current": descriptor.get("current"), "items": descriptor.get("history") or []}
+
+
+def resolve_atlas_asset(svc, address: AtlasFileAddress) -> Asset:
+    parsed, descriptor = _atlas_revision(svc, address)
     if descriptor.get("state") != "available":
         raise DeliveryProblem("revision_unavailable", True)
     ref = descriptor.get("ref") or {}

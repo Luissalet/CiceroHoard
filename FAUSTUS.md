@@ -73,3 +73,6 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 
 `deck_style_variant` aplica la paleta y las tipografías de un sistema de diseño de la familia a una variante editable. La herramienta devuelve el recibo con la referencia base y el enlace directo a la copia. Repetir la misma combinación de revisiones devuelve la variante registrada.
+
+
+`family_atlas_revisions` consulta la historia de una dirección de archivo de Atlas. Devuelve la revisión vigente y la lista de revisiones registradas. El editor permite seleccionar una y comprueba su disponibilidad al renovar la figura.

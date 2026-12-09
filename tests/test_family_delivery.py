@@ -323,3 +323,19 @@ def test_create_editable_style_variant_from_family_design_system(client, monkeyp
     assert variant["theme_def"]["fonts"] == {"heading": "Arial", "body": "Calibri"}
     assert variant["slides"][0]["notes"] == "Retain these notes."
     assert client.get("/api/family/deliveries", params={"deck_id": base["id"]}).json()["items"][0]["result"] == receipt["result"]
+
+
+def test_atlas_revision_history_uses_the_registered_address(client, monkeypatch):
+    address = "hoard://atlas/file/sample-figure#panel%3A2"
+    earlier, current = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+    history = [{"seq": 2, "revision": current, "size": 24}, {"seq": 1, "revision": earlier, "size": 20}]
+
+    def proxy(app, tool, args):
+        assert (app, tool) == ("atlas", "atlas_file_revision")
+        assert args["file_id"] == "sample-figure" and "revision" not in args
+        return {"ok": True, "result": {"ref": {"uri": address.split("#")[0], "revision": current},
+                                       "current": current, "history": history}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    response = client.get("/api/family/atlas-file-revisions", params={"uri": address})
+    assert response.status_code == 200 and response.json() == {"current": current, "items": history}
