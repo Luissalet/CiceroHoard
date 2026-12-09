@@ -447,6 +447,10 @@ class FamilyPassage(BaseModel):
     text: str
 
 
+class FamilyDeck(FamilyPassage):
+    language: Language | None = None
+
+
 class DeckDuplicate(BaseModel):
     title: str | None = Field(None, min_length=1, max_length=200)
     slide_ids: list[str] | None = None

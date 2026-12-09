@@ -14,7 +14,7 @@ from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
-    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
+    Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyPassage, Language, Layout, MAX_BLOCKS, MAX_SLIDES,
     OutlineItemIn, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
@@ -161,6 +161,12 @@ def run_family_passage(svc: Services, args: FamilyPassageArgs) -> dict:
     from .family_sources import add_passage
 
     return add_passage(svc, args.deck_id, args.uri, args.title, args.text)
+
+
+def run_create_family_deck(svc: Services, args: FamilyDeck) -> dict:
+    from .family_sources import create_from_passage
+
+    return create_from_passage(svc, args.uri, args.title, args.text, args.language)
 
 
 class FamilySourceArgs(DeckIdArgs):
@@ -658,6 +664,8 @@ TOOLS: list[Tool] = [
          DeckIdArgs, _ann(False, False, True), run_family_publish),
     Tool("deck_archive_text", "Archive visible slide text as a family document. Archivar el texto de las diapositivas.",
          DeckIdArgs, _ann(False, False, True), run_family_archive),
+    Tool("deck_from_family_passage", "Prepare a deck with its first family source. Crear una presentación con su primera fuente.",
+         FamilyDeck, _ann(False, False, False), run_create_family_deck),
     Tool("deck_get",
          "One presentation with sources, outline and slides (summary or full). Ver presentación.\n"
          "Sinónimos: abrir presentación, estado, qué diapositivas hay, esquema.\nKeywords: deck, outline, slides, status.",

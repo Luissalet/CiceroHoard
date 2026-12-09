@@ -15,3 +15,5 @@ Usa `deck_duplicate` para crear una variante editable de una presentación exist
 `deck_list` admite una consulta por palabras del título y un filtro por estado. Sin filtros devuelve la biblioteca completa.
 
 Con `source_search_family` puedes buscar pasajes de la memoria central. Entrega el resultado a `source_add_family_passage` para incorporar ese texto y su dirección exacta a una presentación.
+
+`deck_from_family_passage` crea una presentación y su primera fuente en una sola operación a partir de un pasaje de la familia.

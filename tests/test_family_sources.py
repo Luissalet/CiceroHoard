@@ -53,3 +53,17 @@ def test_search_and_attach_the_selected_family_passage(client, monkeypatch):
     saved = client.get(f"/api/decks/{deck_id}/sources/{created['id']}").json()
     assert saved["text"] == passage["uri"] + "\n\n" + passage["text"]
     assert calls == ["example"]
+
+
+def test_create_deck_with_its_first_family_source(client):
+    route = "/api/decks/family"
+    body = {"uri": "hoard://kafka/document/sample#page:4", "title": "Sample report", "text": "The example recorded four results.", "language": "en"}
+    result = client.post(route, json=body)
+    assert result.status_code == 201, result.json()
+    deck, source = (result.json()[key] for key in ("deck", "source"))
+    assert deck["title"] == "Sample report" and deck["language"] == "en"
+    assert deck["sources"] == [source] and source["origin_uri"] == body["uri"]
+
+    rejected = client.post(route, json={**body, "text": " "})
+    assert rejected.status_code == 400
+    assert [item["id"] for item in client.get("/api/decks").json()["items"]] == [deck["id"]]

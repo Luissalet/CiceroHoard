@@ -7,7 +7,7 @@ import shutil
 from . import decks
 from .animations import AnimationStore
 from .errors import NotFound
-from .util import clip, jdump, jload, sha256_hex
+from .util import jdump, jload, sha256_hex
 
 
 def _copy_sources(svc, deck_id, copy_id, now):
@@ -145,5 +145,5 @@ def duplicate(svc, deck_id, title=None, slide_ids=None):
         for path in written:
             path.unlink(missing_ok=True)
         raise
-    svc.emit("cicero.deck.created", {"id": copy_id, "title": clip(title, 80), "ref": decks.deck_ref(copy_id)})
+    decks.emit_created(svc, copy_id, title)
     return decks.deck_view(svc, copy_id)

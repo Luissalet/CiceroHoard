@@ -119,7 +119,7 @@ def deck_view(svc: Any, deck_id: str) -> dict[str, Any]:
     return titles.annotate(svc, view)
 
 
-def create_deck(svc: Any, data: DeckCreate) -> dict[str, Any]:
+def create_deck(svc: Any, data: DeckCreate, *, announce: bool = True) -> dict[str, Any]:
     language = data.language or svc.default_language()
     theme = custom_themes.require(svc, data.theme) if data.theme else DEFAULT_THEME
     deck_id, ts = new_id(), svc.clock()
@@ -127,8 +127,13 @@ def create_deck(svc: Any, data: DeckCreate) -> dict[str, Any]:
         "INSERT INTO decks(id, title, brief, audience, tone, language, slide_count, theme, status, outline, created_ts, updated_ts) "
         "VALUES (?,?,?,?,?,?,?,?, 'draft', '[]', ?, ?)",
         (deck_id, data.title, data.brief, data.audience, data.tone, language, data.slide_count, theme, ts, ts))
-    svc.emit("cicero.deck.created", {"id": deck_id, "title": clip(data.title, 80), "ref": deck_ref(deck_id)})
+    if announce:
+        emit_created(svc, deck_id, data.title)
     return deck_view(svc, deck_id)
+
+
+def emit_created(svc: Any, deck_id: str, title: str) -> None:
+    svc.emit("cicero.deck.created", {"id": deck_id, "title": clip(title, 80), "ref": deck_ref(deck_id)})
 
 
 def list_decks(svc: Any, query: str = "", status: str | None = None) -> dict[str, Any]:

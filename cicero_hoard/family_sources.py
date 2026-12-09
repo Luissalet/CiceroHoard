@@ -6,6 +6,7 @@ from . import decks
 from .errors import CiceroError, NotFound
 from .extract import MAX_TEXT_CHARS, normalize_text
 from .hoard_link import fam_know, fam_open
+from .models import DeckCreate
 
 
 def _memory_excerpt(address, app):
@@ -78,14 +79,30 @@ def search(query):
 
 
 def add_passage(svc, deck_id, address, title, text):
-    deck = decks._deck_row(svc, deck_id)
+    language = decks._deck_row(svc, deck_id)["language"]
+    title = _passage_title(address, title, language)
+    return _attach(svc, deck_id, address, title, text, match_text=True)
+
+
+def create_from_passage(svc, address, title, text, language=None):
+    language = language or svc.default_language()
+    title = _passage_title(address, title, language)
+    data = DeckCreate(title=title[:200], language=language)
+    with svc.db.transaction():
+        deck_id = decks.create_deck(svc, data, announce=False)["id"]
+        source = _attach(svc, deck_id, address, title, text, link=False)
+    decks.emit_created(svc, deck_id, data.title)
+    _link(svc, deck_id, address, title)
+    return {"deck": decks.deck_view(svc, deck_id), "source": source}
+
+
+def _passage_title(address, title, language):
     if not fam_open.parse(address):
         raise CiceroError("Enter a family address (hoard://app/type/id).", code="source_address")
-    fallback = "Fuente de la familia" if deck["language"] == "es" else "Family source"
-    return _attach(svc, deck_id, address, title or fallback, text, match_text=True)
+    return title.strip() or ("Fuente de la familia" if language == "es" else "Family source")
 
 
-def _attach(svc, deck_id, address, title, text, *, match_text=False):
+def _attach(svc, deck_id, address, title, text, *, match_text=False, link=True):
     if not text.strip():
         raise CiceroError("There is no readable text for this address.", code="source_empty")
     content = f"{address}\n\n{text}"
@@ -100,5 +117,10 @@ def _attach(svc, deck_id, address, title, text, *, match_text=False):
             return decks._source_dict(source)
         item = decks.add_source_text(svc, deck_id, title[:300], content, "markdown")
         svc.db.execute("UPDATE sources SET origin_uri = ? WHERE id = ?", (address, item["id"]))
-    svc.refs_link(decks.deck_ref(deck_id), address, "uses_source", to_label=title[:80])
+    if link:
+        _link(svc, deck_id, address, title)
     return {**item, "origin_uri": address}
+
+
+def _link(svc, deck_id, address, title):
+    svc.refs_link(decks.deck_ref(deck_id), address, "uses_source", to_label=title[:80])

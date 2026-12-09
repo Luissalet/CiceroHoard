@@ -169,7 +169,7 @@ export default function Decks() {
           </div>
         </form>
       )}
-      {items.length > 0 && <FamilySearch decks={items} />}
+      {!list.loading && !list.error && <FamilySearch decks={items} />}
       {list.loading && <Busy label={t("loading")} />}
       {list.error && <Empty>
         <p role="alert">{list.error.code === "network" ? t("network_error") : list.error.message}</p>
