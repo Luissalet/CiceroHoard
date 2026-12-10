@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useApp } from '../../App.jsx';
-import { Busy, useAsync } from '../../components/ui.jsx';
+import { Busy, Field, useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 
 const labels = {
   es: { title: 'Entregas recibidas', loading: 'Leyendo entregas…', empty: 'Aún no hay entregas recibidas.',
+    query: 'Buscar entregas', search: 'Buscar', clear: 'Limpiar búsqueda', noMatches: 'No hay entregas que coincidan.',
     error: 'No se han podido leer las entregas.', sections: 'Secciones', style: 'Variante de estilo', figure: 'Figura renovada',
     previous: 'Anterior', next: 'Siguiente', refresh: 'Actualizar lista', source: 'Origen', revision: 'Revisión', slide: 'Diapositiva' },
   en: { title: 'Received deliveries', loading: 'Loading deliveries…', empty: 'No deliveries received yet.',
+    query: 'Search deliveries', search: 'Search', clear: 'Clear search', noMatches: 'No matching deliveries.',
     error: 'Could not load deliveries.', sections: 'Sections', style: 'Style variant', figure: 'Updated figure',
     previous: 'Previous', next: 'Next', refresh: 'Refresh list', source: 'Source', revision: 'Revision', slide: 'Slide' },
 };
@@ -24,20 +26,47 @@ export default function FamilyInbox({ deckId }) {
 
 function ReceiptList({ copy, lang, deckId }) {
   const [pages, setPages] = useState([0]);
+  const [draft, setDraft] = useState('');
+  const [filter, setFilter] = useState('');
   const offset = pages.at(-1);
   const receipts = useAsync(async () => {
     const query = new URLSearchParams({ offset });
     if (deckId) query.set('deck_id', deckId);
+    if (filter) query.set('query', filter);
     const response = await fetch('/api/family/deliveries?' + query);
     if (!response.ok) throw new Error();
     return response.json();
-  }, [deckId, offset]);
+  }, [deckId, offset, filter]);
   const items = receipts.data?.items || [];
+
+  function search(query) {
+    if (filter === query && offset === 0) receipts.reload();
+    else {
+      setPages([0]);
+      setFilter(query);
+    }
+  }
+
   return <div className="mt-3 space-y-3">
+    <form className="space-y-2" role="search" aria-label={copy.query} onSubmit={event => {
+      event.preventDefault();
+      search(draft.trim());
+    }}>
+      <Field label={copy.query}>
+        <input type="search" className="field" value={draft} onChange={event => setDraft(event.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className="btn btn-sm" disabled={receipts.loading}>{copy.search}</button>
+        {(draft || filter) && <button type="button" className="btn btn-sm" onClick={() => {
+          setDraft('');
+          search('');
+        }}>{copy.clear}</button>}
+      </div>
+    </form>
     {receipts.loading && <Busy label={copy.loading} />}
     {!receipts.loading && receipts.error && <p className="help" role="alert">{copy.error}</p>}
     {!receipts.loading && !receipts.error && <>{items.length === 0 ?
-      <p className="help">{copy.empty}</p> :
+      <p className="help" role="status">{filter ? copy.noMatches : copy.empty}</p> :
       <ul className="divide-y [overflow-wrap:anywhere]">{items.map(receipt => {
         const { origin, result, details } = receipt;
         const address = origin.locator ? origin.uri.split('#')[0] + '#' + encodeURIComponent(origin.locator) : origin.uri;

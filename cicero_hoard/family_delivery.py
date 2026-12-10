@@ -14,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 from . import decks
 from .errors import CiceroError
 from .hoard_link import fam_open
+from .hoard_link.text import fold
 from .models import ChartBlock
 from .util import jdump, jload, sha256_hex
 
@@ -80,17 +81,48 @@ def received(svc, request_id):
     return jload(row["receipt"], {}) if row else {"status": "missing", "request_id": request_id}
 
 
-def list_received(svc, deck_id=None, offset=0):
+def _matching_receipts(svc, scope, parameters, terms, offset, limit):
+    rows = svc.db.query(
+        """SELECT family_receipts.rowid AS id, request_id, decks.title,
+                  coalesce(json_extract(receipt, '$.details.origin.uri'),
+                           json_extract(receipt, '$.details.figure.file.uri')) AS uri,
+                  coalesce(json_extract(receipt, '$.details.origin.locator'),
+                           json_extract(receipt, '$.details.figure.file.locator')) AS locator,
+                  (SELECT group_concat(json_extract(section.value, '$.heading'), ' ')
+                   FROM json_each(envelope, '$.payload.sections') AS section) AS headings
+        """ + scope + " ORDER BY family_receipts.rowid DESC",
+        parameters,
+    )
+    matches = []
+    for row in rows:
+        uri = row["uri"] or ""
+        locator = row["locator"]
+        address = uri.partition("#")[0] + "#" + quote(locator, safe=":-_.") if locator else uri
+        text = fold(" ".join((row["request_id"], row["title"], row["headings"] or "", address, locator or "")), keep_length=False)
+        if all(term in text for term in terms):
+            matches.append(row["id"])
+    return matches[offset:offset + limit]
+
+
+def list_received(svc, deck_id=None, offset=0, query=""):
     page_size = 10
     offset = max(0, offset)
     target = f"hoard://cicero/deck/{deck_id}" if deck_id else None
-    rows = svc.db.query(
-        """SELECT receipt, envelope, decks.title FROM family_receipts
-           JOIN decks ON decks.id = json_extract(receipt, '$.details.deck_id')
-           WHERE ? IS NULL OR decks.id = ? OR json_extract(receipt, '$.details.target.uri') = ?
-           ORDER BY family_receipts.rowid DESC LIMIT ? OFFSET ?""",
-        (deck_id, deck_id, target, page_size + 1, offset),
-    )
+    scope = """FROM family_receipts JOIN decks ON decks.id = json_extract(receipt, '$.details.deck_id')
+               WHERE (? IS NULL OR decks.id = ? OR json_extract(receipt, '$.details.target.uri') = ?)"""
+    parameters = (deck_id, deck_id, target)
+    order = " ORDER BY family_receipts.rowid DESC"
+    select = "SELECT receipt, envelope, decks.title "
+    terms = fold(query, keep_length=False).split()
+    if terms:
+        ids = _matching_receipts(svc, scope, parameters, terms, offset, page_size + 1)
+        if not ids:
+            return {"items": [], "next_offset": None}
+        placeholders = ",".join("?" for _ in ids)
+        rows = svc.db.query(select + scope + f" AND family_receipts.rowid IN ({placeholders})" + order,
+                            (*parameters, *ids))
+    else:
+        rows = svc.db.query(select + scope + order + " LIMIT ? OFFSET ?", (*parameters, page_size + 1, offset))
     items = []
     for row in rows[:page_size]:
         receipt = jload(row["receipt"], {})

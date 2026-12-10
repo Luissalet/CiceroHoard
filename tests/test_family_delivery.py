@@ -661,3 +661,22 @@ def test_family_link_search_can_link_a_result_with_its_original_locator(client, 
     assert result == {"items": [{"uri": target + "#section:7", "label": "Example report"}]}
     stored = client.post(route + "/family-links", json=result["items"][0]).json()
     assert stored["uri"] == target + "#section:7" and stored["label"] == "Example report"
+
+
+def test_search_received_deliveries_finds_a_section_beyond_the_first_page(client):
+    def receive(heading, title, request_id):
+        section = {"key": "sample", "heading": heading, "body": "Fictitious notes.", "citations": [], "figures": []}
+        return client.post("/api/decks/family-sections", json=sample_envelope(
+            {"sections": [section], "deck_title": title}, request_id)).json()
+
+    earlier = receive("Diagnóstico técnico", "Sample results", "sample-history-old")
+    for n in range(10):
+        receive("Fictitious recent section", f"Sample {n}", f"sample-history-{n}")
+    page = client.get("/api/family/deliveries").json()
+    assert len(page["items"]) == 10 and page["next_offset"] == 10
+    assert all(item["request_id"] != earlier["request_id"] for item in page["items"])
+    result = client.get("/api/family/deliveries", params={"query": "diagnostico section:2"}).json()
+    assert result["next_offset"] is None
+    found, = result["items"]
+    assert found["request_id"] == earlier["request_id"]
+    assert found["sections"][0]["slide_ids"] == earlier["details"]["sections"][0]["slide_ids"]

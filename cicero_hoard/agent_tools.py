@@ -150,10 +150,11 @@ def run_family_atlas_revisions(svc: Services, args: AtlasRevisionHistoryArgs) ->
 class DeliveryListArgs(BaseModel):
     deck_id: str | None = None
     offset: int = 0
+    query: str = ""
 
 
 def run_family_deliveries(svc: Services, args: DeliveryListArgs) -> dict:
-    return list_received(svc, args.deck_id, args.offset)
+    return list_received(svc, args.deck_id, args.offset, args.query)
 
 
 def run_family_delivery_get(svc: Services, args: DeliveryLookupArgs) -> dict:

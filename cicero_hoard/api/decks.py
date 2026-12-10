@@ -56,8 +56,8 @@ def family_atlas_revisions(request: Request, uri: str):
 
 
 @router.get("/family/deliveries")
-def family_deliveries(request: Request, deck_id: str | None = None, offset: int = 0):
-    return tool(request, "family_deliveries", deck_id=deck_id, offset=offset)
+def family_deliveries(request: Request, deck_id: str | None = None, offset: int = 0, query: str = ""):
+    return tool(request, "family_deliveries", deck_id=deck_id, offset=offset, query=query)
 
 
 @router.get("/family/deliveries/{request_id}")

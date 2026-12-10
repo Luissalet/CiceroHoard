@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { go, useApp } from '../../App.jsx';
 import DeckRelations from './DeckRelations.jsx';
 import FamilyOutbox from './FamilyOutbox.jsx';
 import FamilyInbox from './FamilyInbox.jsx';
-import StyleVariant from './StyleVariant.jsx';
 import FamilyReceiptForm, { styleLabels } from './FamilyReceiptForm.jsx';
+
+const StyleVariant = lazy(() => import('./StyleVariant.jsx'));
 
 const labels = {
   es: { family: 'Familia', address: 'Dirección del elemento', add: 'Añadir como fuente',
@@ -22,7 +23,8 @@ const labels = {
 };
 
 export default function FamilyActions({ deckId }) {
-  const { lang, refresh } = useApp();
+  const { lang, refresh, t } = useApp();
+  const [familyOpened, setFamilyOpened] = useState(false);
   const copy = labels[lang] || labels.es;
   const [uri, setUri] = useState('');
   const [adding, setAdding] = useState(false);
@@ -69,7 +71,9 @@ export default function FamilyActions({ deckId }) {
   };
 
   return (
-    <details className="mt-2">
+    <details className="mt-2" onToggle={event => {
+      if (event.target === event.currentTarget && event.currentTarget.open) setFamilyOpened(true);
+    }}>
       <summary className="label cursor-pointer">{copy.family}</summary>
       <form className="mt-2 space-y-2" onSubmit={add}>
         <label className="block">
@@ -88,7 +92,9 @@ export default function FamilyActions({ deckId }) {
       <DeckRelations deckId={deckId} lang={lang} />
       <FamilyOutbox deckId={deckId} lang={lang} />
       <FamilyInbox deckId={deckId} />
-      <StyleVariant deckId={deckId} />
+      {familyOpened && <Suspense fallback={<p className="help" role="status">{t('loading')}</p>}>
+        <StyleVariant deckId={deckId} />
+      </Suspense>}
       <FamilyReceiptForm action={styleLabels} url={'/api/decks/' + encodeURIComponent(deckId) + '/family-style'}
                          referenceUrl={'/api/decks/' + encodeURIComponent(deckId) + '/family-ref'} />
     </details>
