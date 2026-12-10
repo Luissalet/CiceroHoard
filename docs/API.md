@@ -52,6 +52,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/family/atlas-file-revisions` | Query: uri | Current revision, if any, and the revision history reported by Atlas |
 | `GET /api/decks/{id}/slides/{slide_id}/family-chart-comparison` | Query: block_index, uri, optional revision, slide_revision, change_offset, series_index, row_number | Saved slide revision, exact file reference, chart sample and a page of positional changes |
 | `GET /api/decks/{id}/slides/{slide_id}/family-chart-comparison/csv` | Query: block_index, uri, optional revision, slide_revision, series_index, row_number, lang | CSV of every change matching the filter |
+| `POST /api/decks/{id}/slides/{slide_id}/family-chart-comparison/archive` | uri, block_index, dossier ref, optional revision, slide_revision, series_index, row_number, lang | Receipt for a dossier citation containing the filtered comparison |
 | `GET /api/family/atlas-chart-preview` | Query: uri, optional revision | Exact Atlas file reference and up to five rows of editable chart data |
 | `GET /api/family/deliveries` | Query: deck_id?, offset?, query? | Confirmed receipts matching presentation, section, source address or request ID, with origin, result, section links and next_offset |
 | `GET /api/family/deliveries/{request_id}` | | Confirmed family receipt or `status: missing` |

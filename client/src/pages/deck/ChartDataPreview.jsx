@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { Busy, Field, useAsync } from '../../components/ui.jsx';
+import ChartDossierShare from './ChartDossierShare.jsx';
 
 const labels = {
   es: { empty: 'Este gráfico no tiene datos.', error: 'No se han podido leer los datos del gráfico.',
@@ -58,6 +59,16 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
     <button className="btn-link" type="button" onClick={reload}>{t('retry')}</button>
   </p>;
 
+  async function sendComparison(filters, dossier) {
+    const params = comparisonParams(sourceRevision, { ...filters, slide_revision: data.slide_revision, lang });
+    const body = { ...Object.fromEntries(params), dossier };
+    const response = await fetch(route + '/archive', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error();
+    return response.json();
+  }
+
   const columns = data.series.flatMap((item, index) => {
     const name = item.name || local.series + ' ' + (index + 1);
     return [
@@ -70,7 +81,7 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
   return <section aria-label={copy.preview} className="min-w-0 space-y-2 rounded-lg border border-line p-3">
     <p className="font-semibold [overflow-wrap:anywhere]">{data.title}{data.unit && ' · ' + data.unit}</p>
     <p className="help [overflow-wrap:anywhere]">{local.revision + ' · ' + sourceRevision}</p>
-    <Changes initial={data.comparison} copy={local} requestPage={async options =>
+    <Changes initial={data.comparison} copy={local} lang={lang} sendComparison={sendComparison} requestPage={async options =>
       (await requestComparison(sourceRevision, { ...options, slide_revision: data.slide_revision })).comparison}
       downloadPath={filters => route + '/csv?' + comparisonParams(sourceRevision, { ...filters, slide_revision: data.slide_revision, lang })} />
     {data.sample_count ? <>
@@ -92,7 +103,7 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
 }
 
 
-function Changes({ initial, copy, requestPage, downloadPath }) {
+function Changes({ initial, copy, lang, requestPage, downloadPath, sendComparison }) {
   const [comparison, setComparison] = useState(initial);
   const [filters, setFilters] = useState({ series_index: '', row_number: '' });
   const [activeFilters, setActiveFilters] = useState(filters);
@@ -221,6 +232,8 @@ function Changes({ initial, copy, requestPage, downloadPath }) {
         {!!total && <button className="btn btn-sm min-h-11 sm:min-h-0" type="button" disabled={busy || downloadStatus === 'downloading'}
           onClick={downloadChanges}>{downloadStatus === 'downloading' ? copy.downloading : copy.download}</button>}
       </div>
+      {!!total && <ChartDossierShare key={JSON.stringify(activeFilters)} lang={lang} disabled={busy}
+        send={dossier => sendComparison(activeFilters, dossier)} />}
       {downloadStatus === 'downloadError' && <p className="help" role="alert">{copy.downloadError}</p>}
       {clipboard?.copied && <p className="help" role="status">{copy.copied}</p>}
       {clipboard?.text && <Field label={copy.copyFallback}>

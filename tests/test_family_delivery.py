@@ -1043,3 +1043,42 @@ def test_chart_csv_exports_all_filtered_differences_with_exact_revisions(client,
     assert (float(last.pop("Saved")), float(last.pop("Proposed"))) == (16.0, 116.0)
     assert last == {"Row": "16", "Series": "Count", "Field": "Value", "Data source": address + "#chart:2",
                     "Data revision": revision, "Slide revision": str(slide["revision"])}
+
+
+def test_chart_comparison_is_archived_with_its_source_and_requested_filter(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample chart dossier"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example chart", blocks=[{
+        "type": "chart", "categories": ["Sample A", "Sample B"],
+        "series": [{"name": "Count", "values": [2, 4]}],
+    }])
+    content = b'{"title":"Example data","categories":["Sample A","Sample B"],"series":[{"name":"Count","values":[7,11]}]}'
+    address = "hoard://atlas/file/sample-dossier"
+    revision = "sha256:" + sha256_hex(content)
+    dossier = {"uri": "hoard://kafka/dossier/synthetic", "revision": "sample-d1", "locator": "section:2"}
+    deliveries = []
+
+    def atlas(app, tool, args):
+        return {"ok": True, "result": {"state": "available", "ref": {"uri": address, "revision": revision},
+                                       "download_url": "/sample-data", "filename": "sample.json", "size_bytes": len(content)}}
+
+    def archive(svc, app, tool, args, reason):
+        assert (app, tool) == ("kafka", "kafka_dossier_add_citation")
+        assert args["dossier"] == "synthetic"
+        deliveries.append(args["citation"])
+        return {"status": "done", "request_id": "sample-receipt", "result": dossier, "outputs": [], "details": {}}
+
+    monkeypatch.setattr(client.svc, "family_call", atlas)
+    monkeypatch.setattr(family_delivery.fam_open, "apps", lambda: {"atlas": {"url": "http://localhost"}})
+    monkeypatch.setattr(family_delivery, "urlopen", lambda *args, **kwargs: io.BytesIO(content))
+    monkeypatch.setattr(family_outbox, "_proxy", archive)
+    route = f"/api/decks/{deck_id}/slides/{slide['id']}/family-chart-comparison/archive"
+    answer = client.post(route, json={"uri": address + "#chart:2", "revision": revision, "block_index": 0,
+                                      "slide_revision": slide["revision"], "row_number": 2, "dossier": dossier})
+    assert answer.status_code == 200 and answer.json()["result"] == dossier
+    citation, = deliveries
+    assert citation["source"] == {"uri": address, "revision": revision, "locator": "chart:2"}
+    assert citation["excerpt"].startswith("Source slide hoard://cicero/slide/" + slide["id"])
+    assert "2,Count,Value,4,11.0," in citation["excerpt"]
+    assert "1,Count,Value," not in citation["excerpt"]

@@ -519,6 +519,14 @@ def run_slide_family_chart_export(svc: Services, args: ChartExportArgs) -> dict:
                                 row_number=args.row_number, lang=args.lang)
 
 
+class ChartArchiveArgs(SlideRefArgs, family_outbox.ArchiveChartChangesBody):
+    pass
+
+
+def run_slide_family_chart_archive(svc: Services, args: ChartArchiveArgs) -> dict:
+    return family_outbox.archive_chart_changes(svc, args.deck_id, args.slide_id, args)
+
+
 def run_deck_figure_revisions(svc: Services, args: DeckIdArgs) -> dict:
     return review_figure_revisions(svc, args.deck_id)
 
@@ -1041,6 +1049,8 @@ TOOLS: list[Tool] = [
          ChartComparisonArgs, _ann(True), run_slide_family_chart_compare),
     Tool("slide_family_chart_export", "Export filtered chart changes as CSV. Exportar las diferencias del gráfico.",
          ChartExportArgs, _ann(True), run_slide_family_chart_export),
+    Tool("slide_family_chart_archive", "Send filtered chart changes to a dossier. Enviar cambios al expediente.",
+         ChartArchiveArgs, _ann(False, True, True), run_slide_family_chart_archive, timeout_s=120),
     Tool("family_atlas_chart_preview", "Read a sample of editable chart data from a specific Atlas file revision. Vista previa de datos.",
          AtlasFileAddress, _ann(True), run_family_atlas_chart_preview),
     Tool("family_deliveries", "List confirmed family arrivals with their origins and direct links. Ver entregas recibidas.",

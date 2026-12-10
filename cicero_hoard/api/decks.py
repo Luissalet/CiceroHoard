@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, Response
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassageBatch, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
 from ..family_delivery import Envelope
 from .. import decks
-from ..family_outbox import ArchiveDossierBody, RepeatSendBody, SendBody, preview_receipt_url
+from ..family_outbox import ArchiveChartChangesBody, ArchiveDossierBody, RepeatSendBody, SendBody, preview_receipt_url
 from ..figure_handoff import FigureAddition, FigureReplacement
 from ..section_handoff import SectionAppend, Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
@@ -231,6 +231,12 @@ def slide_family_chart_export(request: Request, deck_id: str, slide_id: str, blo
                   row_number=row_number, lang=lang)
     return Response(result["csv"].encode("utf-8-sig"), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{result["filename"]}"'})
+
+
+@router.post("/decks/{deck_id}/slides/{slide_id}/family-chart-comparison/archive")
+def slide_family_chart_archive(request: Request, deck_id: str, slide_id: str, body: ArchiveChartChangesBody):
+    return tool(request, "slide_family_chart_archive", deck_id=deck_id, slide_id=slide_id,
+                **body.model_dump(exclude_none=True))
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/family-figures")

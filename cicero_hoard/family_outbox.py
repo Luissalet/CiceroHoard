@@ -12,7 +12,8 @@ from pydantic import BaseModel, ValidationError
 
 from . import decks, family_delivery
 from .errors import CiceroError
-from .family_delivery import DeliveryProblem, Ref, Scope
+from .family_delivery import AtlasFileAddress, DeliveryProblem, Ref, Scope
+from .figure_handoff import ChartExportBody, export_chart_changes
 from .hoard_link import fam_open
 from .hoard_link.atomic import write_bytes_atomic
 from .hoard_link.text import fold
@@ -48,6 +49,10 @@ class ArchiveDossierBody(BaseModel):
     title: str
 
 
+class ArchiveChartChangesBody(ChartExportBody):
+    dossier: Ref
+
+
 class RepeatSendBody(BaseModel):
     slide_ids: list[str] | None = None
 
@@ -69,6 +74,35 @@ def prepare_archive_dossier(svc, deck_id, title):
     except (DeliveryProblem, ValidationError) as error:
         raise CiceroError("Could not prepare the document dossier.", code="dossier_unavailable") from error
     return {"reference": reference.model_dump(exclude_none=True)}
+
+
+def archive_chart_changes(svc, deck_id, slide_id, args: ArchiveChartChangesBody):
+    target = fam_open.parse(args.dossier.uri)
+    if not target or (target["app"], target["kind"]) != ("kafka", "dossier"):
+        raise CiceroError("Choose a document dossier.", code="dossier_required")
+    address = AtlasFileAddress(uri=args.uri, revision=args.revision, locator=args.locator)
+    report = export_chart_changes(svc, deck_id, slide_id, args.block_index, address,
+                                  slide_revision=args.slide_revision, series_index=args.series_index,
+                                  row_number=args.row_number, lang=args.lang)
+    slide_uri = f"hoard://cicero/slide/{slide_id}"
+    if args.lang == "es":
+        title = f"{report['title']} · Cambios del gráfico"
+        origin = f"Diapositiva de origen {slide_uri} · Revisión {report['slide_revision']}"
+    else:
+        title = f"{report['title']} · Chart changes"
+        origin = f"Source slide {slide_uri} · Revision {report['slide_revision']}"
+    try:
+        receipt = _proxy(svc, "kafka", "kafka_dossier_add_citation", {
+            "dossier": target["id"], "title": title,
+            "citation": {"source": report["source"], "excerpt": origin + "\n\n" + report["csv"]},
+        }, "Keep the chart comparison and its exact source in the document dossier")
+    except DeliveryProblem as error:
+        raise CiceroError("Could not send chart changes to the archive.", code="destination_unavailable") from error
+    destination = receipt.get("result") or {}
+    if receipt.get("status") != "done" or not destination.get("uri"):
+        raise CiceroError("The archive did not confirm the chart comparison.", code="destination_unavailable")
+    svc.refs_link(slide_uri, destination["uri"], "delivered_as")
+    return receipt
 
 
 def _archive_dossier_status(svc, detail, **kwargs):

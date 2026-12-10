@@ -89,6 +89,8 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 `slide_family_chart_export` devuelve en CSV todas las celdas que cambian según el filtro, con las revisiones exactas del archivo y la diapositiva.
 
+`slide_family_chart_archive` envía las diferencias filtradas como una cita del expediente elegido. Conserva la dirección, la revisión y el localizador de Atlas, así como la referencia a la diapositiva guardada. Devuelve el recibo del expediente.
+
 `family_atlas_chart_preview` consulta hasta cinco filas de un gráfico editable de Atlas. Devuelve las categorías, las series y la revisión exacta de origen. El editor usa esa revisión al aplicar la sustitución.
 
 `family_atlas_files` busca archivos registrados a partir de la dirección de un proyecto de Atlas. Devuelve sus títulos y direcciones. El editor usa ese catálogo para elegir el archivo antes de consultar sus revisiones.
