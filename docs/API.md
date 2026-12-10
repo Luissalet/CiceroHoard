@@ -55,6 +55,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/decks/{id}/slides/{slide_id}/chart-review-origin` | | Exact chart comparison, saved filters and link back to the source editor for a chart review slide |
 | `POST /api/decks/{id}/slides/{slide_id}/family-chart-comparison/review` | uri, block_index, optional revision, slide_revision, series_index, row_number, lang | Adds editable review slides with the exact source quote and returns their IDs and first editor link |
 | `POST /api/decks/{id}/slides/{slide_id}/family-chart-comparison/archive` | uri, block_index, dossier ref, optional revision, slide_revision, series_index, row_number, lang | Recorded receipt for a dossier citation, also available in the slide and deck delivery history |
+| `POST /api/family/deliveries/{request_id}/reuse-section` | deck_id, section_index (zero-based) | Imports the exact section from the original receipt and returns the new delivery receipt |
 | `GET /api/family/atlas-chart-preview` | Query: uri, optional revision | Exact Atlas file reference and up to five rows of editable chart data |
 | `GET /api/family/deliveries` | Query: deck_id?, offset?, query? | Confirmed receipts matching presentation, section, source address or request ID, with origin, result, section links and next_offset |
 | `GET /api/family/deliveries/{request_id}` | | Confirmed family receipt or `status: missing` |

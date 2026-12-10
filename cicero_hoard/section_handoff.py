@@ -7,7 +7,7 @@ from .errors import NotFound
 from .family_delivery import Asset, DeliveryProblem, Envelope, Quote
 from .hoard_link import fam_open
 from .models import DeckCreate, MAX_BLOCKS, MAX_SLIDES, MAX_TEXT_CHARS
-from .util import jdump
+from .util import jdump, jload
 
 
 class Section(BaseModel):
@@ -34,6 +34,11 @@ class SectionDestination(BaseModel):
 class SectionAppend(SectionBatch):
     target: SectionDestination
     after_slide_id: str | None = None
+
+
+class ReceivedSectionChoice(BaseModel):
+    deck_id: str
+    section_index: int
 
 
 def _prepare(svc, envelope):
@@ -141,3 +146,18 @@ def create(svc, envelope: Envelope[Sections]):
 
 def append(svc, envelope: Envelope[SectionAppend]):
     return _receive(svc, "append_family_sections", envelope, _write_append)
+
+
+def reuse_received_section(svc, request_id, args: ReceivedSectionChoice):
+    stored = svc.db.one("SELECT envelope, receipt FROM family_receipts WHERE request_id = ?", (request_id,))
+    if stored is None:
+        raise NotFound("The delivery receipt is no longer available.")
+    packet = jload(stored["envelope"], {})
+    receipt = jload(stored["receipt"], {})
+    sections = packet.get("payload", {}).get("sections", [])
+    if receipt.get("status") != "done" or not 0 <= args.section_index < len(sections):
+        raise NotFound("The received section is no longer available.")
+    reuse_id = family_delivery.fingerprint("reuse-section", [request_id, args.deck_id, args.section_index])
+    payload = {"target": {"uri": decks.deck_ref(args.deck_id)}, "sections": [sections[args.section_index]]}
+    request = Envelope[SectionAppend].model_validate({**packet, "request_id": reuse_id, "payload": payload})
+    return append(svc, request)

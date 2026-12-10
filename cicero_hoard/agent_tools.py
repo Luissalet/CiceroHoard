@@ -29,7 +29,10 @@ from .family_delivery import (
     AtlasFileAddress, Envelope, atlas_catalogue_files, atlas_chart_preview, atlas_project_files,
     atlas_revision_history, deck_ref as family_deck_ref, list_received, received,
 )
-from .section_handoff import SectionAppend, Sections, append as append_sections, create as create_sections
+from .section_handoff import (
+    ReceivedSectionChoice, SectionAppend, Sections, append as append_sections, create as create_sections,
+    reuse_received_section,
+)
 from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system, preview_design_system
 from . import custom_themes
 from . import craft_apps
@@ -121,6 +124,14 @@ class SourceRemoveArgs(SourceRefArgs):
 
 class DeckIdArgs(BaseModel):
     deck_id: str = DeckId
+
+
+class ReceivedSectionArgs(ReceivedSectionChoice):
+    request_id: str
+
+
+def run_reuse_family_section(svc: Services, args: ReceivedSectionArgs) -> dict:
+    return reuse_received_section(svc, args.request_id, args)
 
 
 class DeliveryLookupArgs(BaseModel):
@@ -1071,6 +1082,8 @@ TOOLS: list[Tool] = [
          ChartArchiveArgs, _ann(False, True, True), run_slide_family_chart_archive, timeout_s=120),
     Tool("family_atlas_chart_preview", "Read a sample of editable chart data from a specific Atlas file revision. Vista previa de datos.",
          AtlasFileAddress, _ann(True), run_family_atlas_chart_preview),
+    Tool("reuse_family_section", "Add a section from a receipt to another deck. Reutilizar sección recibida.",
+         ReceivedSectionArgs, _ann(False, True, True), run_reuse_family_section, timeout_s=120),
     Tool("family_deliveries", "List confirmed family arrivals with their origins and direct links. Ver entregas recibidas.",
          DeliveryListArgs, _ann(True), run_family_deliveries),
     Tool("family_delivery_get", "Recover a family delivery receipt by request ID. Consultar recibo.",

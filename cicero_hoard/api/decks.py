@@ -13,7 +13,7 @@ from ..family_delivery import Envelope
 from .. import decks
 from ..family_outbox import ArchiveChartChangesBody, ArchiveDossierBody, RepeatSendBody, SendBody, preview_receipt_url
 from ..figure_handoff import ChartExportBody, FigureAddition, FigureReplacement
-from ..section_handoff import SectionAppend, Sections
+from ..section_handoff import ReceivedSectionChoice, SectionAppend, Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
 from .deps import services, tool
 
@@ -65,6 +65,11 @@ def family_atlas_chart_preview(request: Request, uri: str, revision: str | None 
 @router.get("/family/deliveries")
 def family_deliveries(request: Request, deck_id: str | None = None, offset: int = 0, query: str = ""):
     return tool(request, "family_deliveries", deck_id=deck_id, offset=offset, query=query)
+
+
+@router.post("/family/deliveries/{request_id}/reuse-section")
+def family_delivery_reuse_section(request: Request, request_id: str, body: ReceivedSectionChoice):
+    return tool(request, "reuse_family_section", request_id=request_id, **body.model_dump())
 
 
 @router.get("/family/deliveries/{request_id}")

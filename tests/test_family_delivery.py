@@ -1254,3 +1254,39 @@ def test_chart_review_origin_keeps_revisions_and_filters_after_source_edit(clien
     params = {**request, "slide_revision": origin["slide_revision"]}
     comparison = client.get(route + f"{slide['id']}/family-chart-comparison", params=params).json()["comparison"]
     assert comparison["changes"] == [{"field": "values", "row": 1, "series": 1, "before": 2, "after": 7}]
+
+
+def test_reuse_received_section_recovers_the_original_citation_and_figure(client, monkeypatch):
+    from cicero_hoard import decks
+
+    target = client.post("/api/decks", json={"title": "Sample other presentation"}).json()["id"]
+    origin = {"uri": "hoard://writer/project/sample", "revision": "writer-r1", "locator": "section:2"}
+    data = b'{"categories":["Sample"],"series":[{"name":"Count","values":[7]}]}'
+    figure = {"uri": "hoard://atlas/file/sample-reuse", "revision": "sha256:" + sha256_hex(data), "locator": "chart:2"}
+    asset = {"file": figure, "mime": "application/json", "sha256": sha256_hex(data), "size_bytes": len(data)}
+    monkeypatch.setattr(family_delivery, "download", lambda svc, file: (data, "sample-chart.json"))
+    packet = {
+        "v": 1, "request_id": "sample-before-reuse", "flow_id": "sample-flow", "origin": origin,
+        "scope": {"sphere": "work"}, "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+        "payload": {"deck_title": "Sample received", "sections": [
+            {"key": "other", "heading": "Other section", "body": "Other material", "citations": [], "figures": []},
+            {"key": "selected", "heading": "Selected section", "body": "Original passage",
+             "citations": [{"source": origin, "excerpt": "Example citation"}], "figures": [asset]},
+        ]},
+    }
+    source = client.post("/api/decks/family-sections", json=packet).json()
+    assert source["status"] == "done"
+    source_slide, = source["details"]["sections"][1]["slide_ids"]
+    decks.patch_slide(client.svc, source["details"]["deck_id"], source_slide,
+                      {"blocks": [{"type": "text", "text": "Later editor change"}]})
+
+    route = "/api/family/deliveries/sample-before-reuse/reuse-section"
+    body = {"deck_id": target, "section_index": 1}
+    reused = client.post(route, json=body).json()
+    assert reused["status"] == "done" and reused["details"]["project"] == packet["project"]
+    assert client.post(route, json=body).json() == reused
+    slides = decks.deck_view(client.svc, target)
+    slide, = slides["slides"]
+    assert slide["title"] == "Selected section" and slide["blocks"][0]["text"] == "Original passage"
+    assert slide["blocks"][1]["series"][0]["values"] == [7]
+    assert [item["origin_quote"]["source"] for item in slides["sources"]] == [origin, figure]

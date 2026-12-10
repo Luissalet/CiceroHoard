@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { Busy, Field, useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
+
+const ReceivedSectionReuse = lazy(() => import('./ReceivedSectionReuse.jsx'));
 
 const labels = {
   es: { title: 'Entregas recibidas', loading: 'Leyendo entregas…', empty: 'Aún no hay entregas recibidas.',
@@ -77,11 +79,17 @@ function ReceiptList({ copy, lang, deckId }) {
           <FamilyLinks className="help" lang={lang}>{copy.source + ' · ' + address}</FamilyLinks>
           <p className="help" title={result.revision}>{copy.revision + ' · ' + result.revision.slice(0, 12)}</p>
           {receipt.sections.length > 0 && <ul className="space-y-1">
-            {receipt.sections.map((section, index) => <li key={index} className="flex flex-wrap gap-x-3">
-              {section.slide_ids.map((slideId, part) => <a key={slideId} href={editor + encodeURIComponent(slideId)}
-                className="inline-flex min-h-11 items-center underline sm:min-h-7">
-                {section.heading || copy.slide}{section.slide_ids.length > 1 ? ' · ' + (part + 1) : ''}
-              </a>)}
+            {receipt.sections.map((section, index) => <li key={index} className="space-y-1">
+              <div className="flex flex-wrap gap-x-3">
+                {section.slide_ids.map((slideId, part) => <a key={slideId} href={editor + encodeURIComponent(slideId)}
+                  className="inline-flex min-h-11 items-center underline sm:min-h-7">
+                  {section.heading || copy.slide}{section.slide_ids.length > 1 ? ' · ' + (part + 1) : ''}
+                </a>)}
+              </div>
+              <Suspense fallback={null}>
+                <ReceivedSectionReuse lang={lang} requestId={receipt.request_id} sourceDeckId={details.deck_id}
+                  sectionIndex={index} />
+              </Suspense>
             </li>)}
           </ul>}
         </li>;
