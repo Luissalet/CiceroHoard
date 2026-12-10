@@ -20,7 +20,7 @@ from .models import (
 from .services import Services
 from . import family_outbox
 from .figure_handoff import FigureAddition, FigureRevision, apply as apply_figure, figures as family_figures, insert as insert_figure
-from .slide_evidence import evidence as slide_evidence
+from .slide_evidence import deck_evidence, evidence as slide_evidence
 from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history, atlas_project_files
 from .section_handoff import SectionAppend, Sections, append as append_sections, create as create_sections
 from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system
@@ -394,6 +394,10 @@ class SlidesGenerateArgs(BaseModel):
 class SlideRefArgs(BaseModel):
     deck_id: str = DeckId
     slide_id: str = Field(..., min_length=1, max_length=40)
+
+
+def run_deck_evidence(svc: Services, args: DeckIdArgs) -> dict:
+    return deck_evidence(svc, args.deck_id)
 
 
 def run_slide_evidence(svc: Services, args: SlideRefArgs) -> dict:
@@ -896,6 +900,8 @@ TOOLS: list[Tool] = [
          FigureAddition, _ann(False, False, True), insert_figure, timeout_s=120),
     Tool("replace_family_figure", "Replace a saved figure or chart with an exact revision. Renovar una figura.",
          Envelope[FigureRevision], _ann(False, False, True), apply_figure, timeout_s=120),
+    Tool("deck_evidence", "List missing citations and visual provenance by slide. Consultar procedencia de la presentación.",
+         DeckIdArgs, _ann(True), run_deck_evidence),
     Tool("slide_evidence", "Read numeric source matches and visual references. Consultar cifras y procedencia.",
          SlideRefArgs, _ann(True), run_slide_evidence),
     Tool("slide_cite_family_passage", "Add and cite a family passage on a slide. Citar un pasaje.",

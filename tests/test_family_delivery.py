@@ -538,3 +538,21 @@ def test_section_origin_is_available_on_a_received_slide_without_citations(clien
         "request_id": request["request_id"], "section_key": "sample", "origin": request["origin"],
         "address": request["origin"]["uri"] + "#" + request["origin"]["locator"],
     }
+
+
+def test_deck_evidence_reports_missing_sources_for_each_slide(client):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample coverage"}).json()["id"]
+    source = decks.add_source_text(client.svc, deck_id, "Sample source", "The sample measured 42 points.")
+    opening = decks.add_slide(client.svc, deck_id, title="Example opening", sources=[source["id"]],
+                              blocks=[{"type": "text", "text": "The example recorded 42 points."}])
+    chart = decks.add_slide(client.svc, deck_id, title="Example visual", blocks=[
+        {"type": "chart", "chart": "bar", "title": "Synthetic chart",
+         "categories": ["Sample"], "series": [{"name": "Count", "values": [42]}]},
+    ])
+    result = client.get(f"/api/decks/{deck_id}/evidence").json()["items"]
+    assert [row["slide_id"] for row in result] == [opening["id"], chart["id"]]
+    assert result[0]["number_count"] == 1 and not result[0]["missing_numbers"]
+    assert result[1]["missing_numbers"] == ["42"]
+    assert result[1]["missing_visuals"] == [{"position": 1, "kind": "chart", "label": "Synthetic chart"}]

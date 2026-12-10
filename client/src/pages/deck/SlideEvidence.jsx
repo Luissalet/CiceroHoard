@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
 import { useAsync } from '../../components/ui.jsx';
@@ -78,11 +78,22 @@ function Evidence({ slide, lang, t, copy }) {
 
 export default function SlideEvidence({ slide, sourceIds, onSources, onCite, dirty }) {
   const { lang, t } = useApp();
-  const { deck, busy } = useDeck();
+  const { deck, busy, query } = useDeck();
   const copy = labels[lang] || labels.es;
-  const [open, setOpen] = useState(false);
+  const showEvidence = query?.has('evidence');
+  const [open, setOpen] = useState(!!showEvidence);
+  const panel = useRef(null);
+  useEffect(() => {
+    if (!showEvidence) return;
+    setOpen(true);
+    const frame = requestAnimationFrame(() => {
+      panel.current?.querySelector('summary')?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showEvidence]);
 
-  return <details className="panel" onToggle={event => setOpen(event.currentTarget.open)}>
+  return <details ref={panel} className="panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer font-semibold">{copy.title}</summary>
     {open && <div className="mt-3 space-y-3">
       <fieldset className="space-y-1">
