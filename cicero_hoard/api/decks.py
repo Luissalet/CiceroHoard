@@ -201,6 +201,11 @@ def deck_quick_preview(request: Request, deck_id: str, slide_id: str | None = No
     return tool(request, "deck_quick_preview", deck_id=deck_id, slide_id=slide_id)
 
 
+@router.get("/decks/{deck_id}/family-link-candidates")
+def deck_family_candidates(request: Request, deck_id: str, query: str = ""):
+    return tool(request, "deck_family_candidates", deck_id=deck_id, query=query)
+
+
 @router.get("/decks/{deck_id}/family-links")
 def deck_family_links(request: Request, deck_id: str):
     return tool(request, "deck_family_links", deck_id=deck_id)

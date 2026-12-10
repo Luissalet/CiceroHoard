@@ -75,6 +75,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/family-sends/{request_id}/repeat` | {slide_ids?} | Sends the current revision to a confirmed destination using its saved settings |
 | `POST /api/decks/{id}/family-sends/{request_id}/retry` | | Resume the saved send |
 | `GET /api/decks/{id}/quick-preview?slide_id=…` | | `{deck_id, slide, navigation: {previous_id, next_id, total}, preview_url, editor_url}` for the requested or first slide, or `{deck_id, slide: null}` |
+| `GET /api/decks/{id}/family-link-candidates` | query | Titles and exact addresses of family records found in central memory |
 | `GET /api/decks/{id}/family-links` | | `{items: [{uri, label, relation, removable}]}` with relationships from the Hub |
 | `POST /api/decks/{id}/family-links` | `{uri, label?}` | 201, the manual relationship and its precise address |
 | `DELETE /api/decks/{id}/family-links?uri=…` | | `{removed: true}` for a manual relationship |

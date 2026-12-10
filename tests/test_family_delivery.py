@@ -636,3 +636,28 @@ def test_design_system_preview_renders_the_selected_style_without_creating_a_dec
     assert "#223344" in preview["html"] and "Example opening" in preview["html"]
     assert client.get(route + "/family-ref").json() == target
     assert len(client.get("/api/decks").json()["items"]) == 1
+
+
+def test_family_link_search_can_link_a_result_with_its_original_locator(client, monkeypatch):
+    from cicero_hoard import deck_relations
+
+    deck_id = client.post("/api/decks", json={"title": "Sample relations"}).json()["id"]
+    root = f"hoard://cicero/deck/{deck_id}"
+    target = "hoard://writer/project/sample"
+    hits = [{"uri": root, "title": "Example review"}, {"uri": target, "title": "Example report", "locator": "section:7"}]
+
+    def read(query, **options):
+        assert query == "report" and options["with_title"] and options["granularity"] == "document"
+        return {"ok": True, "result": {"hits": hits}}
+
+    def link(from_uri, to_uri, rel, **labels):
+        assert (from_uri, to_uri, rel, labels["note"]) == (root, target, "presentation_link", "locator:section:7")
+        return {"ok": True, "edge": {"from": from_uri, "to": to_uri, "rel": rel, **labels}}
+
+    monkeypatch.setattr(deck_relations.fam_know, "recall", read)
+    monkeypatch.setattr(client.svc, "refs_link", link)
+    route = f"/api/decks/{deck_id}"
+    result = client.get(route + "/family-link-candidates", params={"query": "report"}).json()
+    assert result == {"items": [{"uri": target + "#section:7", "label": "Example report"}]}
+    stored = client.post(route + "/family-links", json=result["items"][0]).json()
+    assert stored["uri"] == target + "#section:7" and stored["label"] == "Example report"

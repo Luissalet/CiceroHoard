@@ -3,7 +3,9 @@ import FamilyLinks from '../../components/FamilyLinks.jsx';
 
 const labels = {
   es: { title: 'Relaciones de la presentación', address: 'Dirección para relacionar',
-    add: 'Relacionar elemento', adding: 'Relacionando…', loading: 'Cargando relaciones…',
+    query: 'Buscar un elemento de la familia', search: 'Buscar', searching: 'Buscando en la memoria central…',
+    searchFailed: 'La memoria central no ha podido responder.', noMatches: 'No se han encontrado elementos.',
+    add: 'Relacionar elemento', adding: 'Relacionando…', saved: 'Relación guardada.', loading: 'Cargando relaciones…',
     empty: 'Aún no hay elementos relacionados.', retry: 'Reintentar',
     unavailable: 'El Hub no ha podido cargar las relaciones.',
     saveFailed: 'No se ha podido guardar la relación. Inténtalo de nuevo.',
@@ -12,7 +14,9 @@ const labels = {
     remove: 'Quitar relación', removing: 'Quitando relación…',
     presentation_link: 'Relación directa', uses_source: 'Fuente', archived_as: 'Archivo', other: 'Relacionado' },
   en: { title: 'Presentation relationships', address: 'Address to link',
-    add: 'Link item', adding: 'Linking…', loading: 'Loading relationships…',
+    query: 'Find a family item', search: 'Search', searching: 'Searching central memory…',
+    searchFailed: 'Central memory could not answer.', noMatches: 'No matching items.',
+    add: 'Link item', adding: 'Linking…', saved: 'Relationship saved.', loading: 'Loading relationships…',
     empty: 'There are no related items yet.', retry: 'Retry',
     unavailable: 'The Hub could not load relationships.',
     saveFailed: 'Could not save the relationship. Try again.',
@@ -28,7 +32,11 @@ export default function DeckRelations({ deckId, lang }) {
   const [items, setItems] = useState([]);
   const [loadState, setLoadState] = useState('');
   const [address, setAddress] = useState('');
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState(null);
+  const [searchState, setSearchState] = useState('');
   const [pending, setPending] = useState('');
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
 
   async function load() {
@@ -44,15 +52,31 @@ export default function DeckRelations({ deckId, lang }) {
     }
   }
 
-  async function add(event) {
+  async function search(event) {
     event.preventDefault();
+    setSearchState('searching');
+    setHits(null);
+    try {
+      const params = new URLSearchParams({ query: query.trim() });
+      const url = '/api/decks/' + encodeURIComponent(deckId) + '/family-link-candidates?' + params;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error();
+      setHits((await response.json()).items);
+      setSearchState('');
+    } catch {
+      setSearchState('searchFailed');
+    }
+  }
+
+  async function add(uri, label = '') {
     setPending('adding');
     setError('');
+    setSaved(false);
     try {
       const response = await fetch(route, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uri: address.trim() }),
+        body: JSON.stringify({ uri, label }),
       });
       const item = await response.json();
       if (!response.ok) {
@@ -64,7 +88,8 @@ export default function DeckRelations({ deckId, lang }) {
         ...current.filter(link => !(link.removable && link.uri.split('#')[0] === root)),
         item,
       ]);
-      setAddress('');
+      setAddress(current => current.trim() === uri ? '' : current);
+      setSaved(true);
     } catch {
       setError('saveFailed');
     } finally {
@@ -75,6 +100,7 @@ export default function DeckRelations({ deckId, lang }) {
   async function remove(item) {
     setPending(item.uri);
     setError('');
+    setSaved(false);
     try {
       const response = await fetch(route + '?' + new URLSearchParams({ uri: item.uri }), { method: 'DELETE' });
       if (!response.ok) throw new Error();
@@ -118,7 +144,26 @@ export default function DeckRelations({ deckId, lang }) {
             ))}
           </ul>
         )}
-        <form className="space-y-2" onSubmit={add}>
+        <form className="space-y-2" role="search" aria-label={copy.query} onSubmit={search}>
+          <label className="block">
+            <span className="label">{copy.query}</span>
+            <input type="search" className="field" value={query} onChange={event => setQuery(event.target.value)} />
+          </label>
+          <button type="submit" className="btn btn-sm" disabled={!query.trim() || searchState === 'searching'}>
+            {copy.search}
+          </button>
+        </form>
+        {searchState && <p className="help" role={searchState === 'searchFailed' ? 'alert' : 'status'}>{copy[searchState]}</p>}
+        {hits?.length === 0 && <p className="help" role="status">{copy.noMatches}</p>}
+        {!!hits?.length && <ul className="divide-y">
+          {hits.map(hit => <li key={hit.uri} className="space-y-1 py-2 [overflow-wrap:anywhere]">
+            {hit.label && <p className="font-semibold">{hit.label}</p>}
+            <FamilyLinks className="help" lang={lang}>{hit.uri}</FamilyLinks>
+            <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!pending || loadState === 'loading'}
+              aria-label={copy.add + ' · ' + (hit.label || hit.uri)} onClick={() => add(hit.uri, hit.label)}>{copy.add}</button>
+          </li>)}
+        </ul>}
+        <form className="space-y-2" onSubmit={event => { event.preventDefault(); add(address.trim()); }}>
           <label className="block">
             <span className="label">{copy.address}</span>
             <input className="field" placeholder="hoard://…" required value={address}
@@ -128,6 +173,7 @@ export default function DeckRelations({ deckId, lang }) {
             {pending === 'adding' ? copy.adding : copy.add}
           </button>
         </form>
+        {saved && <p className="help" role="status">{copy.saved}</p>}
         {error && <p className="help" role="alert">{copy[error]}</p>}
       </div>
     </details>

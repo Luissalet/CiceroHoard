@@ -228,6 +228,16 @@ class DeckFamilyLinkArgs(DeckIdArgs, FamilyLinkBody):
     pass
 
 
+class DeckFamilyCandidateArgs(DeckIdArgs):
+    query: str = ""
+
+
+def run_deck_family_candidates(svc: Services, args: DeckFamilyCandidateArgs) -> dict:
+    from .deck_relations import candidates
+
+    return candidates(svc, args.deck_id, args.query)
+
+
 def run_deck_family_links(svc: Services, args: DeckIdArgs) -> dict:
     from .deck_relations import list_links
 
@@ -955,6 +965,8 @@ TOOLS: list[Tool] = [
          SlideSearchArgs, _ann(True), run_slide_search),
     Tool("deck_quick_preview", "Find a slide to preview and open directly in the editor. Vista previa rápida.",
          DeckQuickPreviewArgs, _ann(True), run_deck_quick_preview),
+    Tool("deck_family_candidates", "Find family records that can be linked to the presentation. Buscar elementos para relacionar.",
+         DeckFamilyCandidateArgs, _ann(True), run_deck_family_candidates),
     Tool("deck_family_links", "List records linked to a presentation across the family. Ver relaciones de familia.",
          DeckIdArgs, _ann(True), run_deck_family_links),
     Tool("deck_family_link_add", "Link a presentation to another record. Relacionar una presentación.",
