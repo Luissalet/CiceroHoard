@@ -1060,7 +1060,7 @@ TOOLS: list[Tool] = [
          SlideRefArgs, _ann(True), run_slide_evidence),
     Tool("slide_cite_family_passage", "Add and cite a family passage on a slide. Citar un pasaje.",
          CiteFamilyPassageArgs, _ann(False, False, True), run_slide_cite_family_passage),
-    Tool("deck_figure_revisions", "Compare the recorded Atlas revisions of presentation figures with their current files. Consultar vigencia de figuras.",
+    Tool("deck_figure_revisions", "Compare saved figure revisions with current Atlas files. Consultar vigencia de figuras.",
          DeckIdArgs, _ann(True), run_deck_figure_revisions, timeout_s=120),
     Tool("slide_family_figures", "Read the exact family figure revisions of a slide. Consultar figuras.",
          SlideRefArgs, _ann(True), run_slide_family_figures),
