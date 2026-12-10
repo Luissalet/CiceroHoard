@@ -73,6 +73,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/style-variant` | {tokens_id, mode?} | Confirmed receipt for the editable variant with the selected design-system palette and fonts |
 | `POST /api/decks/{id}/slides/{slide_id}/family-sends` | Same destination settings as the deck send | Sends only the specified slide and returns the destination receipt |
 | `GET /api/decks/{id}/slides/{slide_id}/family-sends` | | Recorded sends that included the slide, with the original slide reference and destination receipt |
+| `GET /api/decks/{id}/figure-revisions` | | Saved figure references and current Atlas revisions by slide and block |
 | `GET /api/decks/{id}/family-sends` | | Saved send receipts and destination references |
 | `POST /api/decks/{id}/family-sends` | `{destination, project, scope?, request_id?, flow_id?, slide_ids?, ...}` | Sends PDF to a `dossier`, the chosen `slide_id` to a campaign, or a board with `duration_ms` and `frame_rate` |
 | `POST /api/decks/{id}/family-sends/{request_id}/repeat` | {slide_ids?} | Sends the current revision to a confirmed destination using its saved settings |

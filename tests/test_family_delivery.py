@@ -757,3 +757,35 @@ def test_atlas_chart_preview_reads_a_sample_of_the_exact_revision(client, monkey
     }
     assert calls == [("atlas", "atlas_file_revision", None), ("atlas", "atlas_file_download", revision)]
     assert client.svc.db.one("SELECT count(*) AS total FROM family_receipts")["total"] == 0
+
+
+def test_deck_figure_revisions_compares_each_atlas_file_once(client, monkeypatch):
+    from cicero_hoard import decks, visual_provenance
+
+    deck_id = client.post("/api/decks", json={"title": "Sample chart revisions"}).json()["id"]
+    source_uri = "hoard://atlas/file/sample-chart"
+    current = "sha256:" + "a" * 64
+    calls = []
+
+    for index, revision in enumerate(("sha256:" + "b" * 64, current)):
+        block = {"id": "sample-chart", "type": "chart", "title": f"Sample {index + 1}",
+                 "categories": ["Sample"], "series": [{"name": "Count", "values": [index]}]}
+        slide = decks.add_slide(client.svc, deck_id, title=f"Example {index + 1}", blocks=[block])
+        visual_provenance.remember(client.svc, slide["id"], slide["blocks"][0], {
+            "file": {"uri": source_uri, "revision": revision, "locator": "chart:2"},
+            "mime": "application/json", "sha256": revision[7:], "size_bytes": 100,
+        })
+
+    def proxy(app, tool, args):
+        calls.append((app, tool, args["file_id"]))
+        return {"ok": True, "result": {"state": "available", "ref": {"uri": source_uri, "revision": current},
+                                       "filename": "sample.json", "size_bytes": 100}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    response = client.get(f"/api/decks/{deck_id}/figure-revisions")
+    assert response.status_code == 200
+    older, up_to_date = response.json()["items"]
+    assert older["slide_position"] == 1 and older["block_id"] == "sample-chart"
+    assert older["source"]["revision"] != older["current_revision"] == current
+    assert up_to_date["source"]["revision"] == up_to_date["current_revision"]
+    assert calls == [("atlas", "atlas_file_revision", "sample-chart")]

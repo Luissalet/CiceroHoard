@@ -1,11 +1,14 @@
 """Add or replace a slide visual from an exact family file revision."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 from pydantic import BaseModel, ValidationError
 
 from . import decks, family_delivery, visual_provenance
 from .family_delivery import Asset, AtlasFileAddress, DeliveryProblem, Envelope, Ref
 from .hoard_link import fam_open
 from .models import ChartBlock, MAX_BLOCKS
+from .util import jload
 
 
 class FigureInput(BaseModel):
@@ -116,3 +119,42 @@ def figures(svc, deck_id, slide_id):
     slide = decks.get_slide(svc, deck_id, slide_id)
     return {"items": visual_provenance.visible(svc, slide_id, slide["blocks"]),
             **family_delivery.project_context(svc, deck_id)}
+
+
+def _current_revision(svc, uri):
+    try:
+        return family_delivery.resolve_atlas_asset(svc, AtlasFileAddress(uri=uri)).file.revision
+    except DeliveryProblem:
+        return None
+
+
+def review_revisions(svc, deck_id):
+    decks._deck_row(svc, deck_id)
+    rows = svc.db.query(
+        "SELECT id, title, position, blocks FROM slides WHERE deck_id = ? "
+        "AND EXISTS (SELECT 1 FROM family_figures WHERE slide_id = slides.id) ORDER BY position",
+        (deck_id,),
+    )
+    items = []
+    for row in rows:
+        blocks = jload(row["blocks"], [])
+        saved = {item["block_id"]: item["asset"]["file"] for item in visual_provenance.visible(svc, row["id"], blocks)}
+        for position, block in enumerate(blocks, 1):
+            ref = saved.get(block.get("id"))
+            if not ref:
+                continue
+            parsed = fam_open.parse(ref["uri"])
+            if not parsed or (parsed["app"], parsed["kind"]) != ("atlas", "file"):
+                continue
+            items.append({
+                "slide_id": row["id"], "slide_title": row["title"], "slide_position": row["position"],
+                "block_id": block["id"], "block_position": position, "kind": block["type"],
+                "label": block.get("caption") or block.get("title") or "", "source": ref, "file_uri": parsed["uri"],
+            })
+    if items:
+        files = list(dict.fromkeys(item["file_uri"] for item in items))
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            latest = dict(zip(files, executor.map(lambda uri: _current_revision(svc, uri), files)))
+        for item in items:
+            item["current_revision"] = latest[item.pop("file_uri")]
+    return {"items": items}
