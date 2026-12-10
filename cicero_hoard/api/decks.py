@@ -12,7 +12,7 @@ from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDec
 from ..family_delivery import Envelope
 from .. import decks
 from ..family_outbox import ArchiveChartChangesBody, ArchiveDossierBody, RepeatSendBody, SendBody, preview_receipt_url
-from ..figure_handoff import FigureAddition, FigureReplacement
+from ..figure_handoff import ChartExportBody, FigureAddition, FigureReplacement
 from ..section_handoff import SectionAppend, Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
 from .deps import services, tool
@@ -231,6 +231,12 @@ def slide_family_chart_export(request: Request, deck_id: str, slide_id: str, blo
                   row_number=row_number, lang=lang)
     return Response(result["csv"].encode("utf-8-sig"), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{result["filename"]}"'})
+
+
+@router.post("/decks/{deck_id}/slides/{slide_id}/family-chart-comparison/review")
+def slide_family_chart_review(request: Request, deck_id: str, slide_id: str, body: ChartExportBody):
+    return tool(request, "slide_family_chart_review", deck_id=deck_id, slide_id=slide_id,
+                **body.model_dump(exclude_none=True))
 
 
 @router.post("/decks/{deck_id}/slides/{slide_id}/family-chart-comparison/archive")

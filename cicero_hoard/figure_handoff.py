@@ -12,7 +12,7 @@ from .errors import CiceroError
 from .family_delivery import Asset, AtlasFileAddress, DeliveryProblem, Envelope, Ref
 from .hoard_link import fam_open
 from .models import ChartBlock, MAX_BLOCKS
-from .util import jload
+from .util import jdump, jload
 
 
 class ChartSelection(AtlasFileAddress):
@@ -159,6 +159,47 @@ def export_chart_changes(svc, deck_id, slide_id, block_index, address, *, slide_
         writer.writerow((change["row"], series[index - 1] if index else "", copy[change["field"]], old, new, *provenance))
     return {"csv": stream.getvalue(), "filename": copy["filename"], "title": data["title"], "source": data["source"],
             "slide_revision": data["slide_revision"], "row_count": comparison["change_count"]}
+
+
+def add_chart_review_slides(svc, deck_id, slide_id, args: ChartExportBody):
+    address = AtlasFileAddress(uri=args.uri, revision=args.revision, locator=args.locator)
+    report = export_chart_changes(svc, deck_id, slide_id, args.block_index, address,
+                                  slide_revision=args.slide_revision, series_index=args.series_index,
+                                  row_number=args.row_number, lang=args.lang)
+    if not report["row_count"]:
+        raise CiceroError("The chart comparison has no matching changes.", code="chart_changes_empty")
+    reader = csv.reader(io.StringIO(report["csv"], newline=""))
+    headers = next(reader)[:5]
+    rows = [[cell[:240] for cell in row[:5]] for row in reader]
+    title = "Cambios del gráfico" if args.lang == "es" else "Chart changes"
+    source = Ref.model_validate(report["source"])
+    baseline = family_delivery.slide_ref({"id": slide_id, "revision": report["slide_revision"]})
+    origin = Ref.model_validate(baseline)
+    note = (f"Diapositiva de origen {origin.address()} · Revisión {origin.revision}" if args.lang == "es"
+            else f"Source slide {origin.address()} · Revision {origin.revision}")
+    record = family_delivery.Quote(source=source, excerpt=note + "\n\n" + report["csv"])
+    quote_json = jdump(record.model_dump(exclude_none=True))
+    batch_key = family_delivery.fingerprint("chart-review", [baseline, title, quote_json])
+    rows_per_slide = 7
+    with svc.db.transaction():
+        existing = svc.db.one(
+            "SELECT s.id FROM sources AS s JOIN family_quotes AS q ON q.source_id = s.id "
+            "WHERE s.deck_id = ? AND q.quote = ? ORDER BY s.id LIMIT 1", (deck_id, quote_json),
+        )
+        source_id = existing["id"] if existing else family_delivery.save_quote(svc, deck_id, record, report["title"][:200])
+        pages = []
+        for offset in range(0, len(rows), rows_per_slide):
+            page = rows[offset:offset + rows_per_slide]
+            end = offset + len(page)
+            pages.append({
+                "title": f"{title} · {offset + 1}–{end} / {len(rows)}", "layout": "bullets",
+                "blocks": [{"type": "table", "headers": headers, "rows": page, "title": report["title"][:200]}],
+                "notes": note, "sources": [source_id],
+            })
+        result = decks.add_slide_batch(svc, deck_id, batch_key, pages)
+    ids = result["receipt"]["slide_ids"]
+    return {"slide_ids": ids, "source_id": source_id, "replayed": result["replayed"],
+            "open_url": f"#/deck/{deck_id}/slides?slide={ids[0]}"}
 
 
 def _replacement_index(blocks, request):

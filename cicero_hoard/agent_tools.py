@@ -20,7 +20,7 @@ from .models import (
 from .services import Services
 from . import family_outbox
 from .figure_handoff import (
-    ChartExportBody, ChartSelection, FigureAddition, FigureReplacement, apply as apply_figure,
+    ChartExportBody, ChartSelection, FigureAddition, FigureReplacement, add_chart_review_slides, apply as apply_figure,
     compare_chart, figures as family_figures,
     export_chart_changes, insert as insert_figure, review_revisions as review_figure_revisions,
 )
@@ -517,6 +517,10 @@ def run_slide_family_chart_export(svc: Services, args: ChartExportArgs) -> dict:
     return export_chart_changes(svc, args.deck_id, args.slide_id, args.block_index, address,
                                 slide_revision=args.slide_revision, series_index=args.series_index,
                                 row_number=args.row_number, lang=args.lang)
+
+
+def run_slide_family_chart_review(svc: Services, args: ChartExportArgs) -> dict:
+    return add_chart_review_slides(svc, args.deck_id, args.slide_id, args)
 
 
 class ChartArchiveArgs(SlideRefArgs, family_outbox.ArchiveChartChangesBody):
@@ -1049,6 +1053,8 @@ TOOLS: list[Tool] = [
          ChartComparisonArgs, _ann(True), run_slide_family_chart_compare),
     Tool("slide_family_chart_export", "Export filtered chart changes as CSV. Exportar las diferencias del gráfico.",
          ChartExportArgs, _ann(True), run_slide_family_chart_export),
+    Tool("slide_family_chart_review", "Add editable slides from filtered chart changes. Añadir diapositivas de revisión.",
+         ChartExportArgs, _ann(False, True, False), run_slide_family_chart_review),
     Tool("slide_family_chart_archive", "Send filtered chart changes to a dossier. Enviar cambios al expediente.",
          ChartArchiveArgs, _ann(False, True, True), run_slide_family_chart_archive, timeout_s=120),
     Tool("family_atlas_chart_preview", "Read a sample of editable chart data from a specific Atlas file revision. Vista previa de datos.",

@@ -1121,3 +1121,42 @@ def test_slide_receipt_resumes_the_original_delivery_after_a_slide_edit(client, 
     assert uploads == [True] and len(sent) == 2 and sent[0] == sent[1]
     item, = client.get(sent_route).json()["items"]
     assert item["receipt"] == resumed and item["source"] == family_delivery.slide_ref(slide)
+
+
+def test_chart_review_slides_keep_editable_tables_and_exact_source(client, monkeypatch):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample chart review"}).json()["id"]
+    categories = [f"Sample {i}" for i in range(1, 10)]
+    block = {"type": "chart", "categories": categories, "series": [{"name": "Count", "values": list(range(1, 10))}]}
+    slide = decks.add_slide(client.svc, deck_id, title="Example chart", blocks=[block])
+    proposal = {**block, "series": [{"name": "Count", "values": list(range(11, 20))}]}
+    content = family_delivery.jdump(proposal).encode()
+    address = "hoard://atlas/file/sample-review"
+    revision = "sha256:" + sha256_hex(content)
+
+    def proxy(app, tool, args):
+        return {"ok": True, "result": {"state": "available", "ref": {"uri": address, "revision": revision},
+                                       "download_url": "/sample-data", "filename": "sample.json", "size_bytes": len(content)}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    monkeypatch.setattr(family_delivery.fam_open, "apps", lambda: {"atlas": {"url": "http://localhost"}})
+    monkeypatch.setattr(family_delivery, "urlopen", lambda *args, **kwargs: io.BytesIO(content))
+    route = f"/api/decks/{deck_id}/slides/{slide['id']}/family-chart-comparison/review"
+    body = {"uri": address + "#chart:2", "revision": revision, "block_index": 0, "slide_revision": slide["revision"]}
+    response = client.post(route, json=body)
+    assert response.status_code == 200
+    result = response.json()
+    assert len(result["slide_ids"]) == 2 and result["open_url"].endswith(result["slide_ids"][0])
+    view = decks.deck_view(client.svc, deck_id)
+    source, = view["sources"]
+    assert source["id"] == result["source_id"]
+    assert source["origin_quote"]["source"] == {"uri": address, "revision": revision, "locator": "chart:2"}
+    assert view["slides"][0]["blocks"] == slide["blocks"]
+    first, last = view["slides"][1:]
+    assert first["sources"] == last["sources"] == [source["id"]]
+    table, = last["blocks"]
+    assert table["type"] == "table" and table["rows"][-1][0:3] == ["9", "Count", "Value"]
+    assert list(map(float, table["rows"][-1][-2:])) == [9, 19]
+    replay = client.post(route, json=body).json()
+    assert replay["replayed"] and replay["slide_ids"] == result["slide_ids"]
