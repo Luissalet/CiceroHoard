@@ -30,7 +30,8 @@ const labels = {
 };
 const supplemental = ['x_values', 'lower', 'upper', 'sizes'];
 
-export default function ChartDataPreview({ address, revision, selectionKey, deckId, slideId, blockIndex, lang, copy, onReviewed, onArchive }) {
+export default function ChartDataPreview({ address, revision, selectionKey, deckId, slideId, blockIndex, lang, copy, onReviewed, onArchive,
+  baselineRevision, startSeries = '', startRow = '' }) {
   const { t } = useApp();
   const local = labels[lang] || labels.es;
   const route = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slideId) + '/family-chart-comparison';
@@ -48,11 +49,13 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
     if (!response.ok) throw new Error(result.code);
     return result;
   }
-  const { loading, error, data, reload } = useAsync(() => requestComparison(revision), [route, blockIndex, address, revision]);
+  const { loading, error, data, reload } = useAsync(() => requestComparison(revision, {
+    slide_revision: baselineRevision ?? '', series_index: startSeries, row_number: startRow,
+  }), [route, blockIndex, address, revision, baselineRevision, startSeries, startRow]);
 
   const sourceRevision = data?.source?.revision;
   useEffect(() => {
-    if (!loading && sourceRevision) onReviewed({ key: selectionKey, revision: sourceRevision });
+    if (!loading && sourceRevision) onReviewed?.({ key: selectionKey, revision: sourceRevision });
   }, [loading, onReviewed, selectionKey, sourceRevision]);
 
   if (loading) return <Busy label={copy.previewLoading} />;
@@ -84,7 +87,8 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
   return <section aria-label={copy.preview} className="min-w-0 space-y-2 rounded-lg border border-line p-3">
     <p className="font-semibold [overflow-wrap:anywhere]">{data.title}{data.unit && ' · ' + data.unit}</p>
     <p className="help [overflow-wrap:anywhere]">{local.revision + ' · ' + sourceRevision}</p>
-    <Changes initial={data.comparison} copy={local} lang={lang} writeComparison={writeComparison} requestPage={async options =>
+    <Changes initial={data.comparison} copy={local} lang={lang} writeComparison={writeComparison}
+      startSeries={startSeries} startRow={startRow} requestPage={async options =>
       (await requestComparison(sourceRevision, { ...options, slide_revision: data.slide_revision })).comparison}
       downloadPath={filters => route + '/csv?' + comparisonParams(sourceRevision, { ...filters, slide_revision: data.slide_revision, lang })} />
     {data.sample_count ? <>
@@ -106,9 +110,9 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
 }
 
 
-function Changes({ initial, copy, lang, requestPage, downloadPath, writeComparison }) {
+function Changes({ initial, copy, lang, requestPage, downloadPath, writeComparison, startSeries, startRow }) {
   const [comparison, setComparison] = useState(initial);
-  const [filters, setFilters] = useState({ series_index: '', row_number: '' });
+  const [filters, setFilters] = useState({ series_index: String(startSeries), row_number: String(startRow) });
   const [activeFilters, setActiveFilters] = useState(filters);
   const [selected, setSelected] = useState([]);
   const [busy, setBusy] = useState(false);

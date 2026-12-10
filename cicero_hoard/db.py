@@ -196,6 +196,13 @@ MIGRATIONS: list[str] = [
       fingerprint TEXT NOT NULL, options TEXT NOT NULL, envelope TEXT NOT NULL, artifacts TEXT NOT NULL, receipt TEXT NOT NULL
     );
     """,
+    # 14: keep the exact chart comparison behind each generated review slide.
+    """
+    CREATE TABLE chart_review_origins (
+      slide_id TEXT PRIMARY KEY REFERENCES slides(id) ON DELETE CASCADE,
+      origin TEXT NOT NULL
+    );
+    """,
 ]
 
 

@@ -52,6 +52,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/family/atlas-file-revisions` | Query: uri | Current revision, if any, and the revision history reported by Atlas |
 | `GET /api/decks/{id}/slides/{slide_id}/family-chart-comparison` | Query: block_index, uri, optional revision, slide_revision, change_offset, series_index, row_number | Saved slide revision, exact file reference, chart sample and a page of positional changes |
 | `GET /api/decks/{id}/slides/{slide_id}/family-chart-comparison/csv` | Query: block_index, uri, optional revision, slide_revision, series_index, row_number, lang | CSV of every change matching the filter |
+| `GET /api/decks/{id}/slides/{slide_id}/chart-review-origin` | | Exact chart comparison, saved filters and link back to the source editor for a chart review slide |
 | `POST /api/decks/{id}/slides/{slide_id}/family-chart-comparison/review` | uri, block_index, optional revision, slide_revision, series_index, row_number, lang | Adds editable review slides with the exact source quote and returns their IDs and first editor link |
 | `POST /api/decks/{id}/slides/{slide_id}/family-chart-comparison/archive` | uri, block_index, dossier ref, optional revision, slide_revision, series_index, row_number, lang | Recorded receipt for a dossier citation, also available in the slide and deck delivery history |
 | `GET /api/family/atlas-chart-preview` | Query: uri, optional revision | Exact Atlas file reference and up to five rows of editable chart data |

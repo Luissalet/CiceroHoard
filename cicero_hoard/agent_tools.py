@@ -21,7 +21,7 @@ from .services import Services
 from . import family_outbox
 from .figure_handoff import (
     ChartExportBody, ChartSelection, FigureAddition, FigureReplacement, add_chart_review_slides, apply as apply_figure,
-    compare_chart, figures as family_figures,
+    chart_review_origin, compare_chart, figures as family_figures,
     export_chart_changes, insert as insert_figure, review_revisions as review_figure_revisions,
 )
 from .slide_evidence import deck_evidence, evidence as slide_evidence
@@ -525,6 +525,10 @@ def run_slide_family_chart_export(svc: Services, args: ChartExportArgs) -> dict:
 
 def run_slide_family_chart_review(svc: Services, args: ChartExportArgs) -> dict:
     return add_chart_review_slides(svc, args.deck_id, args.slide_id, args)
+
+
+def run_slide_family_chart_review_origin(svc: Services, args: SlideRefArgs) -> dict:
+    return chart_review_origin(svc, args.deck_id, args.slide_id)
 
 
 class ChartArchiveArgs(SlideRefArgs, family_outbox.ArchiveChartChangesBody):
@@ -1061,6 +1065,8 @@ TOOLS: list[Tool] = [
          ChartExportArgs, _ann(True), run_slide_family_chart_export),
     Tool("slide_family_chart_review", "Add editable slides from filtered chart changes. Añadir diapositivas de revisión.",
          ChartExportArgs, _ann(False, True, False), run_slide_family_chart_review),
+    Tool("slide_family_chart_review_origin", "Find the comparison behind a review slide. Abrir la comparación de origen.",
+         SlideRefArgs, _ann(True), run_slide_family_chart_review_origin),
     Tool("slide_family_chart_archive", "Send filtered chart changes to a dossier. Enviar cambios al expediente.",
          ChartArchiveArgs, _ann(False, True, True), run_slide_family_chart_archive, timeout_s=120),
     Tool("family_atlas_chart_preview", "Read a sample of editable chart data from a specific Atlas file revision. Vista previa de datos.",

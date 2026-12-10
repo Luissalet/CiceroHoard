@@ -1221,3 +1221,36 @@ def test_pending_delivery_summary_links_to_the_saved_slide_receipt(client, monke
     assert [item["receipt"]["request_id"] for item in pending] == ["working", "recoverable"]
     assert pending[1]["open_url"] == f"/#/deck/{deck_id}/slides?slide={slide['id']}&receipt=recoverable"
     assert pending[1]["source"] == family_delivery.slide_ref(slide)
+
+
+def test_chart_review_origin_keeps_revisions_and_filters_after_source_edit(client, monkeypatch):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample chart origin"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example chart", blocks=[{
+        "type": "chart", "categories": ["Sample"], "series": [{"name": "Count", "values": [2]}],
+    }])
+    content = b'{"categories":["Sample"],"series":[{"name":"Count","values":[7]}]}'
+    address = "hoard://atlas/file/sample-review"
+    revision = "sha256:" + sha256_hex(content)
+
+    def proxy(app, tool, args):
+        return {"ok": True, "result": {"state": "available", "ref": {"uri": address, "revision": revision},
+                                       "download_url": "/sample-data", "filename": "sample.json", "size_bytes": len(content)}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    monkeypatch.setattr(family_delivery.fam_open, "apps", lambda: {"atlas": {"url": "http://localhost"}})
+    monkeypatch.setattr(family_delivery, "urlopen", lambda *args, **kwargs: io.BytesIO(content))
+    route = f"/api/decks/{deck_id}/slides/"
+    request = {"uri": address + "#chart:2", "revision": revision, "block_index": 0, "row_number": 1, "series_index": 1}
+    review_id, = client.post(route + f"{slide['id']}/family-chart-comparison/review", json=request).json()["slide_ids"]
+    decks.patch_slide(client.svc, deck_id, slide["id"], {"blocks": [{"type": "text", "text": "Later content"}]})
+
+    result = client.get(route + review_id + "/chart-review-origin").json()
+    origin = result["comparison"]
+    assert result["open_url"] == f"#/deck/{deck_id}/slides?slide={slide['id']}&chart_review={review_id}"
+    assert origin == {"slide_id": slide["id"], "slide_revision": slide["revision"], "block_index": 0,
+                      "source": {"uri": address, "revision": revision, "locator": "chart:2"}, "row_number": 1, "series_index": 1}
+    params = {**request, "slide_revision": origin["slide_revision"]}
+    comparison = client.get(route + f"{slide['id']}/family-chart-comparison", params=params).json()["comparison"]
+    assert comparison["changes"] == [{"field": "values", "row": 1, "series": 1, "before": 2, "after": 7}]

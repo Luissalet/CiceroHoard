@@ -11,12 +11,13 @@ import { blockToApi, blockToDraft, duplicateSlideBody, newBlock } from "./blocks
 import {Play,Eye} from 'lucide-react';
 import DataPanel from './DataPanel.jsx';
 import LinkedData from './LinkedData.jsx';
-import FamilyFigure from './FamilyFigure.jsx';
 import FamilyReceiptForm, { appendSectionLabels } from './FamilyReceiptForm.jsx';
 import SlideEvidence from './SlideEvidence.jsx';
 import { rememberSlide } from './deckVisit.js';
 
 const SlideFamilySends = React.lazy(() => import('./SlideFamilySends.jsx'));
+const FamilyFigure = React.lazy(() => import('./FamilyFigure.jsx'));
+const ChartReviewOrigin = React.lazy(() => import('./ChartReviewOrigin.jsx'));
 
 const toDraft = (slide) => ({
   layout: slide.layout || "bullets",
@@ -117,12 +118,14 @@ function Revisions({ slide }) {
 
 export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const { t, notify } = useApp();
-  const { deckId, deck, reload, run, busy, noteGenerator } = useDeck();
+  const { deckId, deck, reload, run, busy, noteGenerator, query } = useDeck();
   const initialKey = JSON.stringify(toDraft(slide));
   const initial = useMemo(() => JSON.parse(initialKey), [initialKey]);
   const [draft, setDraft] = useState(initial);
   const [feedback, setFeedback] = useState("");
   const [chartReceipts, setChartReceipts] = useState(0);
+  const reviewSlideId = query?.get('chart_review');
+  const onChartArchive = () => setChartReceipts(current => current + 1);
   const [blockType, setBlockType] = useState("bullets");
   const [variants,setVariants]=useState(null);
   useEffect(() => setDraft(initial), [initial]);
@@ -255,6 +258,11 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
         <p id="slide-duplicate-help" className="help">{t("slide_duplicate_help")}</p>
       </div>
 
+      {(reviewSlideId || slide.blocks.some(block => block.type === 'table')) &&
+        <React.Suspense fallback={reviewSlideId ? <p className="help" role="status">{t("loading")}</p> : null}>
+          <ChartReviewOrigin key={reviewSlideId || slide.id} deckId={deckId} slideId={slide.id}
+            reviewSlideId={reviewSlideId} onArchive={onChartArchive} />
+        </React.Suspense>}
       <Section title={t("slide_content")}>
         <button type="button" className="btn btn-sm mb-3" disabled={off||dirty} onClick={async()=>{const result=await run(t('busy_loading'),()=>api.slideVariants(deckId,slide.id));if(result)setVariants(result.variants)}}>{t('composition_options')}</button>
         {variants&&<div className="mb-3 flex flex-wrap gap-2">{variants.map(v=><div key={v.layout} className="flex gap-1"><button type="button" className="btn btn-sm" disabled={off} onClick={()=>setDraft({...draft,layout:v.layout})}>{t(`layout_${v.layout}`)}</button><a className="btn btn-icon" href={v.preview_url} target="_blank" rel="noreferrer" title={t('preview')} aria-label={`${t('preview')}: ${t(`layout_${v.layout}`)}`}><Eye size={16}/></a></div>)}</div>}
@@ -318,8 +326,9 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
         <SlideFamilySends deckId={deckId} slide={slide} hasDraft={dirty} chartReceipts={chartReceipts} />
       </React.Suspense>
-      <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft}
-        onArchive={() => setChartReceipts(current => current + 1)} />
+      <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
+        <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft} onArchive={onChartArchive} />
+      </React.Suspense>
       <FamilyReceiptForm action={appendSectionLabels} prepare={prepareSections} onReceived={reload} onOpen={openReceivedSection}
         url={'/api/decks/' + encodeURIComponent(deckId) + '/family-sections'} />
 

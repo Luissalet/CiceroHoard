@@ -4,6 +4,7 @@ import csv
 import io
 from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
+from urllib.parse import quote, urlencode
 
 from pydantic import BaseModel, ValidationError
 
@@ -197,9 +198,28 @@ def add_chart_review_slides(svc, deck_id, slide_id, args: ChartExportBody):
                 "notes": note, "sources": [source_id],
             })
         result = decks.add_slide_batch(svc, deck_id, batch_key, pages)
-    ids = result["receipt"]["slide_ids"]
+        ids = result["receipt"]["slide_ids"]
+        comparison = jdump({
+            "slide_id": slide_id, "block_index": args.block_index, "slide_revision": report["slide_revision"],
+            "source": report["source"], "series_index": args.series_index, "row_number": args.row_number,
+        })
+        for review_slide_id in ids:
+            svc.db.execute("INSERT OR IGNORE INTO chart_review_origins VALUES (?, ?)", (review_slide_id, comparison))
     return {"slide_ids": ids, "source_id": source_id, "replayed": result["replayed"],
             "open_url": f"#/deck/{deck_id}/slides?slide={ids[0]}"}
+
+
+def chart_review_origin(svc, deck_id, review_slide_id):
+    decks._slide_row(svc, deck_id, review_slide_id)
+    row = svc.db.one("SELECT origin FROM chart_review_origins WHERE slide_id = ?", (review_slide_id,))
+    if row is None:
+        return {"comparison": None, "open_url": None}
+    comparison = jload(row["origin"], {})
+    source_id = comparison["slide_id"]
+    source_exists = svc.db.one("SELECT 1 FROM slides WHERE deck_id = ? AND id = ?", (deck_id, source_id))
+    params = urlencode({"slide": source_id, "chart_review": review_slide_id})
+    url = f"#/deck/{quote(deck_id, safe='')}/slides?{params}" if source_exists else None
+    return {"comparison": comparison, "open_url": url}
 
 
 def _replacement_index(blocks, request):

@@ -238,6 +238,11 @@ def slide_family_chart_export(request: Request, deck_id: str, slide_id: str, blo
                     headers={"Content-Disposition": f'attachment; filename="{result["filename"]}"'})
 
 
+@router.get("/decks/{deck_id}/slides/{slide_id}/chart-review-origin")
+def slide_family_chart_review_origin(request: Request, deck_id: str, slide_id: str):
+    return tool(request, "slide_family_chart_review_origin", deck_id=deck_id, slide_id=slide_id)
+
+
 @router.post("/decks/{deck_id}/slides/{slide_id}/family-chart-comparison/review")
 def slide_family_chart_review(request: Request, deck_id: str, slide_id: str, body: ChartExportBody):
     return tool(request, "slide_family_chart_review", deck_id=deck_id, slide_id=slide_id,
