@@ -309,19 +309,28 @@ def chart_from_bytes(data):
         raise DeliveryProblem("chart_format") from error
 
 
+def read_atlas_chart(svc, address: AtlasFileAddress):
+    asset = resolve_atlas_asset(svc, address)
+    if asset.mime != "application/json":
+        raise DeliveryProblem("chart_format")
+    data, filename = download(svc, asset)
+    return asset, chart_from_bytes(data), filename
+
+
 def atlas_chart_preview(svc, address: AtlasFileAddress):
     try:
-        asset = resolve_atlas_asset(svc, address)
-        if asset.mime != "application/json":
-            raise DeliveryProblem("chart_format")
-        data, filename = download(svc, asset)
-        chart = chart_from_bytes(data)
+        return chart_sample(*read_atlas_chart(svc, address))
     except DeliveryProblem as error:
         raise CiceroError("Could not preview the Atlas chart data.", code=error.code) from error
+
+
+CHART_DATA_FIELDS = ("values", "x_values", "lower", "upper", "sizes")
+
+
+def chart_sample(asset, chart, filename):
     categories, series = chart["categories"], chart["series"]
     point_count = max([len(categories), *(len(item["values"]) for item in series)])
     sample_size = 5
-    fields = ("values", "x_values", "lower", "upper", "sizes")
     return {
         "source": asset.file.model_dump(exclude_none=True),
         "title": chart.get("title") or filename,
@@ -329,7 +338,7 @@ def atlas_chart_preview(svc, address: AtlasFileAddress):
         "point_count": point_count,
         "sample_count": min(point_count, sample_size),
         "categories": categories[:sample_size],
-        "series": [{"name": item["name"], **{key: item[key][:sample_size] for key in fields if key in item}}
+        "series": [{"name": item["name"], **{key: item[key][:sample_size] for key in CHART_DATA_FIELDS if key in item}}
                    for item in series],
     }
 

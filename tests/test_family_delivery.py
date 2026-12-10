@@ -815,3 +815,33 @@ def test_confirmed_family_send_exposes_settings_for_an_editable_destination(clie
     assert receipt["status"] == "done"
     item, = client.get(route).json()["items"]
     assert item["receipt"] == receipt and item["settings"] == settings
+
+
+def test_chart_comparison_reports_a_change_beyond_the_atlas_sample(client, monkeypatch):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample chart comparison"}).json()["id"]
+    categories = ["A", "B", "C", "D", "E", "F"]
+    content = b'{"categories":["A","B","C","D","E","F"],"series":[{"name":"Count","values":[1,2,3,4,5,null]}]}'
+    slide = decks.add_slide(client.svc, deck_id, title="Example chart", blocks=[{
+        "type": "chart", "categories": categories, "series": [{"name": "Count", "values": [1, 2, 3, 4, 5, 6]}],
+    }])
+    address = "hoard://atlas/file/sample-comparison"
+    revision = "sha256:" + sha256_hex(content)
+
+    def proxy(app, tool, args):
+        return {"ok": True, "result": {"state": "available", "ref": {"uri": address, "revision": revision},
+                                       "download_url": "/sample-data", "filename": "sample.json", "size_bytes": len(content)}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    monkeypatch.setattr(family_delivery.fam_open, "apps", lambda: {"atlas": {"url": "http://localhost"}})
+    monkeypatch.setattr(family_delivery, "urlopen", lambda *args, **kwargs: io.BytesIO(content))
+    route = f"/api/decks/{deck_id}/slides/{slide['id']}/family-chart-comparison"
+    response = client.get(route, params={"uri": address + "#chart:2", "block_index": 0})
+    assert response.status_code == 200
+    view = response.json()
+    assert view["source"] == {"uri": address, "locator": "chart:2", "revision": revision}
+    assert view["slide_revision"] == slide["revision"] and view["sample_count"] == 5
+    assert view["comparison"]["change_count"] == 1
+    assert view["comparison"]["changes"] == [{"field": "values", "series": 1, "row": 6, "before": 6, "after": None}]
+    assert decks.get_slide(client.svc, deck_id, slide["id"]) == slide

@@ -20,7 +20,7 @@ from .models import (
 from .services import Services
 from . import family_outbox
 from .figure_handoff import (
-    FigureAddition, FigureReplacement, apply as apply_figure, figures as family_figures,
+    FigureAddition, FigureReplacement, apply as apply_figure, compare_chart, figures as family_figures,
     insert as insert_figure, review_revisions as review_figure_revisions,
 )
 from .slide_evidence import deck_evidence, evidence as slide_evidence
@@ -469,6 +469,15 @@ def run_slide_cite_family_passage(svc: Services, args: CiteFamilyPassageArgs) ->
     from .family_sources import cite_passage
 
     return cite_passage(svc, args.deck_id, args.slide_id, args)
+
+
+class ChartComparisonArgs(SlideRefArgs, AtlasFileAddress):
+    block_index: int
+
+
+def run_slide_family_chart_compare(svc: Services, args: ChartComparisonArgs) -> dict:
+    address = AtlasFileAddress(uri=args.uri, revision=args.revision, locator=args.locator)
+    return compare_chart(svc, args.deck_id, args.slide_id, args.block_index, address)
 
 
 def run_deck_figure_revisions(svc: Services, args: DeckIdArgs) -> dict:
@@ -983,6 +992,8 @@ TOOLS: list[Tool] = [
          AtlasProjectFilesArgs, _ann(True), run_family_atlas_files),
     Tool("family_atlas_revisions", "List observed revisions of a registered Atlas file. Ver revisiones del archivo.",
          AtlasRevisionHistoryArgs, _ann(True), run_family_atlas_revisions),
+    Tool("slide_family_chart_compare", "Compare a saved chart with a revision of its Atlas data. Comparar gráfico.",
+         ChartComparisonArgs, _ann(True), run_slide_family_chart_compare),
     Tool("family_atlas_chart_preview", "Read a sample of editable chart data from a specific Atlas file revision. Vista previa de datos.",
          AtlasFileAddress, _ann(True), run_family_atlas_chart_preview),
     Tool("family_deliveries", "List confirmed family arrivals with their origins and direct links. Ver entregas recibidas.",

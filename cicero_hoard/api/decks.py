@@ -196,6 +196,13 @@ def slide_cite_family_passage(request: Request, deck_id: str, slide_id: str, bod
     return tool(request, "slide_cite_family_passage", deck_id=deck_id, slide_id=slide_id, **body.model_dump())
 
 
+@router.get("/decks/{deck_id}/slides/{slide_id}/family-chart-comparison")
+def slide_family_chart_compare(request: Request, deck_id: str, slide_id: str, block_index: int,
+                               uri: str, revision: str | None = None):
+    return tool(request, "slide_family_chart_compare", deck_id=deck_id, slide_id=slide_id,
+                block_index=block_index, uri=uri, revision=revision)
+
+
 @router.get("/decks/{deck_id}/slides/{slide_id}/family-figures")
 def slide_family_figures(request: Request, deck_id: str, slide_id: str):
     return tool(request, "slide_family_figures", deck_id=deck_id, slide_id=slide_id)

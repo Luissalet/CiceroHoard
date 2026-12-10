@@ -1,10 +1,12 @@
 """Add or replace a slide visual from an exact family file revision."""
 
 from concurrent.futures import ThreadPoolExecutor
+from itertools import zip_longest
 
 from pydantic import BaseModel, ValidationError
 
 from . import decks, family_delivery, visual_provenance
+from .errors import CiceroError
 from .family_delivery import Asset, AtlasFileAddress, DeliveryProblem, Envelope, Ref
 from .hoard_link import fam_open
 from .models import ChartBlock, MAX_BLOCKS
@@ -35,9 +37,8 @@ def _prepare(svc, envelope):
     return asset, family_delivery.download(svc, asset)
 
 
-def _chart(old, data):
+def _chart(old, value):
     try:
-        value = family_delivery.chart_from_bytes(data)
         for previous, incoming in zip(old["series"], value["series"]):
             if previous.get("color"):
                 incoming["color"] = previous["color"]
@@ -48,6 +49,52 @@ def _chart(old, data):
         return result
     except ValidationError as error:
         raise DeliveryProblem("chart_format") from error
+
+
+def _chart_columns(chart):
+    columns = {("category", 0): chart["categories"]}
+    for index, series in enumerate(chart["series"], 1):
+        for name in family_delivery.CHART_DATA_FIELDS:
+            columns[name, index] = series.get(name) or []
+    return columns
+
+
+def _chart_changes(current, proposed):
+    before_series = [item["name"] for item in current["series"]]
+    after_series = [item["name"] for item in proposed["series"]]
+    before = _chart_columns(current)
+    after = _chart_columns(proposed)
+    missing = object()
+    total = 0
+    sample = []
+    for field, series in {**before, **after}:
+        for row, (left, right) in enumerate(zip_longest(before.get((field, series), []),
+                                                        after.get((field, series), []), fillvalue=missing), 1):
+            if left == right:
+                continue
+            total += 1
+            if len(sample) < 12:
+                sample.append({"field": field, "series": series, "row": row,
+                               **({"before": left} if left is not missing else {}),
+                               **({"after": right} if right is not missing else {})})
+    return {"change_count": total, "changes": sample,
+            "series_before": before_series, "series_after": after_series,
+            "unit_before": current.get("unit"), "unit_after": proposed.get("unit")}
+
+
+def compare_chart(svc, deck_id, slide_id, block_index, address):
+    slide = decks.get_slide(svc, deck_id, slide_id)
+    blocks = slide["blocks"]
+    if not 0 <= block_index < len(blocks) or blocks[block_index]["type"] != "chart":
+        raise CiceroError("The chart is no longer available.", code="figure_missing")
+    current = blocks[block_index]
+    try:
+        asset, incoming, filename = family_delivery.read_atlas_chart(svc, address)
+        proposed = _chart(current, incoming)
+    except DeliveryProblem as error:
+        raise CiceroError("Could not compare the saved chart with Atlas.", code=error.code) from error
+    return {**family_delivery.chart_sample(asset, incoming, filename),
+            "slide_revision": slide["revision"], "comparison": _chart_changes(current, proposed)}
 
 
 def _replacement_index(blocks, request):
@@ -82,7 +129,8 @@ def _write(svc, envelope, file, written):
     if kind == "chart":
         if asset.mime != "application/json":
             raise DeliveryProblem("chart_format")
-        block = _chart(old, data) if old else family_delivery.chart_from_bytes(data)
+        value = family_delivery.chart_from_bytes(data)
+        block = _chart(old, value) if old else value
         source_id = family_delivery.save_chart_source(svc, deck_id, asset, filename, block)
         patch["sources"] = [*slide["sources"], source_id]
     else:

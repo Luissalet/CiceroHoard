@@ -222,6 +222,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
           disabled={!!busy || !fileAddress.trim()} onClick={togglePreview}>{showingPreview ? copy.hidePreview : copy.preview}</button>}
         {showingPreview && <Suspense fallback={<Busy label={copy.previewLoading} />}>
           <ChartDataPreview key={selectionKey} selectionKey={selectionKey} address={fileAddress.trim()} revision={fileRevision.trim()}
+            deckId={deckId} slideId={slide.id} blockIndex={selected.index}
             lang={lang} copy={copy} onReviewed={setReviewed} />
         </Suspense>}
       </> : <Field label={copy.asset}>
