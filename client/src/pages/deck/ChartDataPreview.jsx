@@ -11,7 +11,9 @@ const labels = {
     changePage: (start, end, total) => start + '–' + end + ' de ' + total + ' celdas que cambian',
     all: 'Todas las series', filter: 'Filtrar cambios', filtering: 'Buscando cambios…', noMatches: 'Sin cambios para este filtro.',
     previous: 'Cambios anteriores', next: 'Cambios siguientes', select: 'Seleccionar cambio',
-    copy: 'Copiar selección', copied: 'Selección copiada.', copyFallback: 'Copia la tabla desde este campo.' },
+    copy: 'Copiar selección', copied: 'Selección copiada.', copyFallback: 'Copia la tabla desde este campo.',
+    download: 'Descargar CSV de cambios', downloading: 'Preparando el CSV…', downloadError: 'No se ha podido descargar el CSV.',
+    filename: 'cambios-grafico.csv' },
   en: { empty: 'This chart has no data.', error: 'Could not read the chart data.',
     category: 'Category', series: 'Series', revision: 'Revision', rows: (count, total) => count + ' of ' + total + ' rows',
     x_values: 'X', lower: 'Lower', upper: 'Upper', sizes: 'Size', values: 'Value',
@@ -20,7 +22,9 @@ const labels = {
     changePage: (start, end, total) => start + '–' + end + ' of ' + total + ' changed cells',
     all: 'All series', filter: 'Filter changes', filtering: 'Finding changes…', noMatches: 'No changes match this filter.',
     previous: 'Previous changes', next: 'Next changes', select: 'Select change',
-    copy: 'Copy selection', copied: 'Selection copied.', copyFallback: 'Copy the table from this field.' },
+    copy: 'Copy selection', copied: 'Selection copied.', copyFallback: 'Copy the table from this field.',
+    download: 'Download changes CSV', downloading: 'Preparing CSV…', downloadError: 'Could not download the CSV.',
+    filename: 'chart-changes.csv' },
 };
 const supplemental = ['x_values', 'lower', 'upper', 'sizes'];
 
@@ -28,13 +32,16 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
   const { t } = useApp();
   const local = labels[lang] || labels.es;
   const route = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slideId) + '/family-chart-comparison';
-  async function requestComparison(exactRevision, options = {}) {
+  function comparisonParams(exactRevision, options = {}) {
     const params = new URLSearchParams({ uri: address, block_index: blockIndex });
     if (exactRevision) params.set('revision', exactRevision);
     for (const [key, value] of Object.entries(options)) {
       if (value !== '') params.set(key, value);
     }
-    const response = await fetch(route + '?' + params);
+    return params;
+  }
+  async function requestComparison(exactRevision, options) {
+    const response = await fetch(route + '?' + comparisonParams(exactRevision, options));
     const result = await response.json();
     if (!response.ok) throw new Error(result.code);
     return result;
@@ -64,7 +71,8 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
     <p className="font-semibold [overflow-wrap:anywhere]">{data.title}{data.unit && ' · ' + data.unit}</p>
     <p className="help [overflow-wrap:anywhere]">{local.revision + ' · ' + sourceRevision}</p>
     <Changes initial={data.comparison} copy={local} requestPage={async options =>
-      (await requestComparison(sourceRevision, { ...options, slide_revision: data.slide_revision })).comparison} />
+      (await requestComparison(sourceRevision, { ...options, slide_revision: data.slide_revision })).comparison}
+      downloadPath={filters => route + '/csv?' + comparisonParams(sourceRevision, { ...filters, slide_revision: data.slide_revision, lang })} />
     {data.sample_count ? <>
       <p className="help">{local.rows(data.sample_count, data.point_count)}</p>
       <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={data.title}>
@@ -84,7 +92,7 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
 }
 
 
-function Changes({ initial, copy, requestPage }) {
+function Changes({ initial, copy, requestPage, downloadPath }) {
   const [comparison, setComparison] = useState(initial);
   const [filters, setFilters] = useState({ series_index: '', row_number: '' });
   const [activeFilters, setActiveFilters] = useState(filters);
@@ -92,6 +100,7 @@ function Changes({ initial, copy, requestPage }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [clipboard, setClipboard] = useState(null);
+  const [downloadStatus, setDownloadStatus] = useState('');
   const { changes, change_count: total, total_change_count: all, offset, next_offset, previous_offset,
     series_before: before, series_after: after, unit_before, unit_after } = comparison;
   const seriesChanged = JSON.stringify(before) !== JSON.stringify(after);
@@ -135,6 +144,23 @@ function Changes({ initial, copy, requestPage }) {
       setClipboard({ copied: true });
     } catch {
       setClipboard({ text });
+    }
+  }
+
+  async function downloadChanges() {
+    setDownloadStatus('downloading');
+    try {
+      const response = await fetch(downloadPath(activeFilters));
+      if (!response.ok) throw new Error();
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = copy.filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      setDownloadStatus('');
+    } catch {
+      setDownloadStatus('downloadError');
     }
   }
 
@@ -192,7 +218,10 @@ function Changes({ initial, copy, requestPage }) {
           onClick={() => loadPage(next_offset, activeFilters)}>{copy.next}</button>}
         {!!changes.length && <button className="btn btn-sm min-h-11 sm:min-h-0" type="button" disabled={busy || !selected.length}
           onClick={copyChanges}>{copy.copy}</button>}
+        {!!total && <button className="btn btn-sm min-h-11 sm:min-h-0" type="button" disabled={busy || downloadStatus === 'downloading'}
+          onClick={downloadChanges}>{downloadStatus === 'downloading' ? copy.downloading : copy.download}</button>}
       </div>
+      {downloadStatus === 'downloadError' && <p className="help" role="alert">{copy.downloadError}</p>}
       {clipboard?.copied && <p className="help" role="status">{copy.copied}</p>}
       {clipboard?.text && <Field label={copy.copyFallback}>
         <textarea className="field" readOnly value={clipboard.text} onFocus={event => event.target.select()} />

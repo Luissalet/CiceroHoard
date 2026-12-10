@@ -1004,3 +1004,42 @@ def test_sent_preview_returns_to_the_receipt_that_opened_it(client, monkeypatch)
     assert rendered.status_code == 200 and "Back to delivery receipt" in rendered.text
     editor = f"/#/deck/{deck_id}/slides?slide={slide['id']}&receipt=first-delivery"
     assert editor in unescape(rendered.text) and "receipt=second-delivery" not in rendered.text
+
+
+def test_chart_csv_exports_all_filtered_differences_with_exact_revisions(client, monkeypatch):
+    import csv
+
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample chart export"}).json()["id"]
+    categories = [f"Sample {i}" for i in range(1, 17)]
+    block = {"type": "chart", "categories": categories, "series": [
+        {"name": "Count", "values": list(range(1, 17))},
+        {"name": "Checked", "values": [5] * 16},
+    ]}
+    slide = decks.add_slide(client.svc, deck_id, title="Example chart", blocks=[block])
+    proposal = {**block, "series": [
+        {"name": "Count", "values": list(range(101, 117))},
+        {"name": "Checked", "values": [5] * 15 + [7]},
+    ]}
+    content = family_delivery.jdump(proposal).encode()
+    address = "hoard://atlas/file/sample-export"
+    revision = "sha256:" + sha256_hex(content)
+
+    def proxy(app, tool, args):
+        return {"ok": True, "result": {"state": "available", "ref": {"uri": address, "revision": revision},
+                                       "download_url": "/sample-data", "filename": "sample.json", "size_bytes": len(content)}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    monkeypatch.setattr(family_delivery.fam_open, "apps", lambda: {"atlas": {"url": "http://localhost"}})
+    monkeypatch.setattr(family_delivery, "urlopen", lambda *args, **kwargs: io.BytesIO(content))
+    route = f"/api/decks/{deck_id}/slides/{slide['id']}/family-chart-comparison/csv"
+    response = client.get(route, params={"uri": address + "#chart:2", "revision": revision, "block_index": 0,
+                                         "slide_revision": slide["revision"], "series_index": 1})
+    assert response.status_code == 200 and response.headers["content-disposition"].endswith('"chart-changes.csv"')
+    rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
+    assert len(rows) == 16 and {row["Series"] for row in rows} == {"Count"}
+    last = rows[-1]
+    assert (float(last.pop("Saved")), float(last.pop("Proposed"))) == (16.0, 116.0)
+    assert last == {"Row": "16", "Series": "Count", "Field": "Value", "Data source": address + "#chart:2",
+                    "Data revision": revision, "Slide revision": str(slide["revision"])}

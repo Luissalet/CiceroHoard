@@ -1,5 +1,7 @@
 """Add or replace a slide visual from an exact family file revision."""
 
+import csv
+import io
 from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
 
@@ -11,6 +13,17 @@ from .family_delivery import Asset, AtlasFileAddress, DeliveryProblem, Envelope,
 from .hoard_link import fam_open
 from .models import ChartBlock, MAX_BLOCKS
 from .util import jload
+
+
+class ChartSelection(AtlasFileAddress):
+    block_index: int
+    slide_revision: int | None = None
+    series_index: int | None = None
+    row_number: int | None = None
+
+
+class ChartExportBody(ChartSelection):
+    lang: str = "en"
 
 
 class FigureInput(BaseModel):
@@ -59,13 +72,12 @@ def _chart_columns(chart):
     return columns
 
 
-def _chart_changes(current, proposed, offset, series_index, row_number):
+def _chart_changes(current, proposed, offset, series_index, row_number, *, page_size=12):
     before_series = [item["name"] for item in current["series"]]
     after_series = [item["name"] for item in proposed["series"]]
     before = _chart_columns(current)
     after = _chart_columns(proposed)
     missing = object()
-    page_size = 12
     offset = max(0, offset)
     total = matched = 0
     sample = []
@@ -78,19 +90,19 @@ def _chart_changes(current, proposed, offset, series_index, row_number):
             if (series_index is not None and series != series_index) or (row_number is not None and row != row_number):
                 continue
             matched += 1
-            if offset < matched <= offset + page_size:
+            if offset < matched and (page_size is None or matched <= offset + page_size):
                 sample.append({"field": field, "series": series, "row": row,
                                **({"before": left} if left is not missing else {}),
                                **({"after": right} if right is not missing else {})})
     return {"change_count": matched, "total_change_count": total, "changes": sample, "offset": offset,
-            "previous_offset": max(0, offset - page_size) if offset else None,
-            "next_offset": offset + page_size if matched > offset + page_size else None,
+            "previous_offset": max(0, offset - page_size) if page_size and offset else None,
+            "next_offset": offset + page_size if page_size and matched > offset + page_size else None,
             "series_before": before_series, "series_after": after_series,
             "unit_before": current.get("unit"), "unit_after": proposed.get("unit")}
 
 
 def compare_chart(svc, deck_id, slide_id, block_index, address, *, slide_revision=None, change_offset=0,
-                  series_index=None, row_number=None):
+                  series_index=None, row_number=None, all_changes=False):
     if slide_revision is None:
         slide = decks.get_slide(svc, deck_id, slide_id)
         slide_revision = slide["revision"]
@@ -107,7 +119,46 @@ def compare_chart(svc, deck_id, slide_id, block_index, address, *, slide_revisio
         raise CiceroError("Could not compare the saved chart with Atlas.", code=error.code) from error
     return {**family_delivery.chart_sample(asset, incoming, filename),
             "slide_revision": slide_revision,
-            "comparison": _chart_changes(current, proposed, change_offset, series_index, row_number)}
+            "comparison": _chart_changes(current, proposed, change_offset, series_index, row_number,
+                                         page_size=None if all_changes else 12)}
+
+
+CSV_LABELS = {
+    "es": {
+        "filename": "cambios-grafico.csv",
+        "headers": ("Fila", "Serie", "Dato", "Guardado", "Propuesto", "Origen de datos", "Revisión de datos", "Revisión de diapositiva"),
+        "category": "Categoría", "values": "Valor", "x_values": "X", "lower": "Inferior", "upper": "Superior",
+        "sizes": "Tamaño", "series": "Serie", "null": "Sin dato",
+    },
+    "en": {
+        "filename": "chart-changes.csv",
+        "headers": ("Row", "Series", "Field", "Saved", "Proposed", "Data source", "Data revision", "Slide revision"),
+        "category": "Category", "values": "Value", "x_values": "X", "lower": "Lower", "upper": "Upper",
+        "sizes": "Size", "series": "Series", "null": "No data",
+    },
+}
+
+
+def export_chart_changes(svc, deck_id, slide_id, block_index, address, *, slide_revision=None,
+                         series_index=None, row_number=None, lang="en"):
+    data = compare_chart(svc, deck_id, slide_id, block_index, address, slide_revision=slide_revision,
+                         series_index=series_index, row_number=row_number, all_changes=True)
+    comparison = data["comparison"]
+    source = Ref.model_validate(data["source"])
+    copy = CSV_LABELS.get(lang, CSV_LABELS["en"])
+    provenance = (source.address(), source.revision, data["slide_revision"])
+    before, after = comparison["series_before"], comparison["series_after"]
+    series = [(after[i] if i < len(after) else "") or (before[i] if i < len(before) else "") or f"{copy['series']} {i + 1}"
+              for i in range(max(len(before), len(after)))]
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow(copy["headers"])
+    for change in comparison["changes"]:
+        index = change["series"]
+        old, new = (copy["null"] if change.get(key, "") is None else change.get(key, "") for key in ("before", "after"))
+        writer.writerow((change["row"], series[index - 1] if index else "", copy[change["field"]], old, new, *provenance))
+    return {"csv": stream.getvalue(), "filename": copy["filename"], "title": data["title"], "source": data["source"],
+            "slide_revision": data["slide_revision"], "row_count": comparison["change_count"]}
 
 
 def _replacement_index(blocks, request):

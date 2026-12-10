@@ -6,7 +6,7 @@ from html import escape
 from typing import Literal
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassageBatch, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
 from ..family_delivery import Envelope
@@ -220,6 +220,17 @@ def slide_family_chart_compare(request: Request, deck_id: str, slide_id: str, bl
     return tool(request, "slide_family_chart_compare", deck_id=deck_id, slide_id=slide_id,
                 block_index=block_index, uri=uri, revision=revision, slide_revision=slide_revision,
                 change_offset=change_offset, series_index=series_index, row_number=row_number)
+
+
+@router.get("/decks/{deck_id}/slides/{slide_id}/family-chart-comparison/csv")
+def slide_family_chart_export(request: Request, deck_id: str, slide_id: str, block_index: int,
+                              uri: str, revision: str | None = None, slide_revision: int | None = None,
+                              series_index: int | None = None, row_number: int | None = None, lang: str = "en"):
+    result = tool(request, "slide_family_chart_export", deck_id=deck_id, slide_id=slide_id, block_index=block_index,
+                  uri=uri, revision=revision, slide_revision=slide_revision, series_index=series_index,
+                  row_number=row_number, lang=lang)
+    return Response(result["csv"].encode("utf-8-sig"), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{result["filename"]}"'})
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/family-figures")
