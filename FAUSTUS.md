@@ -63,6 +63,8 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 `deck_family_ref` devuelve la revisión de la presentación y `apply_style_revision` crea una variante con la paleta y las tipografías recibidas. Requiere la revisión base indicada en el contrato de familia.
 
 
+`family_archive_dossiers` busca expedientes por título y devuelve su identificador. `family_archive_dossier_ref` obtiene la revisión vigente del expediente seleccionado para rellenar el destino del envío.
+
 `deck_prepare_archive_dossier` crea un expediente desde Cicero y devuelve la referencia emitida por el archivo documental. El formulario la incorpora al envío de la presentación o diapositiva.
 
 `deck_family_send` envía una revisión completa o una selección ordenada con `slide_ids` al expediente documental, a una campaña o a una producción mediante Atlas. `deck_family_sends` conserva la dirección, el localizador y la revisión que devuelve el destino. El historial de la presentación y `slide_family_sends` devuelven un enlace a la revisión enviada cuando sigue guardada en Cicero. `deck_family_send_retry` reanuda el mismo envío. `deck_family_send_repeat` envía la revisión actual o una nueva selección usando los datos de un destino confirmado. El campo `items[].settings` de `deck_family_sends` contiene los datos reutilizables de un envío confirmado. El formulario puede cargarlos y permite ajustarlos antes de enviar.

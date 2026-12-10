@@ -145,6 +145,16 @@ def deck_style_variant(request: Request, deck_id: str, body: DesignSystemChoice)
     return tool(request, "deck_style_variant", deck_id=deck_id, **body.model_dump())
 
 
+@router.get("/family/archive-dossiers")
+def family_archive_dossiers(request: Request, query: str = "", offset: int = 0):
+    return tool(request, "family_archive_dossiers", query=query, offset=offset)
+
+
+@router.get("/family/archive-dossiers/{dossier_id}")
+def family_archive_dossier_ref(request: Request, dossier_id: str):
+    return tool(request, "family_archive_dossier_ref", dossier_id=dossier_id)
+
+
 @router.post("/decks/{deck_id}/archive-dossier", status_code=201)
 def deck_prepare_archive_dossier(request: Request, deck_id: str, body: ArchiveDossierBody):
     return tool(request, "deck_prepare_archive_dossier", deck_id=deck_id, title=body.title)

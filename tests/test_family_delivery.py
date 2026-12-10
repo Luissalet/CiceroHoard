@@ -947,3 +947,29 @@ def test_chart_comparison_pages_and_filters_the_same_saved_revision(client, monk
     assert [change["row"] for change in second["changes"]] == [13, 14, 15, 16, 16]
     filtered = client.get(route, params={**params, "series_index": 2, "row_number": 16}).json()["comparison"]
     assert filtered["changes"] == [{"field": "values", "series": 2, "row": 16, "before": 5, "after": 7}]
+
+
+def test_archive_dossier_lookup_reads_only_the_chosen_reference(client, monkeypatch):
+    from cicero_hoard import family_outbox
+
+    calls = []
+
+    def proxy(svc, app, tool, args, reason):
+        assert (app, tool) == ("kafka", "kafka_dossier_status")
+        calls.append(args)
+        if args["detail"] == "index":
+            return {"dossiers": [
+                {"id": "dos_sample", "question": "Revisión ficticia", "source_count": 1},
+                {"id": "dos_other", "question": "Other sample"},
+            ]}
+        return {"status": {"id": "dos_sample", "question": "Revisión ficticia", "updated_ts": 12.5,
+                           "sources": [{"title": "Synthetic document metadata"}]}}
+
+    monkeypatch.setattr(family_outbox, "_proxy", proxy)
+    route = "/api/family/archive-dossiers"
+    matches = client.get(route, params={"query": "revision ficticia"}).json()
+    assert matches["items"] == [{"id": "dos_sample", "title": "Revisión ficticia"}]
+    chosen = client.get(route + "/dos_sample").json()
+    assert chosen == {"reference": {"uri": "hoard://kafka/dossier/dos_sample", "revision": "12.5"},
+                      "title": "Revisión ficticia"}
+    assert calls == [{"detail": "index"}, {"detail": "state", "dossier": "dos_sample"}]

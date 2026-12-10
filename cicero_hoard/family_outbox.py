@@ -15,6 +15,7 @@ from .errors import CiceroError
 from .family_delivery import DeliveryProblem, Ref, Scope
 from .hoard_link import fam_open
 from .hoard_link.atomic import write_bytes_atomic
+from .hoard_link.text import fold
 from .util import jdump, jload, sha256_hex, slugify
 
 
@@ -68,6 +69,34 @@ def prepare_archive_dossier(svc, deck_id, title):
     except (DeliveryProblem, ValidationError) as error:
         raise CiceroError("Could not prepare the document dossier.", code="dossier_unavailable") from error
     return {"reference": reference.model_dump(exclude_none=True)}
+
+
+def _archive_dossier_status(svc, detail, **kwargs):
+    try:
+        return _proxy(svc, "kafka", "kafka_dossier_status", {"detail": detail, **kwargs},
+                      "Look up a dossier for the presentation delivery")
+    except DeliveryProblem as error:
+        raise CiceroError("Could not read the archive dossiers.", code="dossier_unavailable") from error
+
+
+def archive_dossiers(svc, query, offset):
+    dossiers = _archive_dossier_status(svc, "index").get("dossiers", [])
+    terms = fold(query, keep_length=False).split()
+    matches = [{"id": item["id"], "title": item["question"]} for item in dossiers
+               if all(term in fold(item["question"], keep_length=False) for term in terms)]
+    offset = max(0, offset)
+    end = offset + 12
+    return {"items": matches[offset:end], "previous_offset": max(0, offset - 12) if offset else None,
+            "next_offset": end if end < len(matches) else None}
+
+
+def archive_dossier_ref(svc, dossier_id):
+    status = _archive_dossier_status(svc, "state", dossier=dossier_id).get("status") or {}
+    updated = status.get("updated_ts")
+    if status.get("id") != dossier_id or updated is None:
+        raise CiceroError("The dossier revision is unavailable.", code="dossier_unavailable")
+    address = f"hoard://kafka/dossier/{quote(dossier_id, safe='')}"
+    return {"reference": {"uri": address, "revision": str(updated)}, "title": status.get("question", "")}
 
 
 def _rows(svc, deck_id):

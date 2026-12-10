@@ -76,6 +76,8 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/decks/{id}/slides/{slide_id}/family-sends` | | Original slide reference, destination receipt and exact saved preview when available |
 | `GET /api/decks/{id}/figure-revisions` | | Saved figure references and current Atlas revisions by slide and block |
 | `GET /api/decks/{id}/family-sends` | | Saved send receipts, destination references, sent slide previews, and reusable `items[].settings` for confirmed sends |
+| `GET /api/family/archive-dossiers` | Query: query, offset | Archive dossier titles and identifiers only |
+| `GET /api/family/archive-dossiers/{id}` | | Title and current reference of the chosen dossier |
 | `POST /api/decks/{id}/archive-dossier` | `{title}` | 201, confirmed dossier reference for an archive delivery |
 | `POST /api/decks/{id}/family-sends` | `{destination, project, scope?, request_id?, flow_id?, slide_ids?, ...}` | Sends PDF to a `dossier`, the chosen `slide_id` to a campaign, or a board with `duration_ms` and `frame_rate` |
 | `POST /api/decks/{id}/family-sends/{request_id}/repeat` | {slide_ids?} | Sends the current revision to a confirmed destination using its saved settings |

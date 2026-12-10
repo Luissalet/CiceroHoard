@@ -440,6 +440,23 @@ class SlideRefArgs(BaseModel):
     slide_id: str = Field(..., min_length=1, max_length=40)
 
 
+class ArchiveDossierSearchArgs(BaseModel):
+    query: str = ""
+    offset: int = 0
+
+
+class ArchiveDossierRefArgs(BaseModel):
+    dossier_id: str
+
+
+def run_family_archive_dossiers(svc: Services, args: ArchiveDossierSearchArgs) -> dict:
+    return family_outbox.archive_dossiers(svc, args.query, args.offset)
+
+
+def run_family_archive_dossier_ref(svc: Services, args: ArchiveDossierRefArgs) -> dict:
+    return family_outbox.archive_dossier_ref(svc, args.dossier_id)
+
+
 class PrepareArchiveDossierArgs(DeckIdArgs, family_outbox.ArchiveDossierBody):
     pass
 
@@ -986,6 +1003,10 @@ TOOLS: list[Tool] = [
          FigureAddition, _ann(False, False, True), insert_figure, timeout_s=120),
     Tool("replace_family_figure", "Replace a saved figure or chart with an exact revision. Renovar una figura.",
          FigureReplacement, _ann(False, False, True), apply_figure, timeout_s=120),
+    Tool("family_archive_dossiers", "Find archive dossiers by title. Buscar expedientes.",
+         ArchiveDossierSearchArgs, _ann(True), run_family_archive_dossiers),
+    Tool("family_archive_dossier_ref", "Read the current archive dossier reference. Consultar referencia del expediente.",
+         ArchiveDossierRefArgs, _ann(True), run_family_archive_dossier_ref),
     Tool("deck_prepare_archive_dossier", "Prepare a dossier for a presentation delivery. Crear un expediente para el envío.",
          PrepareArchiveDossierArgs, _ann(False, False, False), run_deck_prepare_archive_dossier, timeout_s=90),
     Tool("slide_family_send", "Send one saved slide to a family app. Enviar una diapositiva.",
