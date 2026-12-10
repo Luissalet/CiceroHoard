@@ -179,6 +179,30 @@ def list_sent(svc, deck_id):
     return {**context, "items": items}
 
 
+def list_pending(svc, deck_id):
+    decks._deck_row(svc, deck_id)
+    rows = svc.db.query(
+        "SELECT * FROM family_outbox WHERE deck_id = ? AND "
+        "(json_extract(receipt, '$.status') = 'pending' OR "
+        "(json_extract(receipt, '$.status') = 'failed' AND json_extract(receipt, '$.retryable') = 1)) "
+        "ORDER BY rowid DESC", (deck_id,),
+    )
+    slides = {f"hoard://cicero/slide/{row['id']}": row for row in
+              svc.db.query("SELECT id, title FROM slides WHERE deck_id = ?", (deck_id,))} if rows else {}
+    items = []
+    for row in rows:
+        options = jload(row["options"], {})
+        receipt = jload(row["receipt"], {})
+        item = {"destination": options["destination"], "receipt": receipt}
+        source = next((ref for ref in _sent_slides(row, options) if ref["uri"] in slides), None)
+        if source:
+            slide = slides[source["uri"]]
+            item.update(title=slide["title"], source=source,
+                        open_url=_editor_receipt_url(deck_id, slide["id"], receipt["request_id"]))
+        items.append(item)
+    return {"items": items}
+
+
 def _sent_slides(row, options):
     if "_slide_refs" in options:
         return options["_slide_refs"]
@@ -211,6 +235,11 @@ def _receipt_preview(preview, request_id):
     return {**preview, "url": preview["url"] + "?" + urlencode({"receipt": request_id})} if preview else None
 
 
+def _editor_receipt_url(deck_id, slide_id, request_id):
+    query = urlencode({"slide": slide_id, "receipt": request_id})
+    return f"/#/deck/{quote(deck_id, safe='')}/slides?{query}"
+
+
 def preview_receipt_url(svc, deck_id, slide_id, revision, request_id):
     row = svc.db.one("SELECT * FROM family_outbox WHERE deck_id = ? AND request_id = ?", (deck_id, request_id))
     if not row or jload(row["receipt"], {}).get("status") != "done":
@@ -218,8 +247,7 @@ def preview_receipt_url(svc, deck_id, slide_id, revision, request_id):
     sources = _sent_slides(row, jload(row["options"], {}))
     slide_uri = f"hoard://cicero/slide/{slide_id}"
     if any(source["uri"] == slide_uri and str(source.get("revision")) == str(revision) for source in sources):
-        query = urlencode({"slide": slide_id, "receipt": request_id})
-        return f"/#/deck/{quote(deck_id, safe='')}/slides?{query}"
+        return _editor_receipt_url(deck_id, slide_id, request_id)
     return None
 
 

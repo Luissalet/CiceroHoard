@@ -78,6 +78,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/slides/{slide_id}/family-sends` | Same destination settings as the deck send | Sends only the specified slide and returns the destination receipt |
 | `GET /api/decks/{id}/slides/{slide_id}/family-sends` | | Original slide reference, destination receipt and exact saved preview when available |
 | `GET /api/decks/{id}/figure-revisions` | | Saved figure references and current Atlas revisions by slide and block |
+| `GET /api/decks/{id}/family-pending-sends` | | Pending and recoverable receipts, with the original slide editor link when available |
 | `GET /api/decks/{id}/family-sends` | | Saved send receipts, destination references, sent slide previews, and reusable `items[].settings` for confirmed sends |
 | `GET /api/family/archive-dossiers` | Query: query, offset | Archive dossier titles and identifiers only |
 | `GET /api/family/archive-dossiers/{id}` | | Title and current reference of the chosen dossier |

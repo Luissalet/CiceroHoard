@@ -1189,3 +1189,35 @@ def test_chart_archive_receipt_stays_in_both_delivery_histories(client, monkeypa
     assert row["comparison"] == summary["comparison"] == {"title": "Example data", "source": source, "row_count": 1}
     assert row["preview"] == summary["sent_previews"][0]
     assert "settings" not in summary
+
+
+def test_pending_delivery_summary_links_to_the_saved_slide_receipt(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample pending review"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example opening")
+    monkeypatch.setattr(family_outbox, "_pdf", lambda *args: b"synthetic pdf")
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+
+    def send(svc, app, tool, args, reason):
+        key = args["request_id"]
+        if key == "confirmed":
+            return {"status": "done", "request_id": key, "outputs": [],
+                    "result": {"uri": "hoard://kafka/document/sample", "revision": "r1"}, "details": {}}
+        if key == "working":
+            return {"status": "pending", "request_id": key}
+        return {"status": "failed", "request_id": key, "retryable": key == "recoverable",
+                "code": "destination_unavailable"}
+
+    monkeypatch.setattr(family_outbox, "_proxy", send)
+    route = f"/api/decks/{deck_id}"
+    sent = route + f"/slides/{slide['id']}/family-sends"
+    for key in ("confirmed", "terminal", "recoverable", "working"):
+        client.post(sent, json={
+            "destination": "archive", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+            "dossier": {"uri": "hoard://kafka/dossier/synthetic", "revision": "d1"}, "request_id": key,
+        })
+    pending = client.get(route + "/family-pending-sends").json()["items"]
+    assert [item["receipt"]["request_id"] for item in pending] == ["working", "recoverable"]
+    assert pending[1]["open_url"] == f"/#/deck/{deck_id}/slides?slide={slide['id']}&receipt=recoverable"
+    assert pending[1]["source"] == family_delivery.slide_ref(slide)

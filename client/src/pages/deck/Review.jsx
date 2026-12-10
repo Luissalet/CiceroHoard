@@ -10,6 +10,7 @@ import ConclusionTitles from "./ConclusionTitles.jsx";
 import SlideSelection from "./SlideSelection.jsx";
 const DeckEvidence = React.lazy(() => import("./DeckEvidence.jsx"));
 const FigureRevisions = React.lazy(() => import("./FigureRevisions.jsx"));
+const PendingFamilySends = React.lazy(() => import("./PendingFamilySends.jsx"));
 
 export default function Review() {
   const { t, lang } = useApp();
@@ -58,6 +59,9 @@ export default function Review() {
           <span className="help" role="status">{t("review_summary", { w: warnings, i: issues.length - warnings })}</span>
         )}
       </div>
+      <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
+        <PendingFamilySends key={deckId} deckId={deckId} />
+      </React.Suspense>
       {slides.length > 0 && <>
         <p className="help" role="status">{t("slides_approved", { a: slides.length - pending, n: slides.length })}</p>
         <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>

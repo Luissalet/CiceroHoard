@@ -162,6 +162,11 @@ def deck_prepare_archive_dossier(request: Request, deck_id: str, body: ArchiveDo
     return tool(request, "deck_prepare_archive_dossier", deck_id=deck_id, title=body.title)
 
 
+@router.get("/decks/{deck_id}/family-pending-sends")
+def deck_pending_family_sends(request: Request, deck_id: str):
+    return tool(request, "deck_pending_family_sends", deck_id=deck_id)
+
+
 @router.get("/decks/{deck_id}/family-sends")
 def deck_family_sends(request: Request, deck_id: str):
     return tool(request, "deck_family_sends", deck_id=deck_id)
