@@ -69,6 +69,13 @@ def list_sent(svc, deck_id):
             item["target"] = options["dossier"]
         if options.get("slide_ids") is not None:
             item["slide_ids"] = options["slide_ids"]
+        if item["receipt"]["status"] == "done":
+            destination_fields = {
+                "archive": ("dossier",),
+                "campaign": ("channel", "caption", "slide_id"),
+                "production": ("duration_ms", "frame_rate", "style"),
+            }[item["destination"]]
+            item["settings"] = {key: options[key] for key in ("project", "scope", *destination_fields) if key in options}
         items.append(item)
     return {**context, "items": items}
 

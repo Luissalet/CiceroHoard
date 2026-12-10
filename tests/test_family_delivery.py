@@ -789,3 +789,29 @@ def test_deck_figure_revisions_compares_each_atlas_file_once(client, monkeypatch
     assert older["source"]["revision"] != older["current_revision"] == current
     assert up_to_date["source"]["revision"] == up_to_date["current_revision"]
     assert calls == [("atlas", "atlas_file_revision", "sample-chart")]
+
+
+def test_confirmed_family_send_exposes_settings_for_an_editable_destination(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample saved destination"}).json()["id"]
+    decks.add_slide(client.svc, deck_id, title="Sample opening")
+    monkeypatch.setattr(family_outbox, "_pngs", lambda svc, view: [b"synthetic graphic"])
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+
+    def send(svc, app, tool, envelope, reason):
+        return {"status": "done", "request_id": envelope["request_id"], "outputs": [],
+                "result": {"uri": "hoard://prospero/production/sample", "revision": "prod-1"}, "details": {}}
+
+    monkeypatch.setattr(family_outbox, "_proxy", send)
+    route = f"/api/decks/{deck_id}/family-sends"
+    settings = {
+        "project": {"uri": "hoard://atlas/project/sample", "revision": "p1", "locator": "part:2"},
+        "scope": {"sphere": "work", "project": "sample", "world": "fictitious"},
+        "duration_ms": 7300, "frame_rate": 30,
+        "style": {"uri": "hoard://vitruvius/design-system/sample", "revision": "style-2"},
+    }
+    receipt = client.post(route, json={"destination": "production", "request_id": "sample-settings", **settings}).json()
+    assert receipt["status"] == "done"
+    item, = client.get(route).json()["items"]
+    assert item["receipt"] == receipt and item["settings"] == settings
