@@ -43,7 +43,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | method and path | body | answer |
 | --- | --- | --- |
 | `GET /api/slides/search?query=…&offset=0` | Optional `deck_id` to search within one presentation | `{items, next_offset}`. Items include the deck and slide IDs, matched field, excerpt and direct preview and editor URLs. |
-| `GET /api/decks` | Query: `query?` (title words), `status?`, `pinned?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme, pinned}]}` |
+| `GET /api/decks` | Query: `query?` (title words), `status?`, `pinned?` | `{items: [{id, title, status, language, slides, approved, updated_at, theme, pinned, pending_deliveries}]}. The count includes in-progress and retryable failed deliveries.` |
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
 | `POST /api/decks/family-sections` | Family v1 envelope with `sections` and `deck_title` in its payload | Delivery receipt with the created deck and slide references. Atlas JSON figures with chart categories and series become native charts with source citations. |
 | `POST /api/decks/{id}/family-sections` | Family v1 envelope with target, sections and after_slide_id? | Inserts the sections in order and returns the new slide references and a direct link |

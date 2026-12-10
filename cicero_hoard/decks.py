@@ -163,6 +163,8 @@ def emit_created(svc: Any, deck_id: str, title: str) -> None:
 
 
 def list_decks(svc: Any, query: str = "", status: str | None = None, pinned: bool | None = None) -> dict[str, Any]:
+    from .family_outbox import pending_counts
+
     def fold(text: str) -> str:
         return "".join(char for char in unicodedata.normalize("NFD", text.casefold()) if not unicodedata.combining(char))
 
@@ -171,9 +173,10 @@ def list_decks(svc: Any, query: str = "", status: str | None = None, pinned: boo
         "SELECT d.*, (SELECT COUNT(*) FROM slides s WHERE s.deck_id = d.id) AS n_slides, "
         "(SELECT COUNT(*) FROM slides s WHERE s.deck_id = d.id AND s.status = 'approved') AS n_approved "
         "FROM decks d ORDER BY d.pinned DESC, d.updated_ts DESC, d.created_ts DESC, d.id DESC")
+    counts = pending_counts(svc)
     return {"items": [{"id": r["id"], "title": r["title"], "status": r["status"], "language": r["language"], "slides": r["n_slides"],
                        "approved": r["n_approved"], "updated_at": iso_stamp(r["updated_ts"]), "theme": r["theme"],
-                       "pinned": bool(r["pinned"])} for r in rows
+                       "pinned": bool(r["pinned"]), "pending_deliveries": counts.get(r["id"], 0)} for r in rows
                       if (status is None or r["status"] == status)
                       and (pinned is None or bool(r["pinned"]) == pinned)
                       and all(term in fold(r["title"]) for term in terms)]}

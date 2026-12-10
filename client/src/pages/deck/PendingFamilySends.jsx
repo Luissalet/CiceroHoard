@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { Busy, useAsync } from '../../components/ui.jsx';
 
@@ -15,7 +15,7 @@ const labels = {
     retryError: 'Could not resume this delivery.', done: 'Delivery received.' },
 };
 
-export default function PendingFamilySends({ deckId }) {
+export default function PendingFamilySends({ deckId, focus }) {
   const { lang, t } = useApp();
   const copy = labels[lang] || labels.es;
   const path = '/api/decks/' + encodeURIComponent(deckId);
@@ -27,6 +27,14 @@ export default function PendingFamilySends({ deckId }) {
     if (!response.ok) throw new Error();
     return response.json();
   }, [path]);
+
+  const panel = useRef(null);
+  useEffect(() => {
+    if (focus) {
+      panel.current.focus({ preventScroll: true });
+      panel.current.scrollIntoView({ block: 'center' });
+    }
+  }, [focus]);
 
   async function retry(id) {
     setBusy(id);
@@ -46,7 +54,7 @@ export default function PendingFamilySends({ deckId }) {
     }
   }
 
-  return <section className="panel space-y-2" aria-label={copy.title}>
+  return <section ref={panel} tabIndex={focus ? -1 : undefined} className="panel space-y-2" aria-label={copy.title}>
     <h2 className="font-semibold">{copy.title}</h2>
     {result.loading && <Busy label={copy.loading} />}
     {result.error && <p className="help" role="alert">{copy.error}{' '}

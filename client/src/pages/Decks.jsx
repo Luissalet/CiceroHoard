@@ -33,8 +33,10 @@ export default function Decks() {
   const [previewDeckId, setPreviewDeckId] = useState(null);
   const [libraryFilters, setLibraryFilters] = useState(readFilters);
   const libraryText = lang === "en"
-    ? { search: "Search by title", status: "Status", all: "All statuses", none: "No presentations match your search.", resume: "Resume last slide" }
-    : { search: "Buscar por título", status: "Estado", all: "Todos los estados", none: "Ninguna presentación coincide con la búsqueda.", resume: "Retomar última diapositiva" };
+    ? { search: "Search by title", status: "Status", all: "All statuses", none: "No presentations match your search.", resume: "Resume last slide",
+        delivery: "pending delivery", deliveries: "pending deliveries" }
+    : { search: "Buscar por título", status: "Estado", all: "Todos los estados", none: "Ninguna presentación coincide con la búsqueda.", resume: "Retomar última diapositiva",
+        delivery: "envío pendiente", deliveries: "envíos pendientes" };
   const pinText = lang === "en"
     ? { pin: "Pin", pinned: "Pinned", filter: "Pinned only", empty: "No pinned presentations.", failed: "Could not update the presentation pin." }
     : { pin: "Fijar", pinned: "Fijada", filter: "Solo fijadas", empty: "No hay presentaciones fijadas.", failed: "No se ha podido cambiar el estado de fijado." };
@@ -250,6 +252,9 @@ export default function Decks() {
               <div className="help mt-2 text-right">{t("updated")}: {clock(d.updated_at, lang)}</div>
             </a>
             <div className="mt-2 flex flex-wrap gap-2">
+              {d.pending_deliveries > 0 && <a className="btn btn-sm min-h-11 sm:min-h-0" href={`#/deck/${d.id}/review?pending=1`}>
+                {d.pending_deliveries} {d.pending_deliveries === 1 ? libraryText.delivery : libraryText.deliveries}
+              </a>}
               <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" aria-pressed={d.pinned}
                       aria-label={`${pinText.pin} ${d.title}`} disabled={pinning === d.id || list.loading}
                       onClick={() => togglePin(d)}>

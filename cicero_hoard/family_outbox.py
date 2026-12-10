@@ -179,13 +179,21 @@ def list_sent(svc, deck_id):
     return {**context, "items": items}
 
 
+_PENDING_FILTER = (
+    "json_extract(receipt, '$.status') = 'pending' OR "
+    "(json_extract(receipt, '$.status') = 'failed' AND json_extract(receipt, '$.retryable') = 1)"
+)
+
+
+def pending_counts(svc):
+    rows = svc.db.query(f"SELECT deck_id, COUNT(*) AS total FROM family_outbox WHERE {_PENDING_FILTER} GROUP BY deck_id")
+    return {row["deck_id"]: row["total"] for row in rows}
+
+
 def list_pending(svc, deck_id):
     decks._deck_row(svc, deck_id)
     rows = svc.db.query(
-        "SELECT * FROM family_outbox WHERE deck_id = ? AND "
-        "(json_extract(receipt, '$.status') = 'pending' OR "
-        "(json_extract(receipt, '$.status') = 'failed' AND json_extract(receipt, '$.retryable') = 1)) "
-        "ORDER BY rowid DESC", (deck_id,),
+        f"SELECT * FROM family_outbox WHERE deck_id = ? AND ({_PENDING_FILTER}) ORDER BY rowid DESC", (deck_id,),
     )
     slides = {f"hoard://cicero/slide/{row['id']}": row for row in
               svc.db.query("SELECT id, title FROM slides WHERE deck_id = ?", (deck_id,))} if rows else {}

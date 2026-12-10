@@ -1290,3 +1290,42 @@ def test_reuse_received_section_recovers_the_original_citation_and_figure(client
     assert slide["title"] == "Selected section" and slide["blocks"][0]["text"] == "Original passage"
     assert slide["blocks"][1]["series"][0]["values"] == [7]
     assert [item["origin_quote"]["source"] for item in slides["sources"]] == [origin, figure]
+
+
+def test_library_counts_only_pending_deliveries_until_they_finish(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Synthetic delivery"}).json()["id"]
+    other_id = client.post("/api/decks", json={"title": "Synthetic second deck"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example opening")
+    monkeypatch.setattr(family_outbox, "_pdf", lambda *args: b"synthetic pdf")
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+    attempts = set()
+
+    def send(svc, app, tool, args, reason):
+        key = args["request_id"]
+        if tool == "family_delivery_get":
+            return {"status": "missing", "request_id": key}
+        if key == "working":
+            return {"status": "pending", "request_id": key}
+        if key == "confirmed" or key in attempts:
+            return {"status": "done", "request_id": key, "outputs": [],
+                    "result": {"uri": "hoard://kafka/document/sample", "revision": "r1"}, "details": {}}
+        attempts.add(key)
+        return {"status": "failed", "request_id": key, "retryable": key == "recoverable",
+                "code": "destination_unavailable"}
+
+    monkeypatch.setattr(family_outbox, "_proxy", send)
+    route = f"/api/decks/{deck_id}"
+    for key in ("confirmed", "terminal", "recoverable", "working"):
+        client.post(route + f"/slides/{slide['id']}/family-sends", json={
+            "destination": "archive", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+            "dossier": {"uri": "hoard://kafka/dossier/synthetic", "revision": "d1"}, "request_id": key,
+        })
+
+    def library_counts():
+        return {deck["id"]: deck["pending_deliveries"] for deck in client.get("/api/decks").json()["items"]}
+
+    assert library_counts() == {deck_id: 2, other_id: 0}
+    assert client.post(route + "/family-sends/recoverable/retry").json()["status"] == "done"
+    assert library_counts() == {deck_id: 1, other_id: 0}

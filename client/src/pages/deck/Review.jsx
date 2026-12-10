@@ -14,7 +14,7 @@ const PendingFamilySends = React.lazy(() => import("./PendingFamilySends.jsx"));
 
 export default function Review() {
   const { t, lang } = useApp();
-  const { deckId, deck, run, busy, setDeck } = useDeck();
+  const { deckId, deck, run, busy, setDeck, query } = useDeck();
   const check = useAsync(() => api.check(deckId), [deckId, deck.updated_at]);
   const saved = useAsync(() => api.designAudit(deckId, lang), [deckId, deck.updated_at, deck.theme, lang]);
   const [fresh, setFresh] = React.useState(null);
@@ -60,7 +60,7 @@ export default function Review() {
         )}
       </div>
       <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
-        <PendingFamilySends key={deckId} deckId={deckId} />
+        <PendingFamilySends key={deckId} deckId={deckId} focus={query?.has("pending")} />
       </React.Suspense>
       {slides.length > 0 && <>
         <p className="help" role="status">{t("slides_approved", { a: slides.length - pending, n: slides.length })}</p>

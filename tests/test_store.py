@@ -15,7 +15,8 @@ def test_create_list_update_delete(services):
     assert d["status"] == "draft" and d["language"] == "en" and d["theme"] == "claro" and d["ref"] == f"hoard://cicero/deck/{d['id']}"
     assert d["sources"] == [] and d["outline"] == [] and d["slides"] == [] and d["model_used"] is None
     assert decks.list_decks(services)["items"][0] == {"id": d["id"], "title": "Uno", "status": "draft", "language": "en", "slides": 0, "approved": 0,
-                                                       "updated_at": d["updated_at"], "theme": "claro", "pinned": False}
+                                                       "updated_at": d["updated_at"], "theme": "claro", "pinned": False,
+                                                       "pending_deliveries": 0}
     upd = decks.update_deck(services, d["id"], DeckPatch(tone="cercano", slide_count=12, theme="oscuro"))
     assert upd["tone"] == "cercano" and upd["slide_count"] == 12 and upd["theme"] == "oscuro"
     with pytest.raises(CiceroError):
