@@ -470,6 +470,11 @@ class FamilyDeckPassages(BaseModel):
     as_slides: bool = False
 
 
+class FamilyPassageBatch(BaseModel):
+    passages: list[FamilyPassage]
+    batch_key: str | None = None
+
+
 class SlideFamilyPassage(FamilyPassage):
     expected_revision: int | None = None
 

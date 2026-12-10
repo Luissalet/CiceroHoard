@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
+from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassageBatch, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
 from ..family_delivery import Envelope
 from ..family_outbox import RepeatSendBody, SendBody
 from ..figure_handoff import FigureAddition, FigureReplacement
@@ -90,6 +90,11 @@ def decks_create_from_address(request: Request, body: FamilyDeckAddress):
 @router.post("/decks/family-passages", status_code=201)
 def decks_create_from_passages(request: Request, body: FamilyDeckPassages):
     return tool(request, "deck_from_family_passages", **body.model_dump(exclude_none=True))
+
+
+@router.post("/decks/{deck_id}/family-passages", status_code=201)
+def decks_append_passages(request: Request, deck_id: str, body: FamilyPassageBatch):
+    return tool(request, "append_family_passages", deck_id=deck_id, **body.model_dump(exclude_none=True))
 
 
 @router.post("/decks/family", status_code=201)

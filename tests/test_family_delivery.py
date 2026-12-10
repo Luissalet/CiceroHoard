@@ -708,3 +708,24 @@ def test_direct_slide_send_records_only_the_saved_slide(client, monkeypatch):
     assert client.get(f"{route}/{opening['id']}/family-sends").json()["items"] == []
     history = client.get(f"{route}/{chosen['id']}/family-sends").json()["items"]
     assert history[0]["receipt"] == receipt and history[0]["source"] == family_delivery.slide_ref(chosen)
+
+
+def test_append_searched_passages_as_slides_in_selection_order(client):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample append"}).json()["id"]
+    existing = decks.add_slide(client.svc, deck_id, title="Example opening", notes="Retain these notes.")
+    passages = [{"uri": "hoard://writer/project/sample#section:4", "title": "Sample second", "text": "The example recorded 42 points."},
+                {"uri": "hoard://writer/project/sample#section:2", "title": "Sample first", "text": "The example recorded 24 points."}]
+    route = f"/api/decks/{deck_id}"
+    request = {"passages": passages, "batch_key": "sample-append-passages"}
+    result = client.post(route + "/family-passages", json=request).json()
+    replay = client.post(route + "/family-passages", json=request).json()
+    assert replay["replayed"] and replay["slide_ids"] == result["slide_ids"]
+    view = client.get(route).json()
+    opening, *added = view["slides"]
+    assert opening["id"] == existing["id"] and opening["notes"] == existing["notes"]
+    assert [slide["id"] for slide in added] == result["slide_ids"]
+    sources = {source["id"]: source["origin_uri"] for source in view["sources"]}
+    assert [(slide["blocks"][0]["text"], sources[slide["sources"][0]]) for slide in added] == [
+        (passage["text"], passage["uri"]) for passage in passages]

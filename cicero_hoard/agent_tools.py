@@ -14,7 +14,7 @@ from .errors import CiceroError, RevisionConflict
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
-    ArchiveTextBody, Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassage, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES, SlideFamilyPassage,
+    ArchiveTextBody, Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassage, FamilyPassageBatch, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES, SlideFamilyPassage,
     OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
@@ -332,6 +332,16 @@ def run_create_from_family_address(svc: Services, args: FamilyDeckAddress) -> di
     from .family_sources import create_from_address
 
     return create_from_address(svc, args.uri, args.language)
+
+
+class AppendFamilyPassageArgs(DeckIdArgs, FamilyPassageBatch):
+    pass
+
+
+def run_append_family_passages(svc: Services, args: AppendFamilyPassageArgs) -> dict:
+    from .family_sources import append_passages
+
+    return append_passages(svc, args.deck_id, args.passages, args.batch_key)
 
 
 def run_create_from_family_passages(svc: Services, args: FamilyDeckPassages) -> dict:
@@ -993,6 +1003,8 @@ TOOLS: list[Tool] = [
          ArchiveTextArgs, _ann(False, False, True), run_family_archive),
     Tool("deck_from_family_address", "Start a presentation from a family address. Crear desde una dirección.",
          FamilyDeckAddress, _ann(False, False, False), run_create_from_family_address),
+    Tool("append_family_passages", "Append editable slides from selected family passages. Añadir pasajes a una presentación.",
+         AppendFamilyPassageArgs, _ann(False, False, True), run_append_family_passages),
     Tool("deck_from_family_passages", "Start a presentation from selected family passages. Crear desde varios pasajes.",
          FamilyDeckPassages, _ann(False, False, False), run_create_from_family_passages),
     Tool("deck_from_family_passage", "Prepare a deck with its first family source. Crear una presentación con su primera fuente.",

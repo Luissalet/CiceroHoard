@@ -118,16 +118,13 @@ def create_from_passage(svc, address, title, text, language=None):
     return {"deck": result["deck"], "source": result["sources"][0]}
 
 
-def _add_passage_slides(svc, deck_id, title, text, source_id):
+def _passage_pages(title, text, source_id):
     blocks = [{"type": "text", "text": text[start:start + SLIDE_TEXT_LIMIT]}
               for start in range(0, len(text), SLIDE_TEXT_LIMIT)]
-    slides = []
     for offset in range(0, len(blocks), MAX_BLOCKS):
         suffix = f" ({offset // MAX_BLOCKS + 1})" if offset else ""
-        slide = decks.add_slide(svc, deck_id, title=title[:200 - len(suffix)] + suffix,
-                                blocks=blocks[offset:offset + MAX_BLOCKS], sources=[source_id])
-        slides.append(slide["id"])
-    return slides
+        yield {"title": title[:200 - len(suffix)] + suffix,
+               "blocks": blocks[offset:offset + MAX_BLOCKS], "sources": [source_id]}
 
 
 def create_from_passages(svc, passages, title="", language=None, as_slides=False):
@@ -144,12 +141,33 @@ def create_from_passages(svc, passages, title="", language=None, as_slides=False
             source = _attach(svc, deck_id, address, name, text, match_text=True, link=False)
             sources[source["id"]] = source
             if as_slides:
-                slides.extend(_add_passage_slides(svc, deck_id, name, text, source["id"]))
+                slides.extend(decks.add_slide(svc, deck_id, **page)["id"]
+                              for page in _passage_pages(name, text, source["id"]))
     decks.emit_created(svc, deck_id, data.title)
     for source in sources.values():
         _link(svc, deck_id, source["origin_uri"], source["title"])
     return {"deck": decks.deck_view(svc, deck_id), "sources": list(sources.values()),
             **({"slide_ids": slides} if as_slides else {})}
+
+
+def append_passages(svc, deck_id, passages, batch_key=None):
+    if not passages:
+        raise CiceroError("Choose at least one family passage.", code="source_empty")
+    language = decks._deck_row(svc, deck_id)["language"]
+    pages = []
+    sources = {}
+    with svc.db.transaction():
+        for item in passages:
+            address = item.uri.strip()
+            name = _passage_title(address, item.title, language)
+            source = _attach(svc, deck_id, address, name, item.text, match_text=True, link=False)
+            sources[source["id"]] = source
+            pages.extend(_passage_pages(name, item.text, source["id"]))
+        batch = decks.add_slide_batch(svc, deck_id, f"family-passages:{batch_key or decks.new_id()}", pages)
+    if not batch["replayed"]:
+        for source in sources.values():
+            _link(svc, deck_id, source["origin_uri"], source["title"])
+    return {"deck_id": deck_id, "slide_ids": batch["receipt"]["slide_ids"], "replayed": batch["replayed"]}
 
 
 def _passage_title(address, title, language):

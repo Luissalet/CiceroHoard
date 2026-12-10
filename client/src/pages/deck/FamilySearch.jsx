@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { go, useApp } from '../../App.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 import { Busy, Field } from '../../components/ui.jsx';
@@ -11,6 +11,8 @@ const labels = {
     add: 'Añadir pasaje', adding: 'Añadiendo…', addError: 'No se ha podido añadir el pasaje.',
     original: 'Origen', untitled: 'Fuente de la familia', choose: 'Seleccionar pasaje',
     selected: 'Pasajes seleccionados', remove: 'Quitar', batchTitle: 'Título de la presentación nueva',
+    appendSlides: 'Añadir diapositivas a la presentación', appendBusy: 'Añadiendo diapositivas…',
+    appendError: 'No se han podido añadir las diapositivas.',
     batchCreate: 'Crear con los pasajes seleccionados', batchSlides: 'Crear diapositivas editables',
     create: 'Crear presentación con este pasaje', creating: 'Creando presentación…', createError: 'No se ha podido crear la presentación.' },
   en: { title: 'Search for family sources', query: 'Words in the passage', search: 'Search',
@@ -19,6 +21,8 @@ const labels = {
     add: 'Add passage', adding: 'Adding…', addError: 'Could not add the passage.',
     original: 'Original', untitled: 'Family source', choose: 'Select passage',
     selected: 'Selected passages', remove: 'Remove', batchTitle: 'New presentation title',
+    appendSlides: 'Append slides to presentation', appendBusy: 'Adding slides…',
+    appendError: 'Could not append the slides.',
     batchCreate: 'Create from selected passages', batchSlides: 'Create editable slides',
     create: 'Create a presentation from this passage', creating: 'Creating presentation…', createError: 'Could not create the presentation.' },
 };
@@ -35,7 +39,8 @@ export default function FamilySearch({ decks }) {
   const [adding, setAdding] = useState(null);
   const [picked, setPicked] = useState([]);
   const [batchTitle, setBatchTitle] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState('');
+  const appendAttempt = useRef(null);
   const [batchError, setBatchError] = useState('');
   const [error, setError] = useState('');
   const deckId = decks.some(deck => deck.id === target) ? target : decks[0]?.id;
@@ -85,25 +90,38 @@ export default function FamilySearch({ decks }) {
       : [...current, item]);
   }
 
-  async function createBatch(event, asSlides) {
+  async function createBatch(event, asSlides, destination) {
     event.preventDefault();
-    setCreating(true);
+    setCreating(destination ? 'append' : 'create');
     setBatchError('');
+    const errorText = destination ? copy.appendError : copy.createError;
     try {
-      const response = await fetch('/api/decks/family-passages', {
+      let url = '/api/decks/family-passages';
+      let payload = { passages: picked, title: batchTitle, language: lang, as_slides: asSlides };
+      if (destination) {
+        const key = JSON.stringify([destination, picked]);
+        if (appendAttempt.current?.key !== key) {
+          const id = globalThis.crypto?.randomUUID?.() || String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+          appendAttempt.current = { key, id };
+        }
+        url = '/api/decks/' + encodeURIComponent(destination) + '/family-passages';
+        payload = { passages: picked, batch_key: appendAttempt.current.id };
+      }
+      const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passages: picked, title: batchTitle, language: lang, as_slides: asSlides }),
+        body: JSON.stringify(payload),
       });
-      if (!response.ok) throw new Error(copy.createError);
+      if (!response.ok) throw new Error(errorText);
       const result = await response.json();
       refresh();
       const first = result.slide_ids?.[0];
-      go('deck/' + encodeURIComponent(result.deck.id) + (first ? '/slides?slide=' + encodeURIComponent(first) : '/brief'));
+      const id = result.deck_id || result.deck.id;
+      go('deck/' + encodeURIComponent(id) + (first ? '/slides?slide=' + encodeURIComponent(first) : '/brief'));
     } catch {
-      setBatchError(copy.createError);
+      setBatchError(errorText);
     } finally {
-      setCreating(false);
+      setCreating('');
     }
   }
 
@@ -117,24 +135,25 @@ export default function FamilySearch({ decks }) {
           </Field>
         </div>
         <button type="submit" className="btn min-h-11 sm:min-h-0"
-                disabled={!query.trim() || loading || adding !== null || creating}>{copy.search}</button>
+                disabled={!query.trim() || loading || adding !== null || !!creating}>{copy.search}</button>
       </form>
       <FamilyAddressForm />
       {loading && <div className="mt-3"><Busy label={copy.loading} /></div>}
       {error && <p className="help mt-3" role="alert">{error}</p>}
       {items?.length === 0 && <p className="help mt-3" role="status">{copy.empty}</p>}
+      {deckId && (items?.length > 0 || picked.length > 0) && <Field label={copy.destination}>
+        <select className="field min-h-11 sm:min-h-0" value={deckId} disabled={adding !== null || !!creating}
+          onChange={event => setTarget(event.target.value)}>
+          {decks.map(deck => <option key={deck.id} value={deck.id}>{deck.title}</option>)}
+        </select>
+      </Field>}
       {!!items?.length && <div className="mt-4 space-y-3">
-        {deckId && <Field label={copy.destination}>
-          <select className="field min-h-11 sm:min-h-0" value={deckId} disabled={adding !== null} onChange={event => setTarget(event.target.value)}>
-            {decks.map(deck => <option key={deck.id} value={deck.id}>{deck.title}</option>)}
-          </select>
-        </Field>}
         <ul className="space-y-3">
           {items.map((item, index) => <li key={index} className="space-y-1 border-t border-[var(--line)] pt-3">
             <h3 className="font-semibold [overflow-wrap:anywhere]">
               <label className="flex min-h-11 items-center gap-2 sm:min-h-0">
                 <input type="checkbox" className="shrink-0" aria-label={copy.choose + ' · ' + (item.title || copy.untitled)}
-                       disabled={creating || adding !== null} onChange={() => toggle(item)}
+                       disabled={!!creating || adding !== null} onChange={() => toggle(item)}
                        checked={picked.some(entry => passageKey(entry) === passageKey(item))} />
                 <span className="min-w-0">{item.title || copy.untitled}</span>
               </label>
@@ -145,11 +164,11 @@ export default function FamilySearch({ decks }) {
                 {`${copy.original} · ${item.uri}`}
               </FamilyLinks>
               <div className="flex flex-wrap gap-2">
-                {deckId && <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={adding !== null || creating}
+                {deckId && <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={adding !== null || !!creating}
                                    onClick={() => apply(item, index)}>
                   {adding?.index === index && !adding.create ? copy.adding : copy.add}
                 </button>}
-                <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={adding !== null || creating}
+                <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={adding !== null || !!creating}
                         onClick={() => apply(item, index, true)}>
                   {adding?.index === index && adding.create ? copy.creating : copy.create}
                 </button>
@@ -165,19 +184,21 @@ export default function FamilySearch({ decks }) {
           {picked.map(item => <li key={passageKey(item)} className="flex flex-wrap items-center gap-2">
             <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{item.title || copy.untitled}</span>
             <button type="button" className="btn btn-sm" aria-label={copy.remove + ' · ' + (item.title || copy.untitled)}
-                    disabled={creating} onClick={() => toggle(item)}>{copy.remove}</button>
+                    disabled={!!creating} onClick={() => toggle(item)}>{copy.remove}</button>
           </li>)}
         </ol>
         <Field label={copy.batchTitle}>
           <input className="field" placeholder={picked[0].title || copy.untitled} value={batchTitle}
-                 disabled={creating} onChange={event => setBatchTitle(event.target.value)} />
+                 disabled={!!creating} onChange={event => setBatchTitle(event.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={creating || adding !== null}>
-            {creating ? copy.creating : copy.batchSlides}
+          <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={!!creating || adding !== null}>
+            {creating === 'create' ? copy.creating : copy.batchSlides}
           </button>
-          <button type="button" className="btn min-h-11 sm:min-h-0" disabled={creating || adding !== null}
+          <button type="button" className="btn min-h-11 sm:min-h-0" disabled={!!creating || adding !== null}
             onClick={event => createBatch(event, false)}>{copy.batchCreate}</button>
+          {deckId && <button type="button" className="btn min-h-11 sm:min-h-0" disabled={!!creating || adding !== null}
+            onClick={event => createBatch(event, true, deckId)}>{creating === 'append' ? copy.appendBusy : copy.appendSlides}</button>}
         </div>
         {batchError && <p className="help" role="alert">{batchError}</p>}
       </form>}
