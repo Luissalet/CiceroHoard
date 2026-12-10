@@ -122,6 +122,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const initial = useMemo(() => JSON.parse(initialKey), [initialKey]);
   const [draft, setDraft] = useState(initial);
   const [feedback, setFeedback] = useState("");
+  const [chartReceipts, setChartReceipts] = useState(0);
   const [blockType, setBlockType] = useState("bullets");
   const [variants,setVariants]=useState(null);
   useEffect(() => setDraft(initial), [initial]);
@@ -315,9 +316,10 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       <SlideEvidence slide={slide} sourceIds={draft.sources} dirty={dirty} onCite={citePassage}
                      onSources={sources => setDraft(current => ({ ...current, sources }))} />
       <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
-        <SlideFamilySends deckId={deckId} slide={slide} hasDraft={dirty} />
+        <SlideFamilySends deckId={deckId} slide={slide} hasDraft={dirty} chartReceipts={chartReceipts} />
       </React.Suspense>
-      <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft} />
+      <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft}
+        onArchive={() => setChartReceipts(current => current + 1)} />
       <FamilyReceiptForm action={appendSectionLabels} prepare={prepareSections} onReceived={reload} onOpen={openReceivedSection}
         url={'/api/decks/' + encodeURIComponent(deckId) + '/family-sections'} />
 

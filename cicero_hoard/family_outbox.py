@@ -99,8 +99,16 @@ def archive_chart_changes(svc, deck_id, slide_id, args: ArchiveChartChangesBody)
     except DeliveryProblem as error:
         raise CiceroError("Could not send chart changes to the archive.", code="destination_unavailable") from error
     destination = receipt.get("result") or {}
-    if receipt.get("status") != "done" or not destination.get("uri"):
+    if receipt.get("status") != "done" or not destination.get("uri") or not receipt.get("request_id"):
         raise CiceroError("The archive did not confirm the chart comparison.", code="destination_unavailable")
+    saved_slide = family_delivery.slide_ref({"id": slide_id, "revision": report["slide_revision"]})
+    comparison = {"title": report["title"], "source": report["source"], "row_count": report["row_count"]}
+    options = {"destination": "chart_comparison", "dossier": args.dossier.model_dump(exclude_none=True),
+               "slide_ids": [slide_id], "_slide_refs": [saved_slide], "comparison": comparison}
+    envelope = {"origin": saved_slide, "payload": comparison}
+    digest = family_delivery.fingerprint("chart-comparison", [deck_id, options, report["csv"]])
+    svc.db.execute("INSERT OR IGNORE INTO family_outbox VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   (receipt["request_id"], deck_id, digest, jdump(options), jdump(envelope), "[]", jdump(receipt)))
     svc.refs_link(slide_uri, destination["uri"], "delivered_as")
     return receipt
 
@@ -145,7 +153,7 @@ def list_sent(svc, deck_id):
     for row in _rows(svc, deck_id):
         options = jload(row["options"], {})
         item = {"destination": options["destination"], "receipt": jload(row["receipt"], {})}
-        if options.get("dossier") is not None and options["destination"] == "archive":
+        if options.get("dossier") is not None:
             item["target"] = options["dossier"]
         if options.get("slide_ids") is not None:
             item["slide_ids"] = options["slide_ids"]
@@ -154,8 +162,11 @@ def list_sent(svc, deck_id):
                 "archive": ("dossier",),
                 "campaign": ("channel", "caption", "slide_id"),
                 "production": ("duration_ms", "frame_rate", "style"),
-            }[item["destination"]]
-            item["settings"] = {key: options[key] for key in ("project", "scope", *destination_fields) if key in options}
+            }.get(item["destination"])
+            if destination_fields is not None:
+                item["settings"] = {key: options[key] for key in ("project", "scope", *destination_fields) if key in options}
+            if "comparison" in options:
+                item["comparison"] = options["comparison"]
             sent = []
             for source in _sent_slides(row, options):
                 key = (source["uri"], source.get("revision"))
@@ -222,6 +233,8 @@ def list_slide_sends(svc, deck_id, slide_id):
         if source:
             receipt = jload(row["receipt"], {})
             item = {"source": source, "destination": options["destination"], "receipt": receipt}
+            if "comparison" in options:
+                item["comparison"] = options["comparison"]
             if receipt["status"] == "done":
                 item["preview"] = _receipt_preview(_sent_preview(svc, deck_id, source), receipt["request_id"])
             items.append(item)
@@ -452,6 +465,8 @@ def repeat(svc, deck_id, request_id, slide_ids=None):
     if not row or jload(row["receipt"], {}).get("status") != "done":
         return family_delivery.failed(request_id, "send_missing")
     options = jload(row["options"], {})
+    if options["destination"] == "chart_comparison":
+        return family_delivery.failed(request_id, "send_missing")
     for key in ("request_id", "flow_id", "previous", "_slide_refs"):
         options.pop(key, None)
     if options["destination"] == "campaign" and options.get("slide_id"):
@@ -467,5 +482,8 @@ def retry(svc, deck_id, request_id):
         row = svc.db.one("SELECT * FROM family_outbox WHERE deck_id = ? AND request_id = ?", (deck_id, request_id))
         if not row:
             return {"status": "missing", "request_id": request_id}
+        receipt = jload(row["receipt"], {})
+        if receipt["status"] == "done":
+            return receipt
         envelope = jload(row["envelope"], {})
         return _send(svc, row, fam_open.parse(envelope["project"]["uri"])["id"])

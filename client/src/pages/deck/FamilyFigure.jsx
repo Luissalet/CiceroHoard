@@ -50,7 +50,7 @@ const labels = {
     revision_unavailable: 'The requested revision is no longer available.', error: 'Could not update the figure.' },
 };
 
-export default function FamilyFigure({ slide, dirty, save }) {
+export default function FamilyFigure({ slide, dirty, save, onArchive }) {
   const { lang, t, notify } = useApp();
   const { deckId, busy, reload, run, query } = useDeck();
   const landingIndex = slide.blocks.findIndex(block => block.id && block.id === query?.get('figure') && ['image', 'chart'].includes(block.type));
@@ -223,7 +223,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
         {showingPreview && <Suspense fallback={<Busy label={copy.previewLoading} />}>
           <ChartDataPreview key={selectionKey} selectionKey={selectionKey} address={fileAddress.trim()} revision={fileRevision.trim()}
             deckId={deckId} slideId={slide.id} blockIndex={selected.index}
-            lang={lang} copy={copy} onReviewed={setReviewed} />
+            lang={lang} copy={copy} onReviewed={setReviewed} onArchive={onArchive} />
         </Suspense>}
       </> : <Field label={copy.asset}>
         <textarea className="field font-mono" rows={4} value={text} disabled={!!busy}

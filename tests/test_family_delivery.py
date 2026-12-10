@@ -1160,3 +1160,32 @@ def test_chart_review_slides_keep_editable_tables_and_exact_source(client, monke
     assert list(map(float, table["rows"][-1][-2:])) == [9, 19]
     replay = client.post(route, json=body).json()
     assert replay["replayed"] and replay["slide_ids"] == result["slide_ids"]
+
+
+def test_chart_archive_receipt_stays_in_both_delivery_histories(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample chart receipt"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example chart", blocks=[{
+        "type": "chart", "categories": ["Sample"], "series": [{"name": "Count", "values": [2]}],
+    }])
+    location = f"/api/decks/{deck_id}"
+    sent = location + f"/slides/{slide['id']}/family-sends"
+    archive = location + f"/slides/{slide['id']}/family-chart-comparison/archive"
+    source = {"uri": "hoard://atlas/file/sample-review", "revision": "sample-file", "locator": "chart:2"}
+    destination = {"uri": "hoard://kafka/dossier/synthetic", "revision": "sample-d1", "locator": "section:2"}
+    receipt = {"status": "done", "request_id": "sample-chart-receipt", "result": destination, "outputs": [], "details": {}}
+    monkeypatch.setattr(family_outbox, "export_chart_changes", lambda *args, **kwargs: {
+        "title": "Example data", "source": source, "slide_revision": slide["revision"], "csv": "Row,Value\n1,7\n", "row_count": 1,
+    })
+    monkeypatch.setattr(family_outbox, "_proxy", lambda *args, **kwargs: receipt)
+    body = {"uri": source["uri"], "revision": source["revision"], "block_index": 0, "dossier": destination}
+    assert client.post(archive, json=body).json() == receipt
+    assert client.post(archive, json=body).json() == receipt
+    row, = client.get(sent).json()["items"]
+    summary, = client.get(location + "/family-sends").json()["items"]
+    assert row["receipt"] == summary["receipt"] == receipt
+    assert row["source"] == family_delivery.slide_ref(slide)
+    assert row["comparison"] == summary["comparison"] == {"title": "Example data", "source": source, "row_count": 1}
+    assert row["preview"] == summary["sent_previews"][0]
+    assert "settings" not in summary

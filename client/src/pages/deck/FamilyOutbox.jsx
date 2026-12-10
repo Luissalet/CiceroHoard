@@ -8,7 +8,7 @@ const ArchiveDossierSearch = lazy(() => import('./ArchiveDossierSearch.jsx'));
 const labels = {
   es: { title: 'Enviar a otras aplicaciones', selected: 'Enviar selección a otras aplicaciones', single: 'Enviar esta diapositiva', saved: 'Se enviará la revisión guardada de la diapositiva.',
     action: 'Enviar revisión', destination: 'Destino', creative: 'Diapositiva de campaña', selection: 'Diapositivas',
-    archive: 'Expediente documental', campaign: 'Borrador de campaña', production: 'Montaje',
+    archive: 'Expediente documental', chart_comparison: 'Comparación de gráfico', campaign: 'Borrador de campaña', production: 'Montaje',
     project: 'Dirección del proyecto de Atlas', projectRevision: 'Revisión del proyecto', dossier: 'Dirección del expediente',
     dossierRevision: 'Revisión del expediente', channel: 'Canal', caption: 'Texto de la campaña',
     duration: 'Segundos por diapositiva', rate: 'Fotogramas por segundo',
@@ -23,7 +23,7 @@ const labels = {
     no_slides: 'Añade alguna diapositiva antes de enviar.', dossier_required: 'Indica el expediente que recibirá el PDF.' },
   en: { title: 'Send to family apps', selected: 'Send selected slides to family apps', single: 'Send this slide', saved: 'The saved revision of this slide will be sent.',
     action: 'Send revision', destination: 'Destination', creative: 'Campaign slide', selection: 'Slides',
-    archive: 'Document dossier', campaign: 'Campaign draft', production: 'Production board',
+    archive: 'Document dossier', chart_comparison: 'Chart comparison', campaign: 'Campaign draft', production: 'Production board',
     project: 'Atlas project address', projectRevision: 'Project revision', dossier: 'Dossier address',
     dossierRevision: 'Dossier revision', channel: 'Channel', caption: 'Campaign caption',
     duration: 'Seconds per slide', rate: 'Frames per second',
@@ -55,7 +55,7 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
   const [dossierFormOpen, setDossierFormOpen] = useState(false);
   const [dossierSearchOpen, setDossierSearchOpen] = useState(false);
   const [selectedDossier, setSelectedDossier] = useState(null);
-  const previous = history?.filter(item => item.receipt.status === 'done') || [];
+  const previous = history?.filter(item => item.receipt.status === 'done' && item.destination !== 'chart_comparison') || [];
   const previousItem = previous.find(item => item.receipt.request_id === previousId);
   const receipts = editorSlide ? null : slides ? history?.filter(item => item.slide_ids?.join(',') === slideIds.join(',')) : history;
   const [context, setContext] = useState(null);
@@ -247,6 +247,7 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
           <p className="help">{copy[destination]} · {copy[receipt.status]}
             {item.slide_ids && (' · ' + copy.selection + ' ' + item.slide_ids.length)}
           </p>
+          {item.comparison && <p className="help [overflow-wrap:anywhere]">{item.comparison.title}</p>}
           {result?.uri && <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{address}</FamilyLinks>}
           {!!item.sent_previews?.length && <ul className="space-y-1">
             {item.sent_previews.map(preview => <li key={preview.url} className="[overflow-wrap:anywhere]">

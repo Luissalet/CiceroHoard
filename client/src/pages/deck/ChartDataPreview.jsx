@@ -30,7 +30,7 @@ const labels = {
 };
 const supplemental = ['x_values', 'lower', 'upper', 'sizes'];
 
-export default function ChartDataPreview({ address, revision, selectionKey, deckId, slideId, blockIndex, lang, copy, onReviewed }) {
+export default function ChartDataPreview({ address, revision, selectionKey, deckId, slideId, blockIndex, lang, copy, onReviewed, onArchive }) {
   const { t } = useApp();
   const local = labels[lang] || labels.es;
   const route = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slideId) + '/family-chart-comparison';
@@ -67,7 +67,9 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     if (!response.ok) throw new Error();
-    return response.json();
+    const result = await response.json();
+    if (action === 'archive') onArchive?.();
+    return result;
   }
 
   const columns = data.series.flatMap((item, index) => {

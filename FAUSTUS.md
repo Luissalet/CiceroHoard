@@ -91,7 +91,7 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 `slide_family_chart_review` añade diapositivas con tablas editables a partir de las diferencias filtradas. Cita la revisión de Atlas, deja la revisión original en las notas y devuelve el enlace directo a la primera tabla.
 
-`slide_family_chart_archive` envía las diferencias filtradas como una cita del expediente elegido. Conserva la dirección, la revisión y el localizador de Atlas, así como la referencia a la diapositiva guardada. Devuelve el recibo del expediente.
+`slide_family_chart_archive` envía las diferencias filtradas como una cita del expediente elegido. Conserva la dirección, la revisión y el localizador de Atlas, así como la referencia a la diapositiva guardada. Devuelve el recibo del expediente y lo registra en el historial de la diapositiva y de la presentación, con las referencias exactas de Atlas y de la diapositiva.
 
 `family_atlas_chart_preview` consulta hasta cinco filas de un gráfico editable de Atlas. Devuelve las categorías, las series y la revisión exacta de origen. El editor usa esa revisión al aplicar la sustitución.
 
