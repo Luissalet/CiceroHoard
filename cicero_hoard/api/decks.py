@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import escape
 from typing import Literal
 
 from fastapi import APIRouter, Request
@@ -9,7 +10,8 @@ from fastapi.responses import HTMLResponse
 
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassageBatch, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
 from ..family_delivery import Envelope
-from ..family_outbox import ArchiveDossierBody, RepeatSendBody, SendBody
+from .. import decks
+from ..family_outbox import ArchiveDossierBody, RepeatSendBody, SendBody, preview_receipt_url
 from ..figure_handoff import FigureAddition, FigureReplacement
 from ..section_handoff import SectionAppend, Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
@@ -313,8 +315,22 @@ def compare_slide_revision(request: Request, deck_id: str, slide_id: str, revisi
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/revisions/{revision}/preview.html", response_class=HTMLResponse)
-def preview_slide_revision(request: Request, deck_id: str, slide_id: str, revision: int):
-    return HTMLResponse(services(request).preview_html(deck_id, slide_id, revision=revision), headers=PREVIEW_HEADERS)
+def preview_slide_revision(request: Request, deck_id: str, slide_id: str, revision: int,
+                           receipt: str | None = None, lang: str | None = None):
+    svc = services(request)
+    document = svc.preview_html(deck_id, slide_id, revision=revision)
+    if receipt and (url := preview_receipt_url(svc, deck_id, slide_id, revision, receipt)):
+        language = lang or decks._deck_row(svc, deck_id)["language"]
+        label = "Back to delivery receipt" if language == "en" else "Volver al recibo del envío"
+        nav = f'<nav class="receipt-return"><a href="{escape(url, quote=True)}">{label}</a></nav>'
+        styles = (
+            '<style>.mode-single{overflow-y:auto}.receipt-return{padding:0 12px;min-height:44px;'
+            'display:flex;align-items:center;font:inherit}.receipt-return a{color:inherit;text-decoration:underline}'
+            '@media print{.receipt-return{display:none}}</style>'
+        )
+        document = document.replace("</head>", styles + "</head>", 1)
+        document = document.replace('<main class="deck">', nav + '<main class="deck">', 1)
+    return HTMLResponse(document, headers=PREVIEW_HEADERS)
 
 
 @router.get('/decks/{deck_id}/slides/{slide_id}/variant.html',response_class=HTMLResponse)

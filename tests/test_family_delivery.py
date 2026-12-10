@@ -582,7 +582,7 @@ def test_slide_sends_list_the_saved_revision_and_skip_slides_added_after_deliver
     history = client.get(f"{route}/slides/{shown['id']}/family-sends").json()["items"]
     source = family_delivery.slide_ref(shown)
     preview = {"title": shown["title"], "source": source, "url":
-               f"/api/decks/{deck_id}/slides/{shown['id']}/revisions/{shown['revision']}/preview.html"}
+               f"/api/decks/{deck_id}/slides/{shown['id']}/revisions/{shown['revision']}/preview.html?receipt={receipt['request_id']}"}
     assert history == [{"source": source, "destination": "archive", "receipt": receipt, "preview": preview}]
     assert client.get(f"{route}/slides/{later['id']}/family-sends").json()["items"] == []
 
@@ -973,3 +973,34 @@ def test_archive_dossier_lookup_reads_only_the_chosen_reference(client, monkeypa
     assert chosen == {"reference": {"uri": "hoard://kafka/dossier/dos_sample", "revision": "12.5"},
                       "title": "Revisión ficticia"}
     assert calls == [{"detail": "index"}, {"detail": "state", "dossier": "dos_sample"}]
+
+
+def test_sent_preview_returns_to_the_receipt_that_opened_it(client, monkeypatch):
+    from html import unescape
+
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample receipt return"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example opening")
+    monkeypatch.setattr(family_outbox, "_pdf", lambda *args: b"synthetic pdf")
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+
+    def send(svc, app, tool, args, reason):
+        return {"status": "done", "request_id": args["request_id"], "outputs": [],
+                "result": {"uri": "hoard://kafka/document/sample", "revision": "r1"}, "details": {}}
+
+    monkeypatch.setattr(family_outbox, "_proxy", send)
+    route = f"/api/decks/{deck_id}/slides/{slide['id']}/family-sends"
+    for key in ("first-delivery", "second-delivery"):
+        receipt = client.post(route, json={
+            "destination": "archive", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+            "dossier": {"uri": "hoard://kafka/dossier/synthetic", "revision": "d1"}, "request_id": key,
+        }).json()
+        assert receipt["status"] == "done"
+
+    second, first = client.get(route).json()["items"]
+    assert second["preview"]["url"] != first["preview"]["url"]
+    rendered = client.get(first["preview"]["url"] + "&lang=en")
+    assert rendered.status_code == 200 and "Back to delivery receipt" in rendered.text
+    editor = f"/#/deck/{deck_id}/slides?slide={slide['id']}&receipt=first-delivery"
+    assert editor in unescape(rendered.text) and "receipt=second-delivery" not in rendered.text

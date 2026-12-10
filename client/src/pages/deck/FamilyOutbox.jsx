@@ -237,7 +237,7 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
           {result?.uri && <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{address}</FamilyLinks>}
           {!!item.sent_previews?.length && <ul className="space-y-1">
             {item.sent_previews.map(preview => <li key={preview.url} className="[overflow-wrap:anywhere]">
-              <a className="btn btn-sm min-h-11 max-w-full sm:min-h-0" href={preview.url} target="_blank" rel="noreferrer">
+              <a className="btn btn-sm min-h-11 max-w-full sm:min-h-0" href={preview.url + '&lang=' + lang} target="_blank" rel="noreferrer">
                 {copy.openSent}{preview.title && ' · ' + preview.title}
               </a>
             </li>)}

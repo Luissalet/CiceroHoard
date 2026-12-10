@@ -6,7 +6,7 @@ import base64
 import tempfile
 from pathlib import Path
 from typing import Literal
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from pydantic import BaseModel, ValidationError
 
@@ -128,7 +128,7 @@ def list_sent(svc, deck_id):
                 if key not in previews:
                     previews[key] = _sent_preview(svc, deck_id, source)
                 if previews[key]:
-                    sent.append(previews[key])
+                    sent.append(_receipt_preview(previews[key], item["receipt"]["request_id"]))
             item["sent_previews"] = sent
         items.append(item)
     return {**context, "items": items}
@@ -162,6 +162,22 @@ def _sent_preview(svc, deck_id, source):
     return {"title": row["title"], "source": source, "url": f"{base}/revisions/{revision}/preview.html"}
 
 
+def _receipt_preview(preview, request_id):
+    return {**preview, "url": preview["url"] + "?" + urlencode({"receipt": request_id})} if preview else None
+
+
+def preview_receipt_url(svc, deck_id, slide_id, revision, request_id):
+    row = svc.db.one("SELECT * FROM family_outbox WHERE deck_id = ? AND request_id = ?", (deck_id, request_id))
+    if not row or jload(row["receipt"], {}).get("status") != "done":
+        return None
+    sources = _sent_slides(row, jload(row["options"], {}))
+    slide_uri = f"hoard://cicero/slide/{slide_id}"
+    if any(source["uri"] == slide_uri and str(source.get("revision")) == str(revision) for source in sources):
+        query = urlencode({"slide": slide_id, "receipt": request_id})
+        return f"/#/deck/{quote(deck_id, safe='')}/slides?{query}"
+    return None
+
+
 def list_slide_sends(svc, deck_id, slide_id):
     decks._slide_row(svc, deck_id, slide_id)
     address = f"hoard://cicero/slide/{slide_id}"
@@ -173,7 +189,7 @@ def list_slide_sends(svc, deck_id, slide_id):
             receipt = jload(row["receipt"], {})
             item = {"source": source, "destination": options["destination"], "receipt": receipt}
             if receipt["status"] == "done":
-                item["preview"] = _sent_preview(svc, deck_id, source)
+                item["preview"] = _receipt_preview(_sent_preview(svc, deck_id, source), receipt["request_id"])
             items.append(item)
     return {"items": items}
 

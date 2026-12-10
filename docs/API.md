@@ -163,7 +163,7 @@ when there is no brief and no source to work from. When no model is reachable it
 | `POST /api/decks/{id}/slides/{slide}/approve` | | the slide, `status: "approved"` |
 | `POST /api/decks/{id}/slides/{slide}/unapprove` | | the slide, `status: "draft"` |
 | `GET /api/decks/{id}/slides/{slide}/revisions/{revision}/compare` | | the snapshots, changed fields and preview URLs |
-| `GET /api/decks/{id}/slides/{slide}/revisions/{revision}/preview.html` | | the saved slide rendered with the presentation theme |
+| `GET /api/decks/{id}/slides/{slide}/revisions/{revision}/preview.html` | Optional receipt and lang (es/en) | Saved slide rendered with the presentation theme and a return link for the matching receipt |
 | `GET /api/decks/{id}/slides/{slide}/revisions` | | `{items: [{slide_id, revision, created_at, reason, snapshot}]}`, newest first |
 | `POST /api/decks/{id}/slides/{slide}/revert` | `{revision}` | the slide, restored as a new revision with reason `reverted` |
 | `POST /api/decks/{id}/slides/{slide}/image` | `{prompt?}` | the slide with the generated picture; 400 `image_studio_unavailable` without a studio |
