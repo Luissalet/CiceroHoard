@@ -845,3 +845,33 @@ def test_chart_comparison_reports_a_change_beyond_the_atlas_sample(client, monke
     assert view["comparison"]["change_count"] == 1
     assert view["comparison"]["changes"] == [{"field": "values", "series": 1, "row": 6, "before": 6, "after": None}]
     assert decks.get_slide(client.svc, deck_id, slide["id"]) == slide
+
+
+def test_create_archive_dossier_uses_the_confirmed_reference_for_delivery(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample archive delivery", "language": "en"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example opening")
+    monkeypatch.setattr(family_outbox, "_pdf", lambda *args: b"synthetic pdf")
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+    dossier = {"uri": "hoard://kafka/dossier/synthetic", "revision": "sample-d1", "locator": "section:2"}
+    sent = []
+
+    def proxy(svc, app, tool, args, reason):
+        assert app == "kafka"
+        if tool == "kafka_dossier_prepare":
+            assert args == {"question": "Fictitious dossier", "lang": "en"}
+            return {"reference": dossier}
+        sent.append(args["payload"]["dossier"])
+        return {"status": "done", "request_id": args["request_id"], "outputs": [],
+                "result": {"uri": "hoard://kafka/document/sample", "revision": "r1"}, "details": {}}
+
+    monkeypatch.setattr(family_outbox, "_proxy", proxy)
+    route = f"/api/decks/{deck_id}"
+    target = client.post(route + "/archive-dossier", json={"title": "Fictitious dossier"})
+    assert target.status_code == 201 and target.json()["reference"] == dossier
+    receipt = client.post(route + f"/slides/{slide['id']}/family-sends", json={
+        "destination": "archive", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+        "dossier": target.json()["reference"],
+    }).json()
+    assert receipt["status"] == "done" and sent == [dossier]

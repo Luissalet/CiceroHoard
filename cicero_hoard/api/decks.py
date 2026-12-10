@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassageBatch, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
 from ..family_delivery import Envelope
-from ..family_outbox import RepeatSendBody, SendBody
+from ..family_outbox import ArchiveDossierBody, RepeatSendBody, SendBody
 from ..figure_handoff import FigureAddition, FigureReplacement
 from ..section_handoff import SectionAppend, Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
@@ -143,6 +143,11 @@ def deck_style_preview(request: Request, deck_id: str, tokens_id: str, mode: Lit
 @router.post("/decks/{deck_id}/style-variant")
 def deck_style_variant(request: Request, deck_id: str, body: DesignSystemChoice):
     return tool(request, "deck_style_variant", deck_id=deck_id, **body.model_dump())
+
+
+@router.post("/decks/{deck_id}/archive-dossier", status_code=201)
+def deck_prepare_archive_dossier(request: Request, deck_id: str, body: ArchiveDossierBody):
+    return tool(request, "deck_prepare_archive_dossier", deck_id=deck_id, title=body.title)
 
 
 @router.get("/decks/{deck_id}/family-sends")

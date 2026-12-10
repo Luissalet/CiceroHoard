@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { Field } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
+
+const ArchiveDossier = lazy(() => import('./ArchiveDossier.jsx'));
 
 const labels = {
   es: { title: 'Enviar a otras aplicaciones', selected: 'Enviar selección a otras aplicaciones', single: 'Enviar esta diapositiva', saved: 'Se enviará la revisión guardada de la diapositiva.',
@@ -15,6 +17,7 @@ const labels = {
     reuse: 'Cargar destino en el formulario', reused: 'Destino cargado. Puedes ajustar el envío.', style: 'Estilo del montaje',
     send_missing: 'El envío anterior ya no está disponible.',
     empty: 'Aún no hay envíos.', destination_unavailable: 'El destino no ha podido recibir la revisión.',
+    newDossier: 'Crear un expediente', dossierLoading: 'Abriendo el formulario de expediente…',
     atlas_unavailable: 'Atlas no ha podido guardar el material.', project_address: 'Escribe la dirección de un proyecto de Atlas.',
     no_slides: 'Añade alguna diapositiva antes de enviar.', dossier_required: 'Indica el expediente que recibirá el PDF.' },
   en: { title: 'Send to family apps', selected: 'Send selected slides to family apps', single: 'Send this slide', saved: 'The saved revision of this slide will be sent.',
@@ -29,6 +32,7 @@ const labels = {
     reuse: 'Use saved destination', reused: 'Destination loaded. You can adjust the delivery.', style: 'Production style',
     send_missing: 'The previous delivery is no longer available.',
     empty: 'No deliveries yet.', destination_unavailable: 'The destination could not receive the revision.',
+    newDossier: 'Create a dossier', dossierLoading: 'Opening dossier form…',
     atlas_unavailable: 'Atlas could not store the material.', project_address: 'Enter an Atlas project address.',
     no_slides: 'Add a slide before sending.', dossier_required: 'Enter the dossier that will receive the PDF.' },
 };
@@ -47,6 +51,8 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
   const [history, setHistory] = useState(null);
   const [previousId, setPreviousId] = useState('');
   const [savedSettings, setSavedSettings] = useState(null);
+  const [dossierFormOpen, setDossierFormOpen] = useState(false);
+  const [createdDossier, setCreatedDossier] = useState(null);
   const previous = history?.filter(item => item.receipt.status === 'done') || [];
   const previousItem = previous.find(item => item.receipt.request_id === previousId);
   const receipts = editorSlide ? null : slides ? history?.filter(item => item.slide_ids?.join(',') === slideIds.join(',')) : history;
@@ -91,7 +97,8 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
       ...(!editorSlide && slideIds && { slide_ids: slideIds }),
       project: ref(values.project, values.projectRevision, savedProject?.project),
       ...(scope && { scope }),
-      ...(destination === 'archive' && { dossier: ref(values.dossier, values.dossierRevision, savedSettings?.dossier) }),
+      ...(destination === 'archive' && { dossier: ref(values.dossier, values.dossierRevision,
+        createdDossier?.uri === values.dossier.trim() ? createdDossier : savedSettings?.dossier) }),
       ...(destination === 'campaign' && {
         channel: values.channel.trim(), caption: values.caption.trim(), ...(values.creative && { slide_id: values.creative }),
       }),
@@ -100,6 +107,11 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
       }),
     };
     await submit(target, body);
+  }
+
+  function useCreatedDossier(reference) {
+    setCreatedDossier(reference);
+    setValues(current => ({ ...current, dossier: reference.uri, dossierRevision: reference.revision }));
   }
 
   function loadDestination() {
@@ -179,6 +191,12 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
       {values.destination === 'archive' && <>
         {field('dossier', 'text', true)}
         {field('dossierRevision', 'text', true)}
+        <details onToggle={event => setDossierFormOpen(event.currentTarget.open)}>
+          <summary className="cursor-pointer font-semibold">{copy.newDossier}</summary>
+          {dossierFormOpen && <Suspense fallback={<p className="help" role="status">{copy.dossierLoading}</p>}>
+            <ArchiveDossier deckUrl={deckUrl} lang={lang} busy={busy} onBusy={setBusy} onCreated={useCreatedDossier} />
+          </Suspense>}
+        </details>
       </>}
       {values.destination === 'campaign' && <>
         {slides?.length > 1 && <Field label={copy.creative}>
@@ -196,7 +214,7 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
       {style && <FamilyLinks className="help [overflow-wrap:anywhere]" lang={lang}>{copy.style + ' · ' + style.uri}</FamilyLinks>}
       <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={!!busy}>{copy.action}</button>
     </form>
-    {busy && <p className="help mt-2" role="status">{copy[busy]}</p>}
+    {busy && copy[busy] && <p className="help mt-2" role="status">{copy[busy]}</p>}
     {error && <p className="help mt-2" role="alert">{error}</p>}
     {receipts?.length === 0 && <p className="help mt-2">{copy.empty}</p>}
     {!!receipts?.length && <ul className="mt-3 space-y-2">

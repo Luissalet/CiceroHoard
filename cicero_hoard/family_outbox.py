@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from . import decks, family_delivery
 from .errors import CiceroError
@@ -42,6 +42,10 @@ class SendBody(BaseModel):
     style: Ref | None = None
 
 
+class ArchiveDossierBody(BaseModel):
+    title: str
+
+
 class RepeatSendBody(BaseModel):
     slide_ids: list[str] | None = None
 
@@ -52,6 +56,17 @@ def _proxy(svc, app, name, args, reason):
     if not answer.get("ok") or not isinstance(result, dict):
         raise DeliveryProblem("atlas_unavailable" if app == "atlas" else "destination_unavailable", True)
     return result
+
+
+def prepare_archive_dossier(svc, deck_id, title):
+    deck = decks._deck_row(svc, deck_id)
+    try:
+        result = _proxy(svc, "kafka", "kafka_dossier_prepare", {"question": title, "lang": deck["language"]},
+                        "Prepare the dossier from the presentation delivery form")
+        reference = Ref.model_validate(result.get("reference"))
+    except (DeliveryProblem, ValidationError) as error:
+        raise CiceroError("Could not prepare the document dossier.", code="dossier_unavailable") from error
+    return {"reference": reference.model_dump(exclude_none=True)}
 
 
 def _rows(svc, deck_id):

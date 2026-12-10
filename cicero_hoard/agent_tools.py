@@ -440,6 +440,14 @@ class SlideRefArgs(BaseModel):
     slide_id: str = Field(..., min_length=1, max_length=40)
 
 
+class PrepareArchiveDossierArgs(DeckIdArgs, family_outbox.ArchiveDossierBody):
+    pass
+
+
+def run_deck_prepare_archive_dossier(svc: Services, args: PrepareArchiveDossierArgs) -> dict:
+    return family_outbox.prepare_archive_dossier(svc, args.deck_id, args.title)
+
+
 class SlideFamilySendArgs(SlideRefArgs, family_outbox.SendBody):
     slide_id: str = Field(..., min_length=1, max_length=40)
 
@@ -972,6 +980,8 @@ TOOLS: list[Tool] = [
          FigureAddition, _ann(False, False, True), insert_figure, timeout_s=120),
     Tool("replace_family_figure", "Replace a saved figure or chart with an exact revision. Renovar una figura.",
          FigureReplacement, _ann(False, False, True), apply_figure, timeout_s=120),
+    Tool("deck_prepare_archive_dossier", "Prepare a dossier for a presentation delivery. Crear un expediente para el envío.",
+         PrepareArchiveDossierArgs, _ann(False, False, False), run_deck_prepare_archive_dossier, timeout_s=90),
     Tool("slide_family_send", "Send one saved slide to a family app. Enviar una diapositiva.",
          SlideFamilySendArgs, _ann(False, False, True), run_slide_family_send, timeout_s=600),
     Tool("slide_family_sends", "List family deliveries that included this slide. Consultar envíos de la diapositiva.",
