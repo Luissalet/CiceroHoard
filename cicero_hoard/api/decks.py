@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
@@ -121,6 +123,11 @@ def deck_family_style(request: Request, deck_id: str, body: Envelope[StyleRevisi
     if body.payload.target.uri != f"hoard://cicero/deck/{deck_id}":
         return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
     return tool(request, "apply_style_revision", **body.model_dump(exclude_none=True))
+
+
+@router.get("/decks/{deck_id}/style-variant-preview")
+def deck_style_preview(request: Request, deck_id: str, tokens_id: str, mode: Literal["light", "dark"] = "light"):
+    return tool(request, "deck_style_preview", deck_id=deck_id, tokens_id=tokens_id, mode=mode)
 
 
 @router.post("/decks/{deck_id}/style-variant")

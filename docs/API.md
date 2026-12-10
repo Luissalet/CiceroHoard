@@ -67,6 +67,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks/{id}/slides/{slide_id}/family-figures/add` | Family v1 envelope with optional project and payload containing target and figure | Adds an image or editable chart and returns the confirmed slide reference |
 | `GET /api/decks/{id}/family-ref` | | Exact deck `Ref` for family operations |
 | `POST /api/decks/{id}/family-style` | Family v1 envelope with `target`, `palette`, `typefaces` and `base_revision` | Receipt for a styled copy. Palette order is background, surface, text, muted, accent and secondary accent. |
+| `GET /api/decks/{id}/style-variant-preview` | tokens_id, mode? | Read-only first-slide preview with current preview URL and styled HTML |
 | `POST /api/decks/{id}/style-variant` | {tokens_id, mode?} | Confirmed receipt for the editable variant with the selected design-system palette and fonts |
 | `GET /api/decks/{id}/slides/{slide_id}/family-sends` | | Recorded sends that included the slide, with the original slide reference and destination receipt |
 | `GET /api/decks/{id}/family-sends` | | Saved send receipts and destination references |

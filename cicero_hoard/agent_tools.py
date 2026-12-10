@@ -23,7 +23,7 @@ from .figure_handoff import FigureAddition, FigureReplacement, apply as apply_fi
 from .slide_evidence import deck_evidence, evidence as slide_evidence
 from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history, atlas_catalogue_files, atlas_project_files
 from .section_handoff import SectionAppend, Sections, append as append_sections, create as create_sections
-from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system
+from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system, preview_design_system
 from . import custom_themes
 from . import craft_apps
 from . import agent_undo
@@ -166,6 +166,10 @@ def run_deck_family_ref(svc: Services, args: DeckIdArgs) -> dict:
 
 class DesignSystemVariantArgs(DeckIdArgs, DesignSystemChoice):
     pass
+
+
+def run_deck_style_preview(svc: Services, args: DesignSystemVariantArgs) -> dict:
+    return preview_design_system(svc, args.deck_id, args)
 
 
 def run_deck_style_variant(svc: Services, args: DesignSystemVariantArgs) -> dict:
@@ -895,6 +899,8 @@ TOOLS: list[Tool] = [
          Envelope[SectionAppend], _ann(False, False, True), append_sections, timeout_s=120),
     Tool("deck_from_sections", "Create editable slides from family sections and cited figures. Recibir secciones.",
          Envelope[Sections], _ann(False, False, True), create_sections, timeout_s=120),
+    Tool("deck_style_preview", "Preview the saved first slide in a family design style. Previsualizar estilo.",
+         DesignSystemVariantArgs, _ann(True), run_deck_style_preview),
     Tool("deck_style_variant", "Create an editable variant from a family design system. Crear variante de estilo.",
          DesignSystemVariantArgs, _ann(False), run_deck_style_variant),
     Tool("apply_style_revision", "Create a deck variant from a family style revision. Aplicar una revisión de estilo.",

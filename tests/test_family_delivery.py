@@ -616,3 +616,23 @@ def test_atlas_catalogue_can_supply_a_figure_replacement_without_a_project(clien
     receipt = client.post(f"/api/decks/{deck_id}/slides/{slide['id']}/family-figures", json=request).json()
     assert receipt["status"] == "done" and receipt["details"]["figure"]["file"]["revision"] == revision
     assert decks.get_slide(client.svc, deck_id, slide["id"])["notes"] == slide["notes"]
+
+
+def test_design_system_preview_renders_the_selected_style_without_creating_a_deck(client, monkeypatch):
+    from cicero_hoard import custom_themes, decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample preview"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example opening")
+    monkeypatch.setattr(custom_themes, "read_design_system", lambda *args: {"roles": {
+        "dark": {"background": "#223344", "surface": "#283848", "text": "#ffffff", "muted": "#bbbbbb",
+                 "accent": "#99ddff", "accent2": "#bbddff"},
+        "fonts": {"heading": "Arial", "body": "Arial"}, "radius": {"md": 8},
+    }})
+    route = f"/api/decks/{deck_id}"
+    target = client.get(route + "/family-ref").json()
+    preview = client.get(route + "/style-variant-preview", params={"tokens_id": "sample", "mode": "dark"}).json()
+    assert preview["slide"]["id"] == slide["id"]
+    assert preview["source"]["uri"].endswith("/sample")
+    assert "#223344" in preview["html"] and "Example opening" in preview["html"]
+    assert client.get(route + "/family-ref").json() == target
+    assert len(client.get("/api/decks").json()["items"]) == 1

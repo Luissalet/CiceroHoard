@@ -97,3 +97,6 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 
 `family_atlas_catalogue` busca archivos de los proyectos que Atlas ofrece al editor. El resultado identifica el proyecto y la dirección del archivo. Al insertar o renovar una figura por esa dirección, la revisión del archivo se resuelve en Atlas y el proyecto de la entrega es opcional.
+
+
+`deck_style_preview` muestra la primera diapositiva guardada con la misma paleta y tipografías que se usarán al crear la variante de diseño. Devuelve la vista actual y el HTML de la propuesta sin crear una copia.

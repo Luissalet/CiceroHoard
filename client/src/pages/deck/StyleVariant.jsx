@@ -2,16 +2,21 @@ import React, { useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { api } from '../../api.js';
 import { Busy, Field, useAsync } from '../../components/ui.jsx';
+import SlideFrame from '../../components/SlideFrame.jsx';
 
 const labels = {
   es: { title: 'Crear variante desde un sistema de diseño', system: 'Sistema de diseño', mode: 'Modo',
     light: 'Claro', dark: 'Oscuro', loading: 'Leyendo el catálogo…', empty: 'El catálogo no tiene sistemas de diseño.',
     missing: 'No se ha podido leer el catálogo.', choose: 'Elige un sistema', creating: 'Creando variante…',
+    preview: 'Ver vista previa', comparing: 'Preparando la vista previa…', previewError: 'No se ha podido cargar la vista previa.',
+    previewEmpty: 'Añade una diapositiva para ver la comparación.', before: 'Estilo actual', after: 'Estilo elegido',
     create: 'Crear variante editable', open: 'Abrir variante', failed: 'No se ha podido crear la variante.',
     changed: 'La presentación ha cambiado. Vuelve a crear la variante con la revisión actual.' },
   en: { title: 'Create a variant from a design system', system: 'Design system', mode: 'Mode',
     light: 'Light', dark: 'Dark', loading: 'Loading the catalogue…', empty: 'The catalogue has no design systems.',
     missing: 'Could not load the catalogue.', choose: 'Choose a system', creating: 'Creating a variant…',
+    preview: 'Preview style', comparing: 'Preparing preview…', previewError: 'Could not load the preview.',
+    previewEmpty: 'Add a slide to see the comparison.', before: 'Current style', after: 'Selected style',
     create: 'Create editable variant', open: 'Open variant', failed: 'Could not create the variant.',
     changed: 'The presentation changed. Create the variant again using the current revision.' },
 };
@@ -33,6 +38,7 @@ function VariantForm({ copy, deckId }) {
   const [mode, setMode] = useState('light');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [error, setError] = useState('');
   const systems = catalogue.data?.items || [];
   const selected = systems.find(item => item.id === tokensId);
@@ -82,10 +88,43 @@ function VariantForm({ copy, deckId }) {
         {modes.map(value => <option key={value} value={value}>{copy[value]}</option>)}
       </select>
     </Field>}
-    <button className="btn btn-primary min-h-11 sm:min-h-0" type="submit" disabled={busy || !chosenMode}>
-      {busy ? copy.creating : copy.create}
-    </button>
+    <div className="flex flex-wrap gap-2">
+      <button className="btn min-h-11 sm:min-h-0" type="button" disabled={busy || !chosenMode}
+        aria-expanded={previewOpen && !!chosenMode} onClick={() => setPreviewOpen(!previewOpen)}>{copy.preview}</button>
+      <button className="btn btn-primary min-h-11 sm:min-h-0" type="submit" disabled={busy || !chosenMode}>
+        {busy ? copy.creating : copy.create}
+      </button>
+    </div>
+    {previewOpen && chosenMode && <Comparison key={JSON.stringify([tokensId, chosenMode])}
+      deckId={deckId} tokensId={tokensId} mode={chosenMode} copy={copy} />}
     {error && <p className="help" role="alert">{error}</p>}
     {result && <p role="status"><a className="underline" href={result.details.open_url}>{copy.open}</a></p>}
   </form>;
+}
+
+
+function Comparison({ deckId, tokensId, mode, copy }) {
+  const { t } = useApp();
+  const preview = useAsync(async () => {
+    const params = new URLSearchParams({ tokens_id: tokensId, mode });
+    const response = await fetch('/api/decks/' + encodeURIComponent(deckId) + '/style-variant-preview?' + params);
+    if (!response.ok) throw new Error();
+    return response.json();
+  }, [deckId, tokensId, mode]);
+  if (preview.loading) return <Busy label={copy.comparing} />;
+  if (preview.error) return <p className="help" role="alert">{copy.previewError}{' '}
+    <button type="button" className="btn-link" onClick={preview.reload}>{t('retry')}</button>
+  </p>;
+  const { slide, original_url: originalUrl, html } = preview.data;
+  if (!slide) return <p className="help">{copy.previewEmpty}</p>;
+  return <div className="grid gap-3 lg:grid-cols-2" aria-label={copy.preview}>
+    <div className="min-w-0">
+      <p className="label">{copy.before}</p>
+      <SlideFrame src={originalUrl} title={copy.before} />
+    </div>
+    <div className="min-w-0">
+      <p className="label">{copy.after}</p>
+      <SlideFrame srcDoc={html} title={copy.after} />
+    </div>
+  </div>;
 }

@@ -247,8 +247,11 @@ class Services:
         return {**design_audit.start_vitruvius(self)}
 
     def preview_html(self, deck_id: str, slide_id: Optional[str] = None, mode: str = 'stacked',
-                     layout: Optional[str] = None, *, revision: int | None = None) -> str:
+                     layout: Optional[str] = None, *, revision: int | None = None, theme_override: dict | None = None) -> str:
         deck = store.deck_view(self, deck_id)
+        if theme_override is not None:
+            deck.pop("template", None)
+            deck["theme_def"] = theme_override
         from .advanced import hydrate
 
         if slide_id is not None:
