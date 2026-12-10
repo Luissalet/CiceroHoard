@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { go, useApp } from '../../App.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 import { Busy, Field } from '../../components/ui.jsx';
@@ -28,25 +28,43 @@ const labels = {
 };
 
 const passageKey = item => JSON.stringify([item.uri, item.text]);
+let lastSearch = null;
 
 export default function FamilySearch({ decks }) {
   const { lang, refresh } = useApp();
   const copy = labels[lang] || labels.es;
-  const [query, setQuery] = useState('');
-  const [target, setTarget] = useState(null);
-  const [items, setItems] = useState(null);
+  const [restored] = useState(() => lastSearch);
+  const panel = useRef(null);
+  const [query, setQuery] = useState(restored?.query ?? '');
+  const [target, setTarget] = useState(restored?.target ?? null);
+  const [items, setItems] = useState(restored?.items ?? null);
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(null);
-  const [picked, setPicked] = useState([]);
-  const [batchTitle, setBatchTitle] = useState('');
+  const [picked, setPicked] = useState(restored?.picked ?? []);
+  const [batchTitle, setBatchTitle] = useState(restored?.batchTitle ?? '');
   const [creating, setCreating] = useState('');
-  const appendAttempt = useRef(null);
+  const appendAttempt = useRef(restored?.appendAttempt ?? null);
   const [batchError, setBatchError] = useState('');
   const [error, setError] = useState('');
   const deckId = decks.some(deck => deck.id === target) ? target : decks[0]?.id;
 
+  useEffect(() => {
+    if (!restored) return;
+    const frame = requestAnimationFrame(() => {
+      panel.current?.querySelector('[data-search-return="' + restored.anchor + '"]')?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [restored]);
+
+  function openResult(path, anchor) {
+    lastSearch = { query, target: deckId, items, picked, batchTitle, appendAttempt: appendAttempt.current, anchor };
+    refresh();
+    go(path);
+  }
+
   const search = async event => {
     event.preventDefault();
+    lastSearch = null;
     setLoading(true);
     setItems(null);
     setError('');
@@ -74,8 +92,7 @@ export default function FamilySearch({ decks }) {
       });
       if (!response.ok) throw new Error(applyError);
       const result = await response.json();
-      refresh();
-      go(create ? `source/${result.source.id}` : `source/${result.id}`);
+      openResult(create ? `source/${result.source.id}` : `source/${result.id}`, 'passage-' + index);
     } catch {
       setError(applyError);
     } finally {
@@ -84,6 +101,7 @@ export default function FamilySearch({ decks }) {
   };
 
   function toggle(item) {
+    appendAttempt.current = null;
     const key = passageKey(item);
     setPicked(current => current.some(entry => passageKey(entry) === key)
       ? current.filter(entry => passageKey(entry) !== key)
@@ -114,10 +132,9 @@ export default function FamilySearch({ decks }) {
       });
       if (!response.ok) throw new Error(errorText);
       const result = await response.json();
-      refresh();
       const first = result.slide_ids?.[0];
       const id = result.deck_id || result.deck.id;
-      go('deck/' + encodeURIComponent(id) + (first ? '/slides?slide=' + encodeURIComponent(first) : '/brief'));
+      openResult('deck/' + encodeURIComponent(id) + (first ? '/slides?slide=' + encodeURIComponent(first) : '/brief'), 'batch');
     } catch {
       setBatchError(errorText);
     } finally {
@@ -126,7 +143,7 @@ export default function FamilySearch({ decks }) {
   }
 
   return (
-    <details className="panel">
+    <details ref={panel} open={restored ? true : undefined} className="panel">
       <summary className="cursor-pointer font-semibold">{copy.title}</summary>
       <form className="mt-3 flex flex-wrap items-end gap-2" role="search" aria-label={copy.title} onSubmit={search}>
         <div className="min-w-0 flex-1">
@@ -143,13 +160,14 @@ export default function FamilySearch({ decks }) {
       {items?.length === 0 && <p className="help mt-3" role="status">{copy.empty}</p>}
       {deckId && (items?.length > 0 || picked.length > 0) && <Field label={copy.destination}>
         <select className="field min-h-11 sm:min-h-0" value={deckId} disabled={adding !== null || !!creating}
-          onChange={event => setTarget(event.target.value)}>
+          onChange={event => { appendAttempt.current = null; setTarget(event.target.value); }}>
           {decks.map(deck => <option key={deck.id} value={deck.id}>{deck.title}</option>)}
         </select>
       </Field>}
       {!!items?.length && <div className="mt-4 space-y-3">
         <ul className="space-y-3">
-          {items.map((item, index) => <li key={index} className="space-y-1 border-t border-[var(--line)] pt-3">
+          {items.map((item, index) => <li key={index} data-search-return={'passage-' + index}
+            className="space-y-1 border-t border-[var(--line)] pt-3">
             <h3 className="font-semibold [overflow-wrap:anywhere]">
               <label className="flex min-h-11 items-center gap-2 sm:min-h-0">
                 <input type="checkbox" className="shrink-0" aria-label={copy.choose + ' · ' + (item.title || copy.untitled)}
@@ -178,7 +196,7 @@ export default function FamilySearch({ decks }) {
         </ul>
       </div>}
       {!!picked.length && <form className="mt-4 space-y-3 border-t border-[var(--line)] pt-3"
-                               aria-label={copy.selected} onSubmit={event => createBatch(event, true)}>
+                               data-search-return="batch" aria-label={copy.selected} onSubmit={event => createBatch(event, true)}>
         <h3 className="font-semibold">{copy.selected} ({picked.length})</h3>
         <ol className="space-y-1">
           {picked.map(item => <li key={passageKey(item)} className="flex flex-wrap items-center gap-2">

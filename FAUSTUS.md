@@ -109,4 +109,4 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 `slide_family_send` envía la revisión guardada de una sola diapositiva con los mismos destinos que los envíos de presentación. El recibo aparece en el historial de la diapositiva.
 
 
-`append_family_passages` añade a una presentación existente los pasajes seleccionados como diapositivas editables con sus citas. Devuelve los identificadores de las diapositivas en el orden seleccionado. Repetir una petición con el mismo `batch_key` recupera el resultado.
+`append_family_passages` añade a una presentación existente los pasajes seleccionados como diapositivas editables con sus citas. Devuelve los identificadores de las diapositivas en el orden seleccionado. Repetir una petición con el mismo `batch_key` recupera el resultado. Al volver del resultado en la misma pestaña, el buscador recupera la consulta, las fuentes seleccionadas y el destino.
