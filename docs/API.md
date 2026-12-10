@@ -47,6 +47,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `POST /api/decks` | `{title, brief?, audience?, tone?, language? ("es"\|"en"), slide_count? (3-40, default 10), theme?}` | 201, the deck |
 | `POST /api/decks/family-sections` | Family v1 envelope with `sections` and `deck_title` in its payload | Delivery receipt with the created deck and slide references. Atlas JSON figures with chart categories and series become native charts with source citations. |
 | `POST /api/decks/{id}/family-sections` | Family v1 envelope with target, sections and after_slide_id? | Inserts the sections in order and returns the new slide references and a direct link |
+| `GET /api/family/atlas-files` | query?, offset? | Registered files across projects with their project names and file addresses |
 | `GET /api/family/atlas-project-files` | Query: project (Atlas address), query?, offset? | Registered file titles and addresses with the next offset |
 | `GET /api/family/atlas-file-revisions` | Query: uri | Current revision, if any, and the revision history reported by Atlas |
 | `GET /api/family/deliveries` | Query: deck_id?, offset? | Confirmed receipts with origin, result, section links and next_offset |
@@ -62,7 +63,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/decks/{id}/slides/{slide_id}/evidence` | | Numeric matches in the slide's citations, recorded visual references and the exact origin of a received section when present |
 | `POST /api/decks/{id}/slides/{slide_id}/family-citations` | {uri, title, text, expected_revision?} | Saves the family passage and cites it on the slide in one operation |
 | `GET /api/decks/{id}/slides/{slide_id}/family-figures` | | Exact provenance and project context for saved figures |
-| `POST /api/decks/{id}/slides/{slide_id}/family-figures` | Family v1 envelope with `target`, `figure` (Asset or Atlas address with optional revision), and `block_id` or `block_index` | Confirmed slide receipt, retaining notes and composition |
+| `POST /api/decks/{id}/slides/{slide_id}/family-figures` | Family v1 envelope with optional project and payload containing `target`, `figure` (Asset or Atlas address with optional revision), and `block_id` or `block_index` | Confirmed slide receipt, retaining notes and composition |
 | `POST /api/decks/{id}/slides/{slide_id}/family-figures/add` | Family v1 envelope with optional project and payload containing target and figure | Adds an image or editable chart and returns the confirmed slide reference |
 | `GET /api/decks/{id}/family-ref` | | Exact deck `Ref` for family operations |
 | `POST /api/decks/{id}/family-style` | Family v1 envelope with `target`, `palette`, `typefaces` and `base_revision` | Receipt for a styled copy. Palette order is background, surface, text, muted, accent and secondary accent. |

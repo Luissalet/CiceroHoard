@@ -94,3 +94,6 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 
 `slide_family_sends` lista desde la diapositiva los envíos en los que participó. Devuelve el recibo de destino y la revisión enviada cuando quedó registrada.
+
+
+`family_atlas_catalogue` busca archivos de los proyectos que Atlas ofrece al editor. El resultado identifica el proyecto y la dirección del archivo. Al insertar o renovar una figura por esa dirección, la revisión del archivo se resuelve en Atlas y el proyecto de la entrega es opcional.

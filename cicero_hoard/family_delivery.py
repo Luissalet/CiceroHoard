@@ -184,6 +184,18 @@ def _atlas_revision(svc, address: AtlasFileAddress):
     return parsed, answer.get("result") or {}
 
 
+def atlas_catalogue_files(svc, query, offset):
+    offset = max(0, offset)
+    answer = svc.family_call("atlas", "atlas_catalogue_search", {"query": query, "offset": offset})
+    result = answer.get("result")
+    if not answer.get("ok") or not isinstance(result, dict):
+        raise CiceroError("Could not read the Atlas file catalogue.", code="atlas_unavailable")
+    items = [{"uri": file["uri"], "title": file.get("title") or file["id"], "present": file.get("exists", True),
+              "project_title": file.get("project")}
+             for file in result.get("files", [])]
+    return {"items": items, "next_offset": offset + len(items) if result.get("has_more") and items else None}
+
+
 def atlas_project_files(svc, project, query, offset):
     parsed = fam_open.parse(project)
     if not parsed or (parsed["app"], parsed["kind"]) != ("atlas", "project"):

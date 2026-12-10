@@ -19,9 +19,9 @@ from .models import (
 )
 from .services import Services
 from . import family_outbox
-from .figure_handoff import FigureAddition, FigureRevision, apply as apply_figure, figures as family_figures, insert as insert_figure
+from .figure_handoff import FigureAddition, FigureReplacement, apply as apply_figure, figures as family_figures, insert as insert_figure
 from .slide_evidence import deck_evidence, evidence as slide_evidence
-from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history, atlas_project_files
+from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history, atlas_catalogue_files, atlas_project_files
 from .section_handoff import SectionAppend, Sections, append as append_sections, create as create_sections
 from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system
 from . import custom_themes
@@ -118,6 +118,15 @@ class DeckIdArgs(BaseModel):
 
 class DeliveryLookupArgs(BaseModel):
     request_id: str
+
+
+class AtlasCatalogueFilesArgs(BaseModel):
+    query: str = ""
+    offset: int = 0
+
+
+def run_family_atlas_catalogue(svc: Services, args: AtlasCatalogueFilesArgs) -> dict:
+    return atlas_catalogue_files(svc, args.query, args.offset)
 
 
 class AtlasProjectFilesArgs(BaseModel):
@@ -903,7 +912,7 @@ TOOLS: list[Tool] = [
     Tool("insert_family_figure", "Add an Atlas image or editable chart to a saved slide. Añadir figura.",
          FigureAddition, _ann(False, False, True), insert_figure, timeout_s=120),
     Tool("replace_family_figure", "Replace a saved figure or chart with an exact revision. Renovar una figura.",
-         Envelope[FigureRevision], _ann(False, False, True), apply_figure, timeout_s=120),
+         FigureReplacement, _ann(False, False, True), apply_figure, timeout_s=120),
     Tool("slide_family_sends", "List family deliveries that included this slide. Consultar envíos de la diapositiva.",
          SlideRefArgs, _ann(True), run_slide_family_sends),
     Tool("deck_evidence", "List missing citations and visual provenance by slide. Consultar procedencia de la presentación.",
@@ -914,6 +923,8 @@ TOOLS: list[Tool] = [
          CiteFamilyPassageArgs, _ann(False, False, True), run_slide_cite_family_passage),
     Tool("slide_family_figures", "Read the exact family figure revisions of a slide. Consultar figuras.",
          SlideRefArgs, _ann(True), run_slide_family_figures),
+    Tool("family_atlas_catalogue", "Search files across Atlas projects. Buscar archivos en Atlas.",
+         AtlasCatalogueFilesArgs, _ann(True), run_family_atlas_catalogue),
     Tool("family_atlas_files", "Find registered files in one Atlas project. Buscar archivos del proyecto.",
          AtlasProjectFilesArgs, _ann(True), run_family_atlas_files),
     Tool("family_atlas_revisions", "List observed revisions of a registered Atlas file. Ver revisiones del archivo.",

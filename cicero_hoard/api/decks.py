@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
 from ..family_delivery import Envelope
 from ..family_outbox import RepeatSendBody, SendBody
-from ..figure_handoff import FigureAddition, FigureRevision
+from ..figure_handoff import FigureAddition, FigureReplacement
 from ..section_handoff import SectionAppend, Sections
 from ..style_handoff import DesignSystemChoice, StyleRevision
 from .deps import services, tool
@@ -36,6 +36,11 @@ def decks_list(request: Request, query: str = "", status: DeckStatus | None = No
 @router.post("/decks", status_code=201)
 def decks_create(request: Request, body: DeckCreate):
     return tool(request, "deck_create", **body.model_dump(exclude_none=True))
+
+
+@router.get("/family/atlas-files")
+def family_atlas_catalogue(request: Request, query: str = "", offset: int = 0):
+    return tool(request, "family_atlas_catalogue", query=query, offset=offset)
 
 
 @router.get("/family/atlas-project-files")
@@ -169,7 +174,7 @@ def slide_family_figures(request: Request, deck_id: str, slide_id: str):
 
 
 @router.post("/decks/{deck_id}/slides/{slide_id}/family-figures")
-def update_family_figure(request: Request, deck_id: str, slide_id: str, body: Envelope[FigureRevision]):
+def update_family_figure(request: Request, deck_id: str, slide_id: str, body: FigureReplacement):
     if body.payload.target.uri != f"hoard://cicero/slide/{slide_id}":
         return {"status": "failed", "request_id": body.request_id, "code": "revision_unavailable", "retryable": False}
     tool(request, 'slide_family_figures', deck_id=deck_id, slide_id=slide_id)

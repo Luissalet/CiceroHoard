@@ -12,7 +12,7 @@ const labels = {
     action: 'Actualizar figura', project: 'Dirección del proyecto de Atlas', revision: 'Revisión del proyecto',
     address: 'Dirección del archivo de Atlas', fileRevision: 'Revisión del archivo (opcional)',
     current: 'Si dejas la revisión vacía se usa la que Atlas tiene como vigente.',
-    browse: 'Buscar en los archivos del proyecto', history: 'Ver revisiones en Atlas', chooseRevision: 'Elegir revisión registrada', selectRevision: 'Selecciona una revisión',
+    browse: 'Buscar en los archivos del proyecto', catalogue: 'Buscar archivos en Atlas', history: 'Ver revisiones en Atlas', chooseRevision: 'Elegir revisión registrada', selectRevision: 'Selecciona una revisión',
     latest: 'Vigente', noRevisions: 'Atlas no tiene revisiones registradas de este archivo.',
     historyLoading: 'Leyendo revisiones…', historyError: 'No se han podido leer las revisiones.',
     historyHelp: 'El archivo debe seguir vigente o estar conservado en Atlas.',
@@ -29,7 +29,7 @@ const labels = {
     action: 'Replace figure', project: 'Atlas project address', revision: 'Project revision',
     address: 'Atlas file address', fileRevision: 'File revision (optional)',
     current: 'Leave the revision blank to use the current revision in Atlas.',
-    browse: 'Browse project files', history: 'View revisions in Atlas', chooseRevision: 'Choose a recorded revision', selectRevision: 'Select a revision',
+    browse: 'Browse project files', catalogue: 'Search Atlas files', history: 'View revisions in Atlas', chooseRevision: 'Choose a recorded revision', selectRevision: 'Select a revision',
     latest: 'Current', noRevisions: 'Atlas has no recorded revisions of this file.',
     historyLoading: 'Loading revisions…', historyError: 'Could not load revisions.',
     historyHelp: 'The file must be current or have a retained copy in Atlas.',
@@ -53,7 +53,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const [address, setAddress] = useState(null);
   const [fileRevision, setFileRevision] = useState('');
   const [historyAddress, setHistoryAddress] = useState('');
-  const [pickFile, setPickFile] = useState(false);
+  const [fileScope, setFileScope] = useState('');
   const [context, setContext] = useState(null);
   const [project, setProject] = useState('');
   const [revision, setRevision] = useState('');
@@ -72,7 +72,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
     setAddress(uri);
     setFileRevision('');
     setHistoryAddress('');
-    setPickFile(false);
+    setFileScope('');
   }
 
   async function load() {
@@ -136,10 +136,10 @@ export default function FamilyFigure({ slide, dirty, save }) {
 
   const projectFields = <>
     <Field label={copy.project}>
-      <input className="field" value={project} required={!!selected} disabled={!!busy} onChange={event => setProject(event.target.value)} />
+      <input className="field" value={project} disabled={!!busy} onChange={event => setProject(event.target.value)} />
     </Field>
     <Field label={copy.revision}>
-      <input className="field" value={revision} required={!!selected} disabled={!!busy} onChange={event => setRevision(event.target.value)} />
+      <input className="field" value={revision} disabled={!!busy} onChange={event => setRevision(event.target.value)} />
     </Field>
   </>;
 
@@ -160,17 +160,21 @@ export default function FamilyFigure({ slide, dirty, save }) {
       {current && <FamilyLinks className="help [overflow-wrap:anywhere]" lang={lang}>
         {copy.source + ' · ' + currentAddress}
       </FamilyLinks>}
-      {status !== 'loading' && !context?.project && (selected ? projectFields :
-        <details>
-          <summary className="cursor-pointer">{copy.projectOptional}</summary>
-          <div className="mt-2 space-y-2">{projectFields}</div>
-        </details>)}
+      {status !== 'loading' && !context?.project && <details>
+        <summary className="cursor-pointer">{copy.projectOptional}</summary>
+        <div className="mt-2 space-y-2">{projectFields}</div>
+      </details>}
       {mode === 'address' ? <>
-        {project.trim() && <>
-          <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" aria-expanded={pickFile}
-            disabled={!!busy} onClick={() => setPickFile(!pickFile)}>{copy.browse}</button>
-          {pickFile && <AtlasFigureFiles project={project.trim()} lang={lang} onChoose={chooseFile} disabled={!!busy} />}
-        </>}
+        <div className="flex flex-wrap gap-2">
+          {project.trim() && <button type="button" className="btn btn-sm min-h-11 sm:min-h-0"
+            aria-expanded={fileScope === 'project'} disabled={!!busy}
+            onClick={() => setFileScope(fileScope === 'project' ? '' : 'project')}>{copy.browse}</button>}
+          <button type="button" className="btn btn-sm min-h-11 sm:min-h-0"
+            aria-expanded={fileScope === 'catalogue'} disabled={!!busy}
+            onClick={() => setFileScope(fileScope === 'catalogue' ? '' : 'catalogue')}>{copy.catalogue}</button>
+        </div>
+        {fileScope && <AtlasFigureFiles key={fileScope} project={fileScope === 'project' ? project.trim() : ''}
+          lang={lang} onChoose={chooseFile} disabled={!!busy} />}
         <Field label={copy.address}>
           <input className="field" placeholder="hoard://atlas/file/…" value={fileAddress} disabled={!!busy}
                  onChange={event => { setAddress(event.target.value); setFileRevision(''); setHistoryAddress(''); }} />

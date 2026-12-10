@@ -22,6 +22,10 @@ class FigureRevision(FigureInput):
     block_index: int | None = None
 
 
+class FigureReplacement(Envelope[FigureRevision]):
+    project: Ref | None = None
+
+
 def _prepare(svc, envelope):
     figure = envelope.payload.figure
     asset = figure if isinstance(figure, Asset) else family_delivery.resolve_atlas_asset(svc, figure)
@@ -100,7 +104,7 @@ def _apply(svc, envelope, operation):
     return receipt
 
 
-def apply(svc, envelope: Envelope[FigureRevision]):
+def apply(svc, envelope: FigureReplacement):
     return _apply(svc, envelope, "replace_family_figure")
 
 

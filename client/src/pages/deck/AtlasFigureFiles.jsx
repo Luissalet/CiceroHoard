@@ -16,8 +16,10 @@ export default function AtlasFigureFiles({ project, lang, onChoose, disabled }) 
   const [filter, setFilter] = useState({ query: '', pages: [0] });
   const offset = filter.pages.at(-1);
   const files = useAsync(async () => {
-    const params = new URLSearchParams({ project, query: filter.query, offset });
-    const response = await fetch('/api/family/atlas-project-files?' + params);
+    const params = new URLSearchParams({ query: filter.query, offset });
+    if (project) params.set('project', project);
+    const route = project ? '/api/family/atlas-project-files' : '/api/family/atlas-files';
+    const response = await fetch(route + '?' + params);
     if (!response.ok) throw new Error();
     return response.json();
   }, [project, filter.query, offset]);
@@ -47,7 +49,7 @@ export default function AtlasFigureFiles({ project, lang, onChoose, disabled }) 
           {files.data.items.map(file => <li key={file.uri}>
             <button type="button" className="btn-link min-h-11 text-left [overflow-wrap:anywhere]"
               disabled={disabled} onClick={() => onChoose(file.uri)}>
-              {file.title}{!file.present && ' · ' + copy.offline}
+              {file.title}{file.project_title && ' · ' + file.project_title}{!file.present && ' · ' + copy.offline}
             </button>
           </li>)}
         </ul>

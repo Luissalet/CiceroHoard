@@ -582,3 +582,37 @@ def test_slide_sends_list_the_saved_revision_and_skip_slides_added_after_deliver
     history = client.get(f"{route}/slides/{shown['id']}/family-sends").json()["items"]
     assert history == [{"source": family_delivery.slide_ref(shown), "destination": "archive", "receipt": receipt}]
     assert client.get(f"{route}/slides/{later['id']}/family-sends").json()["items"] == []
+
+
+def test_atlas_catalogue_can_supply_a_figure_replacement_without_a_project(client, monkeypatch):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample catalogue"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example", notes="Retain these notes.", blocks=[
+        {"type": "chart", "chart": "bar", "categories": ["Sample"], "series": [{"name": "Count", "values": [42]}]},
+    ])
+    file = {"id": "sample-file", "title": "Sample totals.json", "exists": True,
+            "uri": "hoard://atlas/file/sample-file", "project": "Sample project"}
+    data = b'{"categories":["Sample"],"series":[{"name":"Count","values":[24]}]}'
+    revision = "sha256:" + sha256_hex(data)
+
+    def proxy(app, tool, args):
+        assert app == "atlas"
+        if tool == "atlas_catalogue_search":
+            assert args == {"query": "totals", "offset": 0}
+            return {"ok": True, "result": {"files": [file], "has_more": False}}
+        assert tool == "atlas_file_revision" and args["file_id"] == file["id"]
+        return {"ok": True, "result": {"state": "available", "ref": {"uri": file["uri"], "revision": revision},
+                                       "filename": file["title"], "size_bytes": len(data)}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    monkeypatch.setattr(family_delivery, "download", lambda svc, asset: (data, file["title"]))
+    result = client.get("/api/family/atlas-files", params={"query": "totals"}).json()
+    assert result == {"items": [{"uri": file["uri"], "title": file["title"], "present": True,
+                                 "project_title": "Sample project"}], "next_offset": None}
+    request = sample_envelope({"target": family_delivery.slide_ref(slide), "block_index": 0,
+                               "figure": {"uri": result["items"][0]["uri"]}}, "sample-catalogue")
+    request.pop("project")
+    receipt = client.post(f"/api/decks/{deck_id}/slides/{slide['id']}/family-figures", json=request).json()
+    assert receipt["status"] == "done" and receipt["details"]["figure"]["file"]["revision"] == revision
+    assert decks.get_slide(client.svc, deck_id, slide["id"])["notes"] == slide["notes"]
