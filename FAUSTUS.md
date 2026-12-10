@@ -91,3 +91,6 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 
 `deck_evidence` resume la procedencia por diapositiva. Devuelve las cifras sin coincidencia en sus fuentes citadas y los visuales cuyo archivo de origen no está registrado. La vista Revisión abre el panel correspondiente.
+
+
+`slide_family_sends` lista desde la diapositiva los envíos en los que participó. Devuelve el recibo de destino y la revisión enviada cuando quedó registrada.

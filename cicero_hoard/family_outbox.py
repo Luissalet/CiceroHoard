@@ -73,6 +73,29 @@ def list_sent(svc, deck_id):
     return {**context, "items": items}
 
 
+def _sent_slides(row, options):
+    if "_slide_refs" in options:
+        return options["_slide_refs"]
+    payload = jload(row["envelope"], {}).get("payload", {})
+    if options["destination"] == "campaign":
+        return [payload["creative"]] if payload.get("creative") else []
+    if options["destination"] == "production":
+        return [shot["source"] for shot in payload.get("shots", [])]
+    return [{"uri": f"hoard://cicero/slide/{slide_id}"} for slide_id in options.get("slide_ids", [])]
+
+
+def list_slide_sends(svc, deck_id, slide_id):
+    decks._slide_row(svc, deck_id, slide_id)
+    address = f"hoard://cicero/slide/{slide_id}"
+    items = []
+    for row in _rows(svc, deck_id):
+        options = jload(row["options"], {})
+        source = next((ref for ref in _sent_slides(row, options) if ref["uri"] == address), None)
+        if source:
+            items.append({"source": source, "destination": options["destination"], "receipt": jload(row["receipt"], {})})
+    return {"items": items}
+
+
 def _cached_previous(svc, deck_id, dossier, slide_ids):
     for row in _rows(svc, deck_id):
         options, receipt = jload(row["options"], {}), jload(row["receipt"], {})
@@ -124,7 +147,8 @@ def _pngs(svc, deck):
 def _prepare(svc, deck, args, stamp, request_id):
     if args.slide_ids is not None:
         deck = decks.deck_export_selection(deck, args.slide_ids)
-    if not deck["slides"]:
+    slides = deck["slides"]
+    if not slides:
         raise DeliveryProblem("no_slides")
     source = stamp["origin"]
     name = slugify(deck["title"])
@@ -157,7 +181,6 @@ def _prepare(svc, deck, args, stamp, request_id):
             payload["previous"] = previous
         items.append((name + ".pdf", "application/pdf", source, _pdf(svc, deck)))
     else:
-        slides = deck["slides"]
         if args.destination == "campaign":
             slides = decks.ordered_selection(slides, [args.slide_id]) if args.slide_id else slides[:1]
         images = _pngs(svc, {**deck, "slides": slides})
@@ -182,7 +205,7 @@ def _prepare(svc, deck, args, stamp, request_id):
         write_bytes_atomic(folder / str(index), data)
         records.append({"name": filename, "mime": mime, "origin": origin,
                         "sha256": sha256_hex(data), "size_bytes": len(data)})
-    return {**stamp, "payload": payload}, records
+    return {**stamp, "payload": payload}, records, [family_delivery.slide_ref(slide) for slide in slides]
 
 
 def _upload(svc, project_id, envelope, record, index):
@@ -276,10 +299,11 @@ def send(svc, deck_id, args):
                 project_id = fam_open.parse(envelope["project"]["uri"])["id"]
             else:
                 stamp, project_id = _envelope(request, args, source)
-                envelope, records = _prepare(svc, deck, args, stamp, request)
+                envelope, records, slide_refs = _prepare(svc, deck, args, stamp, request)
                 local = family_delivery.failed(request, "not_sent", True)
+                stored = {**options, "_slide_refs": slide_refs}
                 svc.db.execute("INSERT INTO family_outbox VALUES (?, ?, ?, ?, ?, ?, ?)",
-                               (request, deck_id, digest, jdump(options), jdump(envelope), jdump(records), jdump(local)))
+                               (request, deck_id, digest, jdump(stored), jdump(envelope), jdump(records), jdump(local)))
                 row = svc.db.one("SELECT * FROM family_outbox WHERE request_id = ?", (request,))
             return _send(svc, row, project_id)
         except (DeliveryProblem, CiceroError) as error:
@@ -291,7 +315,7 @@ def repeat(svc, deck_id, request_id, slide_ids=None):
     if not row or jload(row["receipt"], {}).get("status") != "done":
         return family_delivery.failed(request_id, "send_missing")
     options = jload(row["options"], {})
-    for key in ("request_id", "flow_id", "previous"):
+    for key in ("request_id", "flow_id", "previous", "_slide_refs"):
         options.pop(key, None)
     if options["destination"] == "campaign" and options.get("slide_id"):
         creative = options["slide_id"]

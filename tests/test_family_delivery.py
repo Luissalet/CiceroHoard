@@ -556,3 +556,29 @@ def test_deck_evidence_reports_missing_sources_for_each_slide(client):
     assert result[0]["number_count"] == 1 and not result[0]["missing_numbers"]
     assert result[1]["missing_numbers"] == ["42"]
     assert result[1]["missing_visuals"] == [{"position": 1, "kind": "chart", "label": "Synthetic chart"}]
+
+
+def test_slide_sends_list_the_saved_revision_and_skip_slides_added_after_delivery(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample outgoing"}).json()["id"]
+    shown = decks.add_slide(client.svc, deck_id, title="Example opening")
+    monkeypatch.setattr(family_outbox, "_pdf", lambda *args: b"sample rendition")
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+
+    def proxy(svc, app, tool, args, reason):
+        return {"status": "done", "request_id": args["request_id"], "outputs": [],
+                "result": {"uri": "hoard://kafka/document/sample", "revision": "doc-1", "locator": "part:2"}, "details": {}}
+
+    monkeypatch.setattr(family_outbox, "_proxy", proxy)
+    route = f"/api/decks/{deck_id}"
+    receipt = client.post(route + "/family-sends", json={
+        "destination": "archive", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+        "dossier": {"uri": "hoard://kafka/dossier/sample", "revision": "d1"},
+    }).json()
+    assert receipt["status"] == "done"
+    decks.patch_slide(client.svc, deck_id, shown["id"], {"notes": "Draft after sending."})
+    later = decks.add_slide(client.svc, deck_id, title="Example added later")
+    history = client.get(f"{route}/slides/{shown['id']}/family-sends").json()["items"]
+    assert history == [{"source": family_delivery.slide_ref(shown), "destination": "archive", "receipt": receipt}]
+    assert client.get(f"{route}/slides/{later['id']}/family-sends").json()["items"] == []

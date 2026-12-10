@@ -67,6 +67,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/decks/{id}/family-ref` | | Exact deck `Ref` for family operations |
 | `POST /api/decks/{id}/family-style` | Family v1 envelope with `target`, `palette`, `typefaces` and `base_revision` | Receipt for a styled copy. Palette order is background, surface, text, muted, accent and secondary accent. |
 | `POST /api/decks/{id}/style-variant` | {tokens_id, mode?} | Confirmed receipt for the editable variant with the selected design-system palette and fonts |
+| `GET /api/decks/{id}/slides/{slide_id}/family-sends` | | Recorded sends that included the slide, with the original slide reference and destination receipt |
 | `GET /api/decks/{id}/family-sends` | | Saved send receipts and destination references |
 | `POST /api/decks/{id}/family-sends` | `{destination, project, scope?, request_id?, flow_id?, slide_ids?, ...}` | Sends PDF to a `dossier`, the chosen `slide_id` to a campaign, or a board with `duration_ms` and `frame_rate` |
 | `POST /api/decks/{id}/family-sends/{request_id}/repeat` | {slide_ids?} | Sends the current revision to a confirmed destination using its saved settings |
