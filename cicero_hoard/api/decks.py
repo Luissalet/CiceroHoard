@@ -55,6 +55,11 @@ def family_atlas_revisions(request: Request, uri: str):
     return tool(request, "family_atlas_revisions", uri=uri)
 
 
+@router.get("/family/atlas-chart-preview")
+def family_atlas_chart_preview(request: Request, uri: str, revision: str | None = None):
+    return tool(request, "family_atlas_chart_preview", uri=uri, revision=revision)
+
+
 @router.get("/family/deliveries")
 def family_deliveries(request: Request, deck_id: str | None = None, offset: int = 0, query: str = ""):
     return tool(request, "family_deliveries", deck_id=deck_id, offset=offset, query=query)

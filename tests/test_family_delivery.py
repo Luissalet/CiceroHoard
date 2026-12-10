@@ -729,3 +729,31 @@ def test_append_searched_passages_as_slides_in_selection_order(client):
     sources = {source["id"]: source["origin_uri"] for source in view["sources"]}
     assert [(slide["blocks"][0]["text"], sources[slide["sources"][0]]) for slide in added] == [
         (passage["text"], passage["uri"]) for passage in passages]
+
+
+def test_atlas_chart_preview_reads_a_sample_of_the_exact_revision(client, monkeypatch):
+    address = "hoard://atlas/file/sample-chart"
+    content = b'{"title":"Local sample","unit":"items","categories":["A","B","C","D","E","F"],"series":[{"name":"Count","values":[0,1,null,3,4,5]}]}'
+    revision = "sha256:" + sha256_hex(content)
+    calls = []
+
+    def proxy(app, tool, args):
+        calls.append((app, tool, args.get("revision")))
+        return {"ok": True, "result": {
+            "state": "available", "ref": {"uri": address, "revision": revision},
+            "download_url": "/sample-chart/current", "filename": "sample.json", "size_bytes": len(content),
+        }}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    monkeypatch.setattr(family_delivery.fam_open, "apps", lambda: {"atlas": {"url": "http://localhost"}})
+    monkeypatch.setattr(family_delivery, "urlopen", lambda *args, **kwargs: io.BytesIO(content))
+
+    response = client.get("/api/family/atlas-chart-preview", params={"uri": address + "#chart:2"})
+    assert response.status_code == 200
+    assert response.json() == {
+        "source": {"uri": address, "revision": revision, "locator": "chart:2"}, "title": "Local sample", "unit": "items",
+        "point_count": 6, "sample_count": 5, "categories": ["A", "B", "C", "D", "E"],
+        "series": [{"name": "Count", "values": [0, 1, None, 3, 4]}],
+    }
+    assert calls == [("atlas", "atlas_file_revision", None), ("atlas", "atlas_file_download", revision)]
+    assert client.svc.db.one("SELECT count(*) AS total FROM family_receipts")["total"] == 0

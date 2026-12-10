@@ -309,6 +309,31 @@ def chart_from_bytes(data):
         raise DeliveryProblem("chart_format") from error
 
 
+def atlas_chart_preview(svc, address: AtlasFileAddress):
+    try:
+        asset = resolve_atlas_asset(svc, address)
+        if asset.mime != "application/json":
+            raise DeliveryProblem("chart_format")
+        data, filename = download(svc, asset)
+        chart = chart_from_bytes(data)
+    except DeliveryProblem as error:
+        raise CiceroError("Could not preview the Atlas chart data.", code=error.code) from error
+    categories, series = chart["categories"], chart["series"]
+    point_count = max([len(categories), *(len(item["values"]) for item in series)])
+    sample_size = 5
+    fields = ("values", "x_values", "lower", "upper", "sizes")
+    return {
+        "source": asset.file.model_dump(exclude_none=True),
+        "title": chart.get("title") or filename,
+        "unit": chart.get("unit"),
+        "point_count": point_count,
+        "sample_count": min(point_count, sample_size),
+        "categories": categories[:sample_size],
+        "series": [{"name": item["name"], **{key: item[key][:sample_size] for key in fields if key in item}}
+                   for item in series],
+    }
+
+
 def save_quote(svc, deck_id, record: Quote, title):
     address = record.source.address()
     source = decks.add_source_text(svc, deck_id, title, f"{address}\n\n{record.excerpt}", "markdown")

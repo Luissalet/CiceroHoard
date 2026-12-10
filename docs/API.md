@@ -50,6 +50,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/family/atlas-files` | query?, offset? | Registered files across projects with their project names and file addresses |
 | `GET /api/family/atlas-project-files` | Query: project (Atlas address), query?, offset? | Registered file titles and addresses with the next offset |
 | `GET /api/family/atlas-file-revisions` | Query: uri | Current revision, if any, and the revision history reported by Atlas |
+| `GET /api/family/atlas-chart-preview` | Query: uri, optional revision | Exact Atlas file reference and up to five rows of editable chart data |
 | `GET /api/family/deliveries` | Query: deck_id?, offset?, query? | Confirmed receipts matching presentation, section, source address or request ID, with origin, result, section links and next_offset |
 | `GET /api/family/deliveries/{request_id}` | | Confirmed family receipt or `status: missing` |
 | `POST /api/decks/markdown` | `{markdown, title?, language?}` | 201, `{deck_id, slide_ids, title}` for the editable drafts |

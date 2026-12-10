@@ -1,9 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { lazy, Suspense, useRef, useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
 import { Busy, Field, useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
-import AtlasFigureFiles from './AtlasFigureFiles.jsx';
+
+const AtlasFigureFiles = lazy(() => import('./AtlasFigureFiles.jsx'));
+const ChartDataPreview = lazy(() => import('./ChartDataPreview.jsx'));
 
 const labels = {
   es: { title: 'Renovar figura de la familia', visual: 'Visual de la diapositiva', asset: 'Archivo de la nueva revisión (JSON)',
@@ -12,6 +14,9 @@ const labels = {
     action: 'Actualizar figura', project: 'Dirección del proyecto de Atlas', revision: 'Revisión del proyecto',
     address: 'Dirección del archivo de Atlas', fileRevision: 'Revisión del archivo (opcional)',
     current: 'Si dejas la revisión vacía se usa la que Atlas tiene como vigente.',
+    preview: 'Vista previa de los datos', hidePreview: 'Ocultar vista previa',
+    previewLoading: 'Leyendo los datos del gráfico…', filesLoading: 'Abriendo el buscador de archivos…',
+    previewPinned: 'Al actualizar se usará la revisión mostrada en la vista previa.',
     browse: 'Buscar en los archivos del proyecto', catalogue: 'Buscar archivos en Atlas', history: 'Ver revisiones en Atlas', chooseRevision: 'Elegir revisión registrada', selectRevision: 'Selecciona una revisión',
     latest: 'Vigente', noRevisions: 'Atlas no tiene revisiones registradas de este archivo.',
     historyLoading: 'Leyendo revisiones…', historyError: 'No se han podido leer las revisiones.',
@@ -29,6 +34,9 @@ const labels = {
     action: 'Replace figure', project: 'Atlas project address', revision: 'Project revision',
     address: 'Atlas file address', fileRevision: 'File revision (optional)',
     current: 'Leave the revision blank to use the current revision in Atlas.',
+    preview: 'Preview chart data', hidePreview: 'Hide preview',
+    previewLoading: 'Reading chart data…', filesLoading: 'Opening file search…',
+    previewPinned: 'Replacing the figure will use the revision shown in the preview.',
     browse: 'Browse project files', catalogue: 'Search Atlas files', history: 'View revisions in Atlas', chooseRevision: 'Choose a recorded revision', selectRevision: 'Select a revision',
     latest: 'Current', noRevisions: 'Atlas has no recorded revisions of this file.',
     historyLoading: 'Loading revisions…', historyError: 'Could not load revisions.',
@@ -52,6 +60,8 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const [mode, setMode] = useState('address');
   const [address, setAddress] = useState(null);
   const [fileRevision, setFileRevision] = useState('');
+  const [previewKey, setPreviewKey] = useState(null);
+  const [reviewed, setReviewed] = useState(null);
   const [historyAddress, setHistoryAddress] = useState('');
   const [fileScope, setFileScope] = useState('');
   const [context, setContext] = useState(null);
@@ -67,6 +77,15 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const currentAddress = current?.locator ? current.uri.split('#')[0] + '#' + encodeURIComponent(current.locator) : current?.uri;
   const fileAddress = address ?? currentAddress ?? '';
   const canSend = mode === 'json' ? text.trim() : fileAddress.trim();
+  const canPreview = mode === 'address' && selected?.block.type === 'chart';
+  const selectionKey = JSON.stringify([selected?.index, fileAddress.trim(), fileRevision.trim()]);
+  const showingPreview = canPreview && previewKey === selectionKey;
+  const reviewedRevision = canPreview && reviewed?.key === selectionKey ? reviewed.revision : '';
+
+  function togglePreview() {
+    setPreviewKey(showingPreview ? null : selectionKey);
+    if (!showingPreview) setReviewed(null);
+  }
 
   function chooseFile(uri) {
     setAddress(uri);
@@ -94,7 +113,8 @@ export default function FamilyFigure({ slide, dirty, save }) {
 
   async function replace(event) {
     event.preventDefault();
-    let figure = { uri: fileAddress.trim(), ...(fileRevision.trim() && { revision: fileRevision.trim() }) };
+    const chosenRevision = reviewedRevision || fileRevision.trim();
+    let figure = { uri: fileAddress.trim(), ...(chosenRevision && { revision: chosenRevision }) };
     if (mode === 'json') {
       try {
         figure = JSON.parse(text);
@@ -173,8 +193,10 @@ export default function FamilyFigure({ slide, dirty, save }) {
             aria-expanded={fileScope === 'catalogue'} disabled={!!busy}
             onClick={() => setFileScope(fileScope === 'catalogue' ? '' : 'catalogue')}>{copy.catalogue}</button>
         </div>
-        {fileScope && <AtlasFigureFiles key={fileScope} project={fileScope === 'project' ? project.trim() : ''}
-          lang={lang} onChoose={chooseFile} disabled={!!busy} />}
+        {fileScope && <Suspense fallback={<Busy label={copy.filesLoading} />}>
+          <AtlasFigureFiles key={fileScope} project={fileScope === 'project' ? project.trim() : ''}
+            lang={lang} onChoose={chooseFile} disabled={!!busy} />
+        </Suspense>}
         <Field label={copy.address}>
           <input className="field" placeholder="hoard://atlas/file/…" value={fileAddress} disabled={!!busy}
                  onChange={event => { setAddress(event.target.value); setFileRevision(''); setHistoryAddress(''); }} />
@@ -184,9 +206,15 @@ export default function FamilyFigure({ slide, dirty, save }) {
           onClick={() => setHistoryAddress(historyAddress ? '' : fileAddress.trim())}>{copy.history}</button>
         {historyAddress && <RevisionPicker address={historyAddress} value={fileRevision}
           onSelect={setFileRevision} disabled={!!busy} copy={copy} />}
-        <Field label={copy.fileRevision} help={copy.current}>
+        <Field label={copy.fileRevision} help={reviewedRevision && !fileRevision.trim() ? copy.previewPinned : copy.current}>
           <input className="field" value={fileRevision} disabled={!!busy} onChange={event => setFileRevision(event.target.value)} />
         </Field>
+        {canPreview && <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" aria-expanded={showingPreview}
+          disabled={!!busy || !fileAddress.trim()} onClick={togglePreview}>{showingPreview ? copy.hidePreview : copy.preview}</button>}
+        {showingPreview && <Suspense fallback={<Busy label={copy.previewLoading} />}>
+          <ChartDataPreview key={selectionKey} selectionKey={selectionKey} address={fileAddress.trim()} revision={fileRevision.trim()}
+            lang={lang} copy={copy} onReviewed={setReviewed} />
+        </Suspense>}
       </> : <Field label={copy.asset}>
         <textarea className="field font-mono" rows={4} value={text} disabled={!!busy}
                   onChange={event => setText(event.target.value)} />

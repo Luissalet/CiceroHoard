@@ -21,7 +21,10 @@ from .services import Services
 from . import family_outbox
 from .figure_handoff import FigureAddition, FigureReplacement, apply as apply_figure, figures as family_figures, insert as insert_figure
 from .slide_evidence import deck_evidence, evidence as slide_evidence
-from .family_delivery import Envelope, deck_ref as family_deck_ref, received, list_received, atlas_revision_history, atlas_catalogue_files, atlas_project_files
+from .family_delivery import (
+    AtlasFileAddress, Envelope, atlas_catalogue_files, atlas_chart_preview, atlas_project_files,
+    atlas_revision_history, deck_ref as family_deck_ref, list_received, received,
+)
 from .section_handoff import SectionAppend, Sections, append as append_sections, create as create_sections
 from .style_handoff import DesignSystemChoice, StyleRevision, apply as apply_style, from_design_system, preview_design_system
 from . import custom_themes
@@ -145,6 +148,10 @@ class AtlasRevisionHistoryArgs(BaseModel):
 
 def run_family_atlas_revisions(svc: Services, args: AtlasRevisionHistoryArgs) -> dict:
     return atlas_revision_history(svc, args.uri)
+
+
+def run_family_atlas_chart_preview(svc: Services, args: AtlasFileAddress) -> dict:
+    return atlas_chart_preview(svc, args)
 
 
 class DeliveryListArgs(BaseModel):
@@ -967,6 +974,8 @@ TOOLS: list[Tool] = [
          AtlasProjectFilesArgs, _ann(True), run_family_atlas_files),
     Tool("family_atlas_revisions", "List observed revisions of a registered Atlas file. Ver revisiones del archivo.",
          AtlasRevisionHistoryArgs, _ann(True), run_family_atlas_revisions),
+    Tool("family_atlas_chart_preview", "Read a sample of editable chart data from a specific Atlas file revision. Vista previa de datos.",
+         AtlasFileAddress, _ann(True), run_family_atlas_chart_preview),
     Tool("family_deliveries", "List confirmed family arrivals with their origins and direct links. Ver entregas recibidas.",
          DeliveryListArgs, _ann(True), run_family_deliveries),
     Tool("family_delivery_get", "Recover a family delivery receipt by request ID. Consultar recibo.",
