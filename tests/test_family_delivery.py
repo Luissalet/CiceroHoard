@@ -1082,3 +1082,42 @@ def test_chart_comparison_is_archived_with_its_source_and_requested_filter(clien
     assert citation["excerpt"].startswith("Source slide hoard://cicero/slide/" + slide["id"])
     assert "2,Count,Value,4,11.0," in citation["excerpt"]
     assert "1,Count,Value," not in citation["excerpt"]
+
+
+def test_slide_receipt_resumes_the_original_delivery_after_a_slide_edit(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample resume"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Example opening")
+    monkeypatch.setattr(family_outbox, "_pdf", lambda *args: b"synthetic pdf")
+    uploads, sent = [], []
+
+    def upload(*args):
+        uploads.append(True)
+        return {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}}
+
+    def proxy(svc, app, tool, args, reason):
+        if tool == "family_delivery_get":
+            return {"status": "missing", "request_id": args["request_id"]}
+        sent.append(args)
+        if len(sent) == 1:
+            return {"status": "failed", "request_id": args["request_id"], "retryable": True,
+                    "code": "destination_unavailable"}
+        return {"status": "done", "request_id": args["request_id"], "outputs": [],
+                "result": {"uri": "hoard://kafka/document/sample", "revision": "r1"}, "details": {}}
+
+    monkeypatch.setattr(family_outbox, "_upload", upload)
+    monkeypatch.setattr(family_outbox, "_proxy", proxy)
+    route = f"/api/decks/{deck_id}"
+    sent_route = route + f"/slides/{slide['id']}/family-sends"
+    failed = client.post(sent_route, json={
+        "destination": "archive", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+        "dossier": {"uri": "hoard://kafka/dossier/synthetic", "revision": "d1"},
+    }).json()
+    assert failed["retryable"] and failed["status"] == "failed"
+    decks.patch_slide(client.svc, deck_id, slide["id"], {"title": "Edited example"})
+    resumed = client.post(route + f"/family-sends/{failed['request_id']}/retry").json()
+    assert resumed["status"] == "done" and resumed["request_id"] == failed["request_id"]
+    assert uploads == [True] and len(sent) == 2 and sent[0] == sent[1]
+    item, = client.get(sent_route).json()["items"]
+    assert item["receipt"] == resumed and item["source"] == family_delivery.slide_ref(slide)

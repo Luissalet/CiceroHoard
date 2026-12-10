@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Field } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 
@@ -38,7 +38,7 @@ const labels = {
     no_slides: 'Add a slide before sending.', dossier_required: 'Enter the dossier that will receive the PDF.' },
 };
 
-export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDraft, onSent }) {
+export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDraft, onSent, refreshVersion = 0 }) {
   const copy = labels[lang] || labels.es;
   const deckUrl = '/api/decks/' + encodeURIComponent(deckId);
   const url = deckUrl + '/family-sends';
@@ -69,13 +69,17 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
   const scope = savedProject?.scope || (context?.project?.uri === values.project.trim() ? context.scope : undefined);
   const style = values.destination === 'production' ? savedProject?.style : undefined;
 
+  async function readHistory() {
+    const response = await fetch(url);
+    return response.ok ? response.json() : null;
+  }
+
   async function load() {
     setBusy('reading');
     setError('');
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error();
-      const result = await response.json();
+      const result = await readHistory();
+      if (!result) throw new Error();
       setHistory(result.items);
       setContext(result);
       if (result.project) setValues(current => current.project ? current : {
@@ -87,6 +91,15 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
       setBusy('');
     }
   }
+
+  useEffect(() => {
+    if (!refreshVersion || history === null) return;
+    let active = true;
+    readHistory().then(refreshed => {
+      if (active && refreshed) setHistory(refreshed.items);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [url, refreshVersion]);
 
   async function send(event, item) {
     event?.preventDefault();
@@ -145,8 +158,8 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
       if (!response.ok) throw new Error();
       if (receipt.status === 'failed') setError(copy[receipt.code] || copy.error);
       onSent?.();
-      const refreshed = await fetch(url);
-      if (refreshed.ok) setHistory((await refreshed.json()).items);
+      const refreshed = await readHistory();
+      if (refreshed) setHistory(refreshed.items);
     } catch {
       setError(copy.error);
     } finally {
