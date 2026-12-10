@@ -97,6 +97,7 @@ export const api = {
   },
   source: (id, sid, params) => request("GET", `${deckBase(id)}/sources/${e(sid)}`, { params }),
   sourceDeck: (sid) => request("GET", `/api/sources/${e(sid)}/deck`),
+  slideDeck: (sid) => request("GET", `/api/slides/${e(sid)}/deck`),
   sourceDelete: (id, sid) => request("DELETE", `${deckBase(id)}/sources/${e(sid)}`),
 
   outlineGenerate: (id) => request("POST", `${deckBase(id)}/outline/generate`),

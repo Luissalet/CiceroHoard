@@ -5,10 +5,19 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 
 from .. import decks as store
+from ..errors import NotFound
 from ..models import RegenerateBody, ReorderBody, RevertBody, SlideAddBody, SlideImageBody, SlidePatch, SlideSetImageBody, SlidesGenerateBody
 from .deps import services, tool
 
 router = APIRouter(prefix="/api")
+
+
+@router.get("/slides/{slide_id}/deck")
+def slide_deck(request: Request, slide_id: str):
+    row = services(request).db.one("SELECT id, deck_id FROM slides WHERE id = ?", (slide_id,))
+    if row is None:
+        raise NotFound("Slide not found.")
+    return {"slide_id": row["id"], "deck_id": row["deck_id"]}
 
 
 @router.get('/decks/{deck_id}/slides/{slide_id}/variants')

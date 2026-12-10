@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
 import { DeckContext } from "../components/deckContext.js";
+import { CopyFamilyAddress, FamilyRouteError, useFamilyArrival } from "../components/FamilyArrival.jsx";
 import { Busy, Empty, Tabs, panelId, tabId } from "../components/ui.jsx";
 import { STATUS_CHIP } from "../format.js";
 import Brief from "./deck/Brief.jsx";
@@ -26,6 +27,9 @@ export default function Deck({ deckId, tab, query }) {
   const [rehearsalOptions, setRehearsalOptions] = useState(null);
   const busyRef = useRef(null);
   const dirtyRef = useRef(false);
+  const headingRef = useRef(null);
+  const arrival = query.has("family") && !query.has("source") && !query.has("slide") ? query : null;
+  useFamilyArrival(headingRef, arrival, deck?.title);
 
   const reload = useCallback(async () => {
     try {
@@ -99,7 +103,8 @@ export default function Deck({ deckId, tab, query }) {
 
   const Body = TAB_COMPONENTS[active];
 
-  if (loadError) return <Empty>{loadError.code === "network" ? t("network_error") : loadError.message} <a href="#/decks">{t("back_to_decks")}</a></Empty>;
+  if (loadError) return query.has("family") ? <FamilyRouteError error={loadError} retry={reload} />
+    : <Empty>{loadError.code === "network" ? t("network_error") : loadError.message} <a href="#/decks">{t("back_to_decks")}</a></Empty>;
   if (!deck) return <div className="help" role="status">{t("loading")}</div>;
 
   const slides = deck.slides || [];
@@ -122,7 +127,7 @@ export default function Deck({ deckId, tab, query }) {
           <a href="#/decks" className="help">← {t("nav_decks")}</a>
           <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-[22px] font-semibold [overflow-wrap:anywhere]">{deck.title}</h1>
+              <h1 ref={headingRef} tabIndex={-1} className="text-[22px] font-semibold [overflow-wrap:anywhere]">{deck.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <span className={STATUS_CHIP[deck.status] || "chip"}>{t(`status_${deck.status}`)}</span>
                 <span className="chip">{deck.language === "en" ? t("lang_en") : t("lang_es")}</span>
@@ -132,14 +137,17 @@ export default function Deck({ deckId, tab, query }) {
               </div>
               {generator && <p className="help mt-1" role="status">{generator.fallback ? t("gen_done_fallback", { what: generator.what }) : t("gen_done_model", { what: generator.what, model: generator.model || "" })}</p>}
             </div>
-            <a
+            <div className="flex flex-wrap gap-2">
+              <CopyFamilyAddress kind="deck" id={deckId} />
+              <a
               className="btn"
               href={slides.length ? `#/preview/${deckId}` : undefined}
               aria-disabled={slides.length ? undefined : "true"}
               onClick={(e) => { if (!slides.length || !confirmDiscard()) e.preventDefault(); }}
             >
               {t("preview_deck")}
-            </a>
+              </a>
+            </div>
           </div>
         </div>
         <Tabs tabs={tabs} active={active} onChange={changeTab} label={t("deck_sections")} />

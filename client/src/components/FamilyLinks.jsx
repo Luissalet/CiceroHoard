@@ -51,7 +51,7 @@ function Enhanced({ as: Tag, lang, children, ...props }) {
  * (`version`, by default the text itself) whenever its content changes: React never updates a node the script split. */
 export default function FamilyLinks({ version, as = "div", lang, children, ...props }) {
   const key = version !== undefined ? String(version) : typeof children === "string" ? children : undefined;
-  return <Enhanced key={key} as={as} lang={lang} {...props}>{children}</Enhanced>;
+  return <Enhanced key={JSON.stringify([lang, key])} as={as} lang={lang} {...props}>{children}</Enhanced>;
 }
 
 /** Under a field being edited (a textarea is never linked): the family URIs it holds, as links. Nothing without any. */

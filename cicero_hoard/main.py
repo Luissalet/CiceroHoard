@@ -12,17 +12,15 @@ from pydantic import ValidationError
 
 from . import APP_ID, SERVICE, __version__
 from .api import ROUTERS
+from .api.family_related import router as related_router
 from .config import Config
-from .hoard_link import fam_open, fam_related, family
+from .hoard_link import fam_open, family
 from .hoard_link.agentkit import format_issues, issues_of
 from .hoard_link.guard import install_guard
 from .hoard_link.service import health_router, install_error_handlers, install_pwa, install_spa
 from .services import Services
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-#: the only scope Cicero asks the family memory in: the personal sphere, where the family files what Cicero relates to
-#: (its own sources sit in per-deck projects "cicero:<deck_id>" of the same sphere and are left out of the answer anyway)
-RELATED_SCOPE = {"sphere": "personal"}
 
 
 def create_app(config: Config | None = None, services: Services | None = None) -> FastAPI:
@@ -67,9 +65,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
         app.include_router(router)
     from .api.copilot import create_router as copilot_router
     app.include_router(copilot_router(config))
-    # «Related across the family» for the brief and sources of a deck: what the other apps know about it. The scope is
-    # fixed here (Cicero has no spheres of its own), so a page cannot ask the memory about another one.
-    fam_related.install_fastapi(app, scope=lambda _request: dict(RELATED_SCOPE))
+    app.include_router(related_router)
     # «Enlaces de la familia»: hoard:// URIs written in the brief, the sources and the speaker notes open the exact place
     # in the app that owns them (resolve/describe/open relayed with Cicero's token; /api/family/uri-links.js).
     fam_open.install_fastapi(app)

@@ -1,20 +1,25 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {Upload,Plus,BarChart3,Table2} from 'lucide-react';
 import {api} from '../../api.js';
 import {useApp} from '../../App.jsx';
 import {useDeck} from '../../components/deckContext.js';
+import {useFamilyArrival} from '../../components/FamilyArrival.jsx';
 import {Field} from '../../components/ui.jsx';
 import {CHART_KINDS} from '../../format.js';
 import DatasetFilter from './DatasetFilter.jsx';
 
-export default function DataPanel({onInsert,disabled=false}){
+export default function DataPanel({onInsert,disabled=false,familySource=null,arrival=null}){
  const {t,notify}=useApp();const {deckId,deck,run,reload,busy}=useDeck();
- const [selected,setSelected]=useState(''),[data,setData]=useState(null),[text,setText]=useState(''),[mode,setMode]=useState('auto'),[sheet,setSheet]=useState('');
+ const familyId=familySource?String(familySource.id):'';
+ const [selected,setSelected]=useState(familyId),[data,setData]=useState(null),[text,setText]=useState(''),[mode,setMode]=useState('auto'),[sheet,setSheet]=useState('');
  const [kind,setKind]=useState('chart'),[chart,setChart]=useState('bar'),[category,setCategory]=useState(''),[values,setValues]=useState([]),[extra,setExtra]=useState({});
  const [group,setGroup]=useState(''),[aggregate,setAggregate]=useState('sum'),[measure,setMeasure]=useState('');
  const [error,setError]=useState(''),[loading,setLoading]=useState(false),[retry,setRetry]=useState(0);
  const [rowLimit,setRowLimit]=useState(30);
  const off=disabled||!!busy;const sources=(deck.sources||[]).filter(s=>s.kind==='dataset');
+ const arrivalRef=useRef(null);
+ useEffect(()=>{if(familyId)setSelected(familyId)},[familyId,arrival]);
+ useFamilyArrival(arrivalRef, familyId===selected&&String(data?.source_id)===familyId?arrival:null, familySource?.title);
  useEffect(()=>{let active=true;setData(null);setError('');setLoading(!!selected);if(!selected)return;api.dataset(deckId,selected).then(d=>{if(active){setData(d);setCategory(d.columns[0]||'');setValues([]);setExtra({});setMeasure('');setGroup('');setRowLimit(Math.min(2000,d.row_count)||1);}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[selected,deckId,retry]);
  const added=async(result)=>{await reload();setSelected(String(result.source_id));setData(result)};
  const upload=file=>{if(file)run(t('busy_uploading'),async()=>added(await api.datasetUpload(deckId,file,{number_format:mode,sheet})))};
@@ -30,7 +35,7 @@ export default function DataPanel({onInsert,disabled=false}){
   <details><summary>{t('paste_csv')}</summary><textarea className="field mt-2" rows={4} aria-label={t('paste_csv')} value={text} disabled={off} onChange={e=>setText(e.target.value)}/><button className="btn btn-sm mt-2" type="button" disabled={off||!text.trim()} onClick={paste}><Plus size={16}/>{t('data_import')}</button></details>
   <Field label={t('dataset')}><select className="field" value={selected} disabled={off} onChange={e=>setSelected(e.target.value)}><option value="">{t('choose_dataset')}</option>{sources.map(s=><option key={s.id} value={s.id}>{s.title} · #{s.id}</option>)}</select></Field>
   {loading&&<p className="help" role="status">{t('loading')}</p>}
-  {data&&String(data.source_id)===selected&&<>
+  {data&&String(data.source_id)===selected&&<div ref={arrivalRef} tabIndex={-1} data-dataset-id={selected} className="min-w-0 space-y-3">
    <p className="text-sm num">{data.row_count} {t(data.row_count===1?'data_row':'data_rows')} · {data.columns.length} {t('data_columns')}</p>
    <p className="help [overflow-wrap:anywhere]">{t('data_saved_source',{id:data.source_id})}{data.origin?.derived_from!=null&&<> · {t('data_derived_origin',{id:data.origin.derived_from})}</>}</p>
    {data.origin?.transformation&&<details><summary>{t('data_saved_transform')}</summary><pre className="pre mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{JSON.stringify(data.origin.transformation,null,2)}</pre></details>}
@@ -47,6 +52,6 @@ export default function DataPanel({onInsert,disabled=false}){
     {!data.row_count&&<p className="help">{t('data_empty_visual')}</p>}
     <button type="button" className="btn" disabled={off||!data.row_count||!values.length||(kind==='chart'&&!category)} onClick={map}><Plus size={16}/>{t('insert_visual')}</button>
    </>}
-  </>}
+  </div>}
  </div>;
 }

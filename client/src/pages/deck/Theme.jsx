@@ -2,12 +2,13 @@ import React from "react";
 import { api } from "../../api.js";
 import { useApp } from "../../App.jsx";
 import { useDeck } from "../../components/deckContext.js";
+import { CopyFamilyAddress } from "../../components/FamilyArrival.jsx";
 import SlideFrame from "../../components/SlideFrame.jsx";
 import { Empty, Section, Tabs, panelId, tabId, useAsync } from "../../components/ui.jsx";
 import { StartVitruvius } from "./DesignAudit.jsx";
 
 // Client-side miniature of a title slide in the theme's colours and fonts (the real slide is the iframe below).
-function Mini({ theme, title, subtitle }) {
+export function Mini({ theme, title, subtitle }) {
   const c = theme.colors || {};
   const f = theme.fonts || {};
   return (
@@ -281,10 +282,11 @@ export default function Theme() {
               <input type="radio" name="theme" className="sr-only-live" checked={deck.theme === th.id} disabled={!!busy} onChange={() => choose(th.id)} />
               <Mini theme={th} title={deck.title} subtitle={deck.audience || deck.brief || ""} />
               <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="font-semibold">{th.name}</span>
+                <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{th.name}</span>
                 {deck.theme === th.id && <span className="chip chip-accent">{t("theme_current")}</span>}
               </div>
               <div className="help">{th.fonts?.heading} · {th.fonts?.body}{th.custom ? ` · ${t(String(th.source_ref || "").includes("/preset/") ? "theme_vp_badge" : "theme_ds_badge")}` : ""}</div>
+              <div className="mt-2"><CopyFamilyAddress kind="theme" id={th.id} /></div>
               {th.custom && (
                 <button type="button" className="btn btn-sm mt-2" disabled={!!busy} data-action="theme-delete" data-theme={th.id}
                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); remove(th); }}>{t("theme_delete")}</button>

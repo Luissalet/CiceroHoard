@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { api } from "../../api.js";
 import { goReplace, useApp } from "../../App.jsx";
 import { useDeck } from "../../components/deckContext.js";
+import { CopyFamilyAddress, FamilyRouteError, useFamilyArrival } from "../../components/FamilyArrival.jsx";
 import SlideFrame from "../../components/SlideFrame.jsx";
 import { Empty } from "../../components/ui.jsx";
 import { LAYOUTS } from "../../format.js";
@@ -15,8 +16,12 @@ export default function Slides() {
   const [newLayout, setNewLayout] = useState("bullets");
   const slides = (deck.slides || []).slice().sort((a, b) => a.position - b.position);
   const wanted = query.get("slide");
-  const index = Math.max(0, slides.findIndex((s) => s.id === wanted));
+  const exactIndex = slides.findIndex((s) => s.id === wanted);
+  const index = Math.max(0, exactIndex);
   const slide = slides[index];
+  const arrival = query.has("family") && wanted ? query : null;
+  const previewRef = useRef(null);
+  useFamilyArrival(previewRef, exactIndex < 0 ? null : arrival, slide?.title || t("untitled"));
   const off = !!busy;
 
   const select = (id) => { if (slide && id !== slide.id && confirmDiscard()) selectSlide(deckId, id); };
@@ -54,6 +59,7 @@ export default function Slides() {
     return true;
   });
 
+  if (arrival && exactIndex < 0) return <FamilyRouteError back={`#/deck/${deckId}/slides`} />;
   if (!slide) {
     const hasOutline = (deck.outline || []).length > 0;
     return (
@@ -94,10 +100,11 @@ export default function Slides() {
         </ol>
       </nav>
 
-      <div className="slides-preview min-w-0 space-y-3">
+      <div ref={previewRef} tabIndex={-1} data-slide-id={slide.id} className="slides-preview min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-semibold num">{t("slide_of", { n: index + 1, total: slides.length })}</span>
           <span className={slide.status === "approved" ? "chip chip-ok" : "chip"}>{approvedLabel(slide)}</span>
+          <CopyFamilyAddress kind="slide" id={slide.id} />
           <span className="ml-auto inline-flex gap-1">
             <button type="button" className="btn btn-sm" disabled={off || index === 0} onClick={() => move(-1)}>↑ {t("move_before")}</button>
             <button type="button" className="btn btn-sm" disabled={off || index === slides.length - 1} onClick={() => move(1)}>↓ {t("move_after")}</button>

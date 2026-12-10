@@ -14,8 +14,9 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from cicero_hoard import decks
+from cicero_hoard.api.family_related import RELATED_SCOPE
 from cicero_hoard.hoard_link import fam_related
-from cicero_hoard.main import RELATED_SCOPE, create_app
+from cicero_hoard.main import create_app
 from conftest import make_services, new_deck
 
 PERSONAL = {"sphere": "personal", "project": None, "world": None}
@@ -51,36 +52,52 @@ def test_the_routes_are_installed_ahead_of_the_single_page_app(client):
     script = client.get("/api/family/related.js")
     assert script.status_code == 200 and "javascript" in script.headers["content-type"]
     assert "customElements.define" in script.text and "hoard-related" in script.text
-    paths = [getattr(route, "path", "") for route in client.app.router.routes]
-    catch_all = next(i for i, path in enumerate(paths) if "{" in path and path.endswith(":path}"))
-    assert paths.index("/api/family/related") < catch_all and paths.index("/api/family/related/open") < catch_all
     # JSON, not the page: the SPA does not swallow the route
-    assert client.get("/api/family/related", params={"title": ""}).json()["reason"] == "no_query"
+    assert client.get("/api/family/related", params={"title": ""}).json()["reason"] == "declined"
+    assert client.get("/api/family/related/open").json()["ok"] is False
 
 
 def test_the_server_imposes_the_personal_scope_whatever_the_page_asks(client, memory):
-    answer = client.get("/api/family/related", params={"uri": "hoard://cicero/deck/d1", "title": "Revisión trimestral",
+    deck = client.post("/api/decks", json={"title": "Revisión trimestral", "brief": "Internal figures"}).json()
+    answer = client.get("/api/family/related", params={"uri": f"hoard://cicero/deck/{deck['id']}", "title": "Another title",
                                                          "text": "Ventas del tercer trimestre de la tienda Norte", "scope": "work"})
     assert answer.status_code == 200 and answer.headers["cache-control"] == "no-store"
     body = answer.json()
     assert body["ok"] is True
     assert memory[-1]["scope"] == RELATED_SCOPE == {"sphere": "personal"}
-    assert memory[-1]["query"].startswith("Revisión trimestral")
+    assert memory[-1]["query"] == "Revisión trimestral"
     # other apps only, never Cicero itself, never another sphere; grouped by app with the hub's names
     assert [item["uri"] for item in body["items"]] == ["hoard://links/link/7", "hoard://kafka/document/41"]
     assert [row["app"] for row in body["apps"]] == ["links", "kafka"]
     assert body["apps"][0]["name"] == "Links's Hoard"
-    # a JSON scope from the page is ignored too
-    client.get("/api/family/related", params={"title": "Otra", "scope": json.dumps(WORK)})
+    source = client.post(f"/api/decks/{deck['id']}/sources", json={"title": "Budget exhibits", "text": "Invented private contents"}).json()
+    client.get("/api/family/related", params={"uri": f"hoard://cicero/source/{source['id']}", "scope": json.dumps(WORK)})
     assert memory[-1]["scope"] == {"sphere": "personal"}
+    assert memory[-1]["query"] == "Budget exhibits"
+    assert len(memory) == 2
+    for uri in ("hoard://cicero/source/999", "hoard://cicero/source/1%2F2", "hoard://other/deck/d1", "hoard://cicero/theme/t1"):
+        assert client.get("/api/family/related", params={"uri": uri, "title": "Discarded"}).json()["reason"] == "declined"
+    assert len(memory) == 2
 
 
 def test_a_memory_that_is_down_answers_quietly(client, monkeypatch):
+    deck = client.post("/api/decks", json={"title": "Revisión trimestral", "brief": "Invented."}).json()
     monkeypatch.setattr(fam_related._know, "recall", lambda *a, **k: {"ok": False, "kind": "hub_down"})
     fam_related.forget()
-    body = client.get("/api/family/related", params={"title": "Revisión trimestral"}).json()
+    body = client.get("/api/family/related", params={"uri": f"hoard://cicero/deck/{deck['id']}"}).json()
     assert body["ok"] is False and body["reason"] == "memory_unavailable" and body["items"] == []
     fam_related.forget()
+
+
+@pytest.mark.parametrize("url", ["https://elsewhere.test/item", "file:///example", "javascript:void(0)", "http://localhost@elsewhere.test"])
+def test_nonlocal_related_links_are_discarded(client, memory, monkeypatch, url):
+    deck = client.post("/api/decks", json={"title": "Invented title", "brief": "Invented brief"}).json()
+    monkeypatch.setattr(fam_related, "_apps", lambda timeout: {"links": {"name": "Links", "url": url}})
+    monkeypatch.setattr(fam_related, "open_target", lambda *args, **kwargs: {"ok": True, "url": url, "exact": True})
+    result = client.get("/api/family/related", params={"uri": f"hoard://cicero/deck/{deck['id']}"}).json()
+    assert result["apps"][0]["url"] == ""
+    result = client.get("/api/family/related/open", params={"uri": "hoard://links/link/7"}).json()
+    assert result == {"ok": False, "reason": "unavailable"}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -94,12 +111,15 @@ READY = {"ok": True, "reason": None, "took_ms": 3, "terms": ["ventas", "trimestr
 
 
 @pytest.fixture
-def served(tmp_path):
+def served(tmp_path, monkeypatch):
     import uvicorn
 
     from cicero_hoard.hoard_link import net
 
     svc = make_services(tmp_path)
+    monkeypatch.setattr(fam_related._know, "recall", lambda *a, **k: {"ok": True, "result": {"hits": []}})
+    monkeypatch.setattr(fam_related, "_apps", lambda timeout: {})
+    fam_related.forget()
     port = net.free_port()
     server = uvicorn.Server(uvicorn.Config(create_app(svc.config, svc), host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -113,6 +133,7 @@ def served(tmp_path):
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+        fam_related.forget()
 
 
 def test_the_brief_view_asks_about_the_deck_and_then_about_the_open_source(served):
@@ -144,12 +165,12 @@ def test_the_brief_view_asks_about_the_deck_and_then_about_the_open_source(serve
             assert element.get_attribute("uri") == f"hoard://cicero/deck/{d['id']}"
             assert element.get_attribute("item-title") == "Revisión trimestral" and element.get_attribute("title") is None
             first = element.element_handle()
-            assert element.get_attribute("text-from") == "#cicero-related-text"
+            assert element.get_attribute("text-from") is None
             assert element.get_attribute("data-private") is None
             element.scroll_into_view_if_needed()
             page.wait_for_function("document.querySelector('hoard-related').state === 'ready'", timeout=15000)
             assert asked[-1]["uri"] == f"hoard://cicero/deck/{d['id']}" and asked[-1]["title"] == "Revisión trimestral"
-            assert "tienda Norte" in asked[-1]["text"] and "scope" not in asked[-1]
+            assert set(asked[-1]) == {"uri", "title", "limit"}
             assert "Guía de ventas" in element.evaluate("e => e.shadowRoot.textContent")
 
             page.get_by_role("button", name=re.compile("Ver texto|Show text")).first.click()
@@ -157,7 +178,7 @@ def test_the_brief_view_asks_about_the_deck_and_then_about_the_open_source(serve
                                    f"{json.dumps('hoard://cicero/source/' + source_id)}", timeout=10000)
             page.locator("hoard-related").scroll_into_view_if_needed()
             page.wait_for_function("document.querySelector('hoard-related').state === 'ready'", timeout=15000)
-            assert asked[-1]["title"] == "Informe de ventas" and "Septiembre" in asked[-1]["text"]
+            assert asked[-1]["title"] == "Informe de ventas" and set(asked[-1]) == {"uri", "title", "limit"}
             page.get_by_role("button", name=re.compile("Ocultar texto|Hide text")).first.click()
             page.wait_for_function(f"document.querySelector('hoard-related').getAttribute('uri') === "
                                    f"{json.dumps('hoard://cicero/deck/' + d['id'])}", timeout=10000)
