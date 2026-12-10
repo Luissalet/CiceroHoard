@@ -59,13 +59,15 @@ def _chart_columns(chart):
     return columns
 
 
-def _chart_changes(current, proposed):
+def _chart_changes(current, proposed, offset, series_index, row_number):
     before_series = [item["name"] for item in current["series"]]
     after_series = [item["name"] for item in proposed["series"]]
     before = _chart_columns(current)
     after = _chart_columns(proposed)
     missing = object()
-    total = 0
+    page_size = 12
+    offset = max(0, offset)
+    total = matched = 0
     sample = []
     for field, series in {**before, **after}:
         for row, (left, right) in enumerate(zip_longest(before.get((field, series), []),
@@ -73,17 +75,27 @@ def _chart_changes(current, proposed):
             if left == right:
                 continue
             total += 1
-            if len(sample) < 12:
+            if (series_index is not None and series != series_index) or (row_number is not None and row != row_number):
+                continue
+            matched += 1
+            if offset < matched <= offset + page_size:
                 sample.append({"field": field, "series": series, "row": row,
                                **({"before": left} if left is not missing else {}),
                                **({"after": right} if right is not missing else {})})
-    return {"change_count": total, "changes": sample,
+    return {"change_count": matched, "total_change_count": total, "changes": sample, "offset": offset,
+            "previous_offset": max(0, offset - page_size) if offset else None,
+            "next_offset": offset + page_size if matched > offset + page_size else None,
             "series_before": before_series, "series_after": after_series,
             "unit_before": current.get("unit"), "unit_after": proposed.get("unit")}
 
 
-def compare_chart(svc, deck_id, slide_id, block_index, address):
-    slide = decks.get_slide(svc, deck_id, slide_id)
+def compare_chart(svc, deck_id, slide_id, block_index, address, *, slide_revision=None, change_offset=0,
+                  series_index=None, row_number=None):
+    if slide_revision is None:
+        slide = decks.get_slide(svc, deck_id, slide_id)
+        slide_revision = slide["revision"]
+    else:
+        slide = decks.revision_snapshot(svc, deck_id, slide_id, slide_revision)
     blocks = slide["blocks"]
     if not 0 <= block_index < len(blocks) or blocks[block_index]["type"] != "chart":
         raise CiceroError("The chart is no longer available.", code="figure_missing")
@@ -94,7 +106,8 @@ def compare_chart(svc, deck_id, slide_id, block_index, address):
     except DeliveryProblem as error:
         raise CiceroError("Could not compare the saved chart with Atlas.", code=error.code) from error
     return {**family_delivery.chart_sample(asset, incoming, filename),
-            "slide_revision": slide["revision"], "comparison": _chart_changes(current, proposed)}
+            "slide_revision": slide_revision,
+            "comparison": _chart_changes(current, proposed, change_offset, series_index, row_number)}
 
 
 def _replacement_index(blocks, request):

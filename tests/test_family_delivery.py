@@ -908,3 +908,42 @@ def test_confirmed_receipt_opens_the_saved_slide_revision_after_an_edit(client, 
     assert preview["title"] == "Original example" and preview["source"] == family_delivery.slide_ref(slide)
     rendered = client.get(preview["url"])
     assert rendered.status_code == 200 and "Original slide body" in rendered.text and "Later slide body" not in rendered.text
+
+
+def test_chart_comparison_pages_and_filters_the_same_saved_revision(client, monkeypatch):
+    from cicero_hoard import decks
+
+    deck_id = client.post("/api/decks", json={"title": "Sample chart pagination"}).json()["id"]
+    categories = [f"Sample {i}" for i in range(1, 17)]
+    block = {"type": "chart", "categories": categories, "series": [
+        {"name": "Count", "values": list(range(1, 17))},
+        {"name": "Checked", "values": [5] * 16},
+    ]}
+    slide = decks.add_slide(client.svc, deck_id, title="Example chart", blocks=[block])
+    proposal = {**block, "series": [
+        {"name": "Count", "values": list(range(101, 117))},
+        {"name": "Checked", "values": [5] * 15 + [7]},
+    ]}
+    content = family_delivery.jdump(proposal).encode()
+    address = "hoard://atlas/file/sample-pagination"
+    revision = "sha256:" + sha256_hex(content)
+
+    def proxy(app, tool, args):
+        return {"ok": True, "result": {"state": "available", "ref": {"uri": address, "revision": revision},
+                                       "download_url": "/sample-data", "filename": "sample.json", "size_bytes": len(content)}}
+
+    monkeypatch.setattr(client.svc, "family_call", proxy)
+    monkeypatch.setattr(family_delivery.fam_open, "apps", lambda: {"atlas": {"url": "http://localhost"}})
+    monkeypatch.setattr(family_delivery, "urlopen", lambda *args, **kwargs: io.BytesIO(content))
+    route = f"/api/decks/{deck_id}/slides/{slide['id']}/family-chart-comparison"
+    params = {"uri": address, "block_index": 0}
+    first = client.get(route, params=params).json()
+    assert first["comparison"]["change_count"] == 17 and first["comparison"]["next_offset"] == 12
+
+    decks.patch_slide(client.svc, deck_id, slide["id"], {"blocks": [proposal]})
+    params.update(revision=first["source"]["revision"], slide_revision=first["slide_revision"])
+    second = client.get(route, params={**params, "change_offset": 12}).json()["comparison"]
+    assert second["previous_offset"] == 0 and second["next_offset"] is None
+    assert [change["row"] for change in second["changes"]] == [13, 14, 15, 16, 16]
+    filtered = client.get(route, params={**params, "series_index": 2, "row_number": 16}).json()["comparison"]
+    assert filtered["changes"] == [{"field": "values", "series": 2, "row": 16, "before": 5, "after": 7}]

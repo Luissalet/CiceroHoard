@@ -481,11 +481,17 @@ def run_slide_cite_family_passage(svc: Services, args: CiteFamilyPassageArgs) ->
 
 class ChartComparisonArgs(SlideRefArgs, AtlasFileAddress):
     block_index: int
+    slide_revision: int | None = None
+    change_offset: int = 0
+    series_index: int | None = None
+    row_number: int | None = None
 
 
 def run_slide_family_chart_compare(svc: Services, args: ChartComparisonArgs) -> dict:
     address = AtlasFileAddress(uri=args.uri, revision=args.revision, locator=args.locator)
-    return compare_chart(svc, args.deck_id, args.slide_id, args.block_index, address)
+    return compare_chart(svc, args.deck_id, args.slide_id, args.block_index, address,
+                         slide_revision=args.slide_revision, change_offset=args.change_offset,
+                         series_index=args.series_index, row_number=args.row_number)
 
 
 def run_deck_figure_revisions(svc: Services, args: DeckIdArgs) -> dict:

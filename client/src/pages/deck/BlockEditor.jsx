@@ -34,7 +34,7 @@ function ChartEditor({ block, onChange, disabled }) {
         </Field>
         <Field label={t("chart_title")}><input className="field" value={block.title || ""} disabled={disabled} onChange={(e) => onChange({ ...block, title: e.target.value })} /></Field>
       </div>
-      <div className="overflow-x-auto">
+      <div className="relative max-w-full overflow-x-auto">
         <table className="grid">
           <caption className="sr-only-live">{t("chart_table")}</caption>
           <thead>

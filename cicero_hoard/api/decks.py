@@ -203,9 +203,11 @@ def slide_cite_family_passage(request: Request, deck_id: str, slide_id: str, bod
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/family-chart-comparison")
 def slide_family_chart_compare(request: Request, deck_id: str, slide_id: str, block_index: int,
-                               uri: str, revision: str | None = None):
+                               uri: str, revision: str | None = None, slide_revision: int | None = None,
+                               change_offset: int = 0, series_index: int | None = None, row_number: int | None = None):
     return tool(request, "slide_family_chart_compare", deck_id=deck_id, slide_id=slide_id,
-                block_index=block_index, uri=uri, revision=revision)
+                block_index=block_index, uri=uri, revision=revision, slide_revision=slide_revision,
+                change_offset=change_offset, series_index=series_index, row_number=row_number)
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/family-figures")

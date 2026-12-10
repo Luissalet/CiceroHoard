@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../App.jsx';
-import { Busy, useAsync } from '../../components/ui.jsx';
+import { Busy, Field, useAsync } from '../../components/ui.jsx';
 
 const labels = {
   es: { empty: 'Este gráfico no tiene datos.', error: 'No se han podido leer los datos del gráfico.',
@@ -8,28 +8,38 @@ const labels = {
     x_values: 'X', lower: 'Inferior', upper: 'Superior', sizes: 'Tamaño', values: 'Valor',
     changes: 'Cambios respecto al gráfico guardado', unchanged: 'Los datos coinciden con el gráfico guardado.',
     unit: 'Unidad', position: 'Fila', cell: 'Dato', saved: 'Guardado', incoming: 'Propuesto', missing: 'Sin dato',
-    changeCount: (shown, total) => shown + ' de ' + total + ' celdas que cambian' },
+    changePage: (start, end, total) => start + '–' + end + ' de ' + total + ' celdas que cambian',
+    all: 'Todas las series', filter: 'Filtrar cambios', filtering: 'Buscando cambios…', noMatches: 'Sin cambios para este filtro.',
+    previous: 'Cambios anteriores', next: 'Cambios siguientes', select: 'Seleccionar cambio',
+    copy: 'Copiar selección', copied: 'Selección copiada.', copyFallback: 'Copia la tabla desde este campo.' },
   en: { empty: 'This chart has no data.', error: 'Could not read the chart data.',
     category: 'Category', series: 'Series', revision: 'Revision', rows: (count, total) => count + ' of ' + total + ' rows',
     x_values: 'X', lower: 'Lower', upper: 'Upper', sizes: 'Size', values: 'Value',
     changes: 'Changes from the saved chart', unchanged: 'The data matches the saved chart.',
     unit: 'Unit', position: 'Row', cell: 'Field', saved: 'Saved', incoming: 'Proposed', missing: 'No data',
-    changeCount: (shown, total) => shown + ' of ' + total + ' changed cells' },
+    changePage: (start, end, total) => start + '–' + end + ' of ' + total + ' changed cells',
+    all: 'All series', filter: 'Filter changes', filtering: 'Finding changes…', noMatches: 'No changes match this filter.',
+    previous: 'Previous changes', next: 'Next changes', select: 'Select change',
+    copy: 'Copy selection', copied: 'Selection copied.', copyFallback: 'Copy the table from this field.' },
 };
 const supplemental = ['x_values', 'lower', 'upper', 'sizes'];
 
 export default function ChartDataPreview({ address, revision, selectionKey, deckId, slideId, blockIndex, lang, copy, onReviewed }) {
   const { t } = useApp();
   const local = labels[lang] || labels.es;
-  const { loading, error, data, reload } = useAsync(async () => {
+  const route = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slideId) + '/family-chart-comparison';
+  async function requestComparison(exactRevision, options = {}) {
     const params = new URLSearchParams({ uri: address, block_index: blockIndex });
-    if (revision) params.set('revision', revision);
-    const route = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slideId);
-    const response = await fetch(route + '/family-chart-comparison?' + params);
+    if (exactRevision) params.set('revision', exactRevision);
+    for (const [key, value] of Object.entries(options)) {
+      if (value !== '') params.set(key, value);
+    }
+    const response = await fetch(route + '?' + params);
     const result = await response.json();
     if (!response.ok) throw new Error(result.code);
     return result;
-  }, [deckId, slideId, blockIndex, address, revision]);
+  }
+  const { loading, error, data, reload } = useAsync(() => requestComparison(revision), [route, blockIndex, address, revision]);
 
   const sourceRevision = data?.source?.revision;
   useEffect(() => {
@@ -53,7 +63,8 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
   return <section aria-label={copy.preview} className="min-w-0 space-y-2 rounded-lg border border-line p-3">
     <p className="font-semibold [overflow-wrap:anywhere]">{data.title}{data.unit && ' · ' + data.unit}</p>
     <p className="help [overflow-wrap:anywhere]">{local.revision + ' · ' + sourceRevision}</p>
-    <Changes comparison={data.comparison} copy={local} />
+    <Changes initial={data.comparison} copy={local} requestPage={async options =>
+      (await requestComparison(sourceRevision, { ...options, slide_revision: data.slide_revision })).comparison} />
     {data.sample_count ? <>
       <p className="help">{local.rows(data.sample_count, data.point_count)}</p>
       <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={data.title}>
@@ -73,12 +84,61 @@ export default function ChartDataPreview({ address, revision, selectionKey, deck
 }
 
 
-function Changes({ comparison, copy }) {
-  const { changes, change_count: total, series_before: before, series_after: after, unit_before, unit_after } = comparison;
+function Changes({ initial, copy, requestPage }) {
+  const [comparison, setComparison] = useState(initial);
+  const [filters, setFilters] = useState({ series_index: '', row_number: '' });
+  const [activeFilters, setActiveFilters] = useState(filters);
+  const [selected, setSelected] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [clipboard, setClipboard] = useState(null);
+  const { changes, change_count: total, total_change_count: all, offset, next_offset, previous_offset,
+    series_before: before, series_after: after, unit_before, unit_after } = comparison;
   const seriesChanged = JSON.stringify(before) !== JSON.stringify(after);
   const unitChanged = unit_before !== unit_after;
+  const seriesCount = Math.max(before.length, after.length);
+  const seriesLabel = index => after[index] || before[index] || copy.series + ' ' + (index + 1);
   const showValue = (change, key) => key in change ? change[key] ?? copy.missing : '—';
-  if (!total && !seriesChanged && !unitChanged) return <p className="help" role="status">{copy.unchanged}</p>;
+  const columns = [copy.position, copy.cell, copy.saved, copy.incoming];
+
+  async function loadPage(changeOffset, nextFilters) {
+    setBusy(true);
+    setError(false);
+    try {
+      const next = await requestPage({ ...nextFilters, change_offset: changeOffset });
+      setComparison(next);
+      setActiveFilters(nextFilters);
+      setSelected([]);
+      setClipboard(null);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function toggle(index) {
+    setSelected(current => current.includes(index) ? current.filter(item => item !== index) : [...current, index]);
+    setClipboard(null);
+  }
+
+  function cells(change) {
+    const field = change.series ? seriesLabel(change.series - 1) + ' · ' + copy[change.field] : copy.category;
+    return [change.row, field, showValue(change, 'before'), showValue(change, 'after')];
+  }
+
+  async function copyChanges() {
+    const rows = [columns, ...changes.filter((_, index) => selected.includes(index)).map(cells)];
+    const text = rows.map(row => row.map(cell => String(cell).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setClipboard({ copied: true });
+    } catch {
+      setClipboard({ text });
+    }
+  }
+
+  if (!all && !seriesChanged && !unitChanged) return <p className="help" role="status">{copy.unchanged}</p>;
   return <section className="space-y-2" aria-label={copy.changes}>
     <p className="font-semibold">{copy.changes}</p>
     {seriesChanged && <p className="help [overflow-wrap:anywhere]">
@@ -87,25 +147,56 @@ function Changes({ comparison, copy }) {
     {unitChanged && <p className="help [overflow-wrap:anywhere]">
       {copy.unit + ' · ' + (unit_before || '—') + ' → ' + (unit_after || '—')}
     </p>}
-    {total > 0 && <>
-      <p className="help">{copy.changeCount(changes.length, total)}</p>
-      <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={copy.changes}>
+    {!!all && <>
+      <div className="grid gap-2 sm:grid-cols-3 sm:items-end">
+        <Field label={copy.series}>
+          <select className="field" aria-label={copy.series} value={filters.series_index} disabled={busy}
+            onChange={event => setFilters({ ...filters, series_index: event.target.value })}>
+            <option value="">{copy.all}</option>
+            <option value="0">{copy.category}</option>
+            {Array.from({ length: seriesCount }, (_, index) =>
+              <option key={index} value={index + 1}>{seriesLabel(index)}</option>)}
+          </select>
+        </Field>
+        <Field label={copy.position}>
+          <input className="field" type="number" step="1" value={filters.row_number} disabled={busy}
+            onChange={event => setFilters({ ...filters, row_number: event.target.value })} />
+        </Field>
+        <button className="btn btn-sm min-h-11 sm:min-h-0" type="button" disabled={busy}
+          onClick={() => loadPage(0, filters)}>{copy.filter}</button>
+      </div>
+      {error && <p className="help" role="alert">{copy.error}</p>}
+      <p className="help" role="status">{busy ? copy.filtering : total ? copy.changePage(offset + 1, offset + changes.length, total) : copy.noMatches}</p>
+      {!!changes.length && <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={copy.changes}>
         <table className="w-full text-left text-sm" aria-label={copy.changes}>
-          <thead><tr>{[copy.position, copy.cell, copy.saved, copy.incoming].map(label =>
-            <th key={label} scope="col" className="px-2 py-1">{label}</th>)}</tr></thead>
-          <tbody>{changes.map(change => {
-            const index = change.series - 1;
-            const series = after[index] || before[index] || copy.series + ' ' + change.series;
-            const field = change.series ? series + ' · ' + copy[change.field] : copy.category;
+          <thead><tr>
+            <th scope="col" className="sr-only">{copy.select}</th>
+            {columns.map(label => <th key={label} scope="col" className="px-2 py-1">{label}</th>)}
+          </tr></thead>
+          <tbody>{changes.map((change, index) => {
+            const [row, field, left, right] = cells(change);
             return <tr key={JSON.stringify([change.field, change.series, change.row])} className="border-t border-line">
-              <th scope="row" className="px-2 py-1 font-normal">{change.row}</th>
-              <td className="max-w-40 px-2 py-1 [overflow-wrap:anywhere]">{field}</td>
-              <td className="max-w-40 px-2 py-1 [overflow-wrap:anywhere]">{showValue(change, 'before')}</td>
-              <td className="max-w-40 px-2 py-1 [overflow-wrap:anywhere]">{showValue(change, 'after')}</td>
+              <td className="px-2 py-1"><input type="checkbox" checked={selected.includes(index)} disabled={busy}
+                aria-label={copy.select + ' · ' + row + ' · ' + field} onChange={() => toggle(index)} /></td>
+              <th scope="row" className="px-2 py-1 font-normal">{row}</th>
+              {[field, left, right].map((value, column) =>
+                <td key={column} className="max-w-40 px-2 py-1 [overflow-wrap:anywhere]">{value}</td>)}
             </tr>;
           })}</tbody>
         </table>
+      </div>}
+      <div className="flex flex-wrap gap-2">
+        {previous_offset !== null && <button className="btn btn-sm min-h-11 sm:min-h-0" type="button" disabled={busy}
+          onClick={() => loadPage(previous_offset, activeFilters)}>{copy.previous}</button>}
+        {next_offset !== null && <button className="btn btn-sm min-h-11 sm:min-h-0" type="button" disabled={busy}
+          onClick={() => loadPage(next_offset, activeFilters)}>{copy.next}</button>}
+        {!!changes.length && <button className="btn btn-sm min-h-11 sm:min-h-0" type="button" disabled={busy || !selected.length}
+          onClick={copyChanges}>{copy.copy}</button>}
       </div>
+      {clipboard?.copied && <p className="help" role="status">{copy.copied}</p>}
+      {clipboard?.text && <Field label={copy.copyFallback}>
+        <textarea className="field" readOnly value={clipboard.text} onFocus={event => event.target.select()} />
+      </Field>}
     </>}
   </section>;
 }

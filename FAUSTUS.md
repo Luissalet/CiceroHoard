@@ -83,7 +83,7 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 Al comparar o restaurar una revisión de una diapositiva, la procedencia acompaña al visual de esa revisión. El editor vuelve a mostrar la URI, el localizador y la revisión registrados para los datos restaurados.
 
 
-`slide_family_chart_compare` compara las celdas por posición con el gráfico guardado. Devuelve los valores guardado y propuesto de las primeras diferencias, el total y la referencia exacta del archivo de Atlas. También indica los cambios en los nombres de las series y en la unidad.
+`slide_family_chart_compare` compara las celdas por posición con el gráfico guardado. Devuelve los valores guardado y propuesto, el total y la referencia exacta del archivo de Atlas. Admite `change_offset`, `series_index`, `row_number` y la revisión guardada de la diapositiva en `slide_revision` para recorrer la misma comparación. También indica los cambios en los nombres de las series y en la unidad.
 
 `family_atlas_chart_preview` consulta hasta cinco filas de un gráfico editable de Atlas. Devuelve las categorías, las series y la revisión exacta de origen. El editor usa esa revisión al aplicar la sustitución.
 
