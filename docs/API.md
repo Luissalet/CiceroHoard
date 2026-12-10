@@ -35,7 +35,7 @@ unless they are top-level navigations, and state-changing methods are never acce
 
 | method and path | answer |
 | --- | --- |
-| `GET /api/health` | `{service: "cicero-hoard", version, dataDirConfigured, counts, hoard_link}`; cheap, polled by the launcher |
+| `GET /api/health` | `{service: "cicero-hoard", version, dataDirConfigured, counts, hoard_link, knowledge}`; cheap, polled by the launcher. `knowledge` is the central memory block, read from memory only (the Hub's central memory panel reads it here) |
 | `GET /api/status` | adds `model` (Hoard Link status), `pdf_available`, `family`, `uptime_s`, `db`, `schema` |
 
 ## Decks
