@@ -313,7 +313,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       <LinkedData slide={slide} disabled={off||dirty}/>
       <SlideEvidence slide={slide} sourceIds={draft.sources} dirty={dirty} onCite={citePassage}
                      onSources={sources => setDraft(current => ({ ...current, sources }))} />
-      <SlideFamilySends deckId={deckId} slideId={slide.id} />
+      <SlideFamilySends deckId={deckId} slide={slide} hasDraft={dirty} />
       <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft} />
       <FamilyReceiptForm action={appendSectionLabels} prepare={prepareSections} onReceived={reload} onOpen={openReceivedSection}
         url={'/api/decks/' + encodeURIComponent(deckId) + '/family-sections'} />

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { Busy, useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
+import FamilyOutbox from './FamilyOutbox.jsx';
 
 const labels = {
   es: { title: 'Envíos de esta diapositiva', loading: 'Cargando envíos…', error: 'No se han podido consultar los envíos.',
@@ -14,24 +15,29 @@ const labels = {
     done: 'Received', pending: 'In progress', failed: 'Waiting to send' },
 };
 
-export default function SlideFamilySends({ deckId, slideId }) {
+export default function SlideFamilySends({ deckId, slide, hasDraft }) {
   const { lang } = useApp();
   const copy = labels[lang] || labels.es;
   const [open, setOpen] = useState(false);
+  const [version, setVersion] = useState(0);
   return <details className="panel" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer font-semibold">{copy.title}</summary>
-    {open && <Deliveries deckId={deckId} slideId={slideId} copy={copy} lang={lang} />}
+    {open && <>
+      <FamilyOutbox deckId={deckId} lang={lang} editorSlide={slide} hasDraft={hasDraft}
+        onSent={() => setVersion(current => current + 1)} />
+      <Deliveries deckId={deckId} slideId={slide.id} copy={copy} lang={lang} version={version} />
+    </>}
   </details>;
 }
 
-function Deliveries({ deckId, slideId, copy, lang }) {
+function Deliveries({ deckId, slideId, copy, lang, version }) {
   const { t } = useApp();
   const state = useAsync(async () => {
     const url = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slideId) + '/family-sends';
     const response = await fetch(url);
     if (!response.ok) throw new Error();
     return response.json();
-  }, [deckId, slideId]);
+  }, [deckId, slideId, version]);
 
   if (state.loading) return <Busy label={copy.loading} />;
   if (state.error) return <div className="mt-2 space-y-2">

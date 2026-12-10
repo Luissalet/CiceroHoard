@@ -420,6 +420,15 @@ class SlideRefArgs(BaseModel):
     slide_id: str = Field(..., min_length=1, max_length=40)
 
 
+class SlideFamilySendArgs(SlideRefArgs, family_outbox.SendBody):
+    slide_id: str = Field(..., min_length=1, max_length=40)
+
+
+def run_slide_family_send(svc: Services, args: SlideFamilySendArgs) -> dict:
+    send = family_outbox.SendBody.model_validate(args.model_dump(exclude={"deck_id"}))
+    return family_outbox.send_slide(svc, args.deck_id, args.slide_id, send)
+
+
 def run_slide_family_sends(svc: Services, args: SlideRefArgs) -> dict:
     return family_outbox.list_slide_sends(svc, args.deck_id, args.slide_id)
 
@@ -930,6 +939,8 @@ TOOLS: list[Tool] = [
          FigureAddition, _ann(False, False, True), insert_figure, timeout_s=120),
     Tool("replace_family_figure", "Replace a saved figure or chart with an exact revision. Renovar una figura.",
          FigureReplacement, _ann(False, False, True), apply_figure, timeout_s=120),
+    Tool("slide_family_send", "Send one saved slide to a family app. Enviar una diapositiva.",
+         SlideFamilySendArgs, _ann(False, False, True), run_slide_family_send, timeout_s=600),
     Tool("slide_family_sends", "List family deliveries that included this slide. Consultar envíos de la diapositiva.",
          SlideRefArgs, _ann(True), run_slide_family_sends),
     Tool("deck_evidence", "List missing citations and visual provenance by slide. Consultar procedencia de la presentación.",

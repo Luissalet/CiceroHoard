@@ -3,7 +3,7 @@ import { Field } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 
 const labels = {
-  es: { title: 'Enviar a otras aplicaciones', selected: 'Enviar selección a otras aplicaciones',
+  es: { title: 'Enviar a otras aplicaciones', selected: 'Enviar selección a otras aplicaciones', single: 'Enviar esta diapositiva', saved: 'Se enviará la revisión guardada de la diapositiva.',
     action: 'Enviar revisión', destination: 'Destino', creative: 'Diapositiva de campaña', selection: 'Diapositivas',
     archive: 'Expediente documental', campaign: 'Borrador de campaña', production: 'Montaje',
     project: 'Dirección del proyecto de Atlas', projectRevision: 'Revisión del proyecto', dossier: 'Dirección del expediente',
@@ -16,7 +16,7 @@ const labels = {
     empty: 'Aún no hay envíos.', destination_unavailable: 'El destino no ha podido recibir la revisión.',
     atlas_unavailable: 'Atlas no ha podido guardar el material.', project_address: 'Escribe la dirección de un proyecto de Atlas.',
     no_slides: 'Añade alguna diapositiva antes de enviar.', dossier_required: 'Indica el expediente que recibirá el PDF.' },
-  en: { title: 'Send to family apps', selected: 'Send selected slides to family apps',
+  en: { title: 'Send to family apps', selected: 'Send selected slides to family apps', single: 'Send this slide', saved: 'The saved revision of this slide will be sent.',
     action: 'Send revision', destination: 'Destination', creative: 'Campaign slide', selection: 'Slides',
     archive: 'Document dossier', campaign: 'Campaign draft', production: 'Production board',
     project: 'Atlas project address', projectRevision: 'Project revision', dossier: 'Dossier address',
@@ -31,11 +31,13 @@ const labels = {
     no_slides: 'Add a slide before sending.', dossier_required: 'Enter the dossier that will receive the PDF.' },
 };
 
-export default function FamilyOutbox({ deckId, lang, slides }) {
+export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDraft, onSent }) {
   const copy = labels[lang] || labels.es;
-  const url = '/api/decks/' + encodeURIComponent(deckId) + '/family-sends';
-  const heading = slides ? copy.selected : copy.title;
-  const slideIds = slides?.map(slide => slide.id);
+  const deckUrl = '/api/decks/' + encodeURIComponent(deckId);
+  const url = deckUrl + '/family-sends';
+  const slideUrl = editorSlide && deckUrl + '/slides/' + encodeURIComponent(editorSlide.id) + '/family-sends';
+  const heading = editorSlide ? copy.single : slides ? copy.selected : copy.title;
+  const slideIds = editorSlide ? [editorSlide.id] : slides?.map(slide => slide.id);
   const [values, setValues] = useState({
     destination: 'archive', project: '', projectRevision: '', dossier: '', dossierRevision: '',
     channel: 'social', caption: '', duration: 5, rate: 25, creative: slides?.[0]?.id || '',
@@ -43,7 +45,7 @@ export default function FamilyOutbox({ deckId, lang, slides }) {
   const [history, setHistory] = useState(null);
   const [previousId, setPreviousId] = useState('');
   const previous = history?.filter(item => item.receipt.status === 'done') || [];
-  const receipts = slides ? history?.filter(item => item.slide_ids?.join(',') === slideIds.join(',')) : history;
+  const receipts = editorSlide ? null : slides ? history?.filter(item => item.slide_ids?.join(',') === slideIds.join(',')) : history;
   const [context, setContext] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -74,10 +76,10 @@ export default function FamilyOutbox({ deckId, lang, slides }) {
     setBusy('loading');
     setError('');
     const destination = item?.destination || values.destination;
-    const target = item ? url + '/' + encodeURIComponent(item.receipt.request_id) + '/retry' : url;
+    const target = item ? url + '/' + encodeURIComponent(item.receipt.request_id) + '/retry' : slideUrl || url;
     const body = item ? undefined : {
       destination,
-      ...(slideIds && { slide_ids: slideIds }),
+      ...(!editorSlide && slideIds && { slide_ids: slideIds }),
       project: ref(values.project, values.projectRevision),
       ...(context?.project?.uri === values.project.trim() && context.scope && { scope: context.scope }),
       ...(destination === 'archive' && { dossier: ref(values.dossier, values.dossierRevision) }),
@@ -103,6 +105,7 @@ export default function FamilyOutbox({ deckId, lang, slides }) {
       const receipt = await response.json();
       if (!response.ok) throw new Error();
       if (receipt.status === 'failed') setError(copy[receipt.code] || copy.error);
+      onSent?.();
       const refreshed = await fetch(url);
       if (refreshed.ok) setHistory((await refreshed.json()).items);
     } catch {
@@ -121,6 +124,7 @@ export default function FamilyOutbox({ deckId, lang, slides }) {
     if (event.currentTarget.open && history === null && !busy) load();
   }}>
     <summary className="cursor-pointer font-semibold">{heading}</summary>
+    {hasDraft && <p className="mt-2 help">{copy.saved}</p>}
     {!!previous.length && <div className="mt-3 space-y-2 border-b pb-3">
       <Field label={copy.repeatTitle}>
         <select className="field w-full" value={previousId} disabled={!!busy}

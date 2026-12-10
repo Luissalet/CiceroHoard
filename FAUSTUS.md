@@ -100,3 +100,6 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 
 `deck_style_preview` muestra la primera diapositiva guardada con la misma paleta y tipografías que se usarán al crear la variante de diseño. Devuelve la vista actual y el HTML de la propuesta sin crear una copia.
+
+
+`slide_family_send` envía la revisión guardada de una sola diapositiva con los mismos destinos que los envíos de presentación. El recibo aparece en el historial de la diapositiva.

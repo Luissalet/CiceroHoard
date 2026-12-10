@@ -310,6 +310,11 @@ def send(svc, deck_id, args):
             return family_delivery.failed(request, error.code, getattr(error, "retryable", False))
 
 
+def send_slide(svc, deck_id, slide_id, args: SendBody):
+    creative = slide_id if args.destination == "campaign" else None
+    return send(svc, deck_id, args.model_copy(update={"slide_ids": [slide_id], "slide_id": creative}))
+
+
 def repeat(svc, deck_id, request_id, slide_ids=None):
     row = svc.db.one("SELECT options, receipt FROM family_outbox WHERE deck_id = ? AND request_id = ?", (deck_id, request_id))
     if not row or jload(row["receipt"], {}).get("status") != "done":

@@ -680,3 +680,31 @@ def test_search_received_deliveries_finds_a_section_beyond_the_first_page(client
     found, = result["items"]
     assert found["request_id"] == earlier["request_id"]
     assert found["sections"][0]["slide_ids"] == earlier["details"]["sections"][0]["slide_ids"]
+
+
+def test_direct_slide_send_records_only_the_saved_slide(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample direct send"}).json()["id"]
+    opening = decks.add_slide(client.svc, deck_id, title="Example opening")
+    chosen = decks.add_slide(client.svc, deck_id, title="Example chosen", notes="Saved note.")
+    transmitted = []
+    monkeypatch.setattr(family_outbox, "_pngs", lambda svc, view: [b"synthetic graphic" for slide in view["slides"]])
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+
+    def proxy(svc, app, tool, args, reason):
+        transmitted.append(args["payload"]["shots"])
+        return {"status": "done", "request_id": args["request_id"], "outputs": [],
+                "result": {"uri": "hoard://prospero/production/sample", "revision": "prod-1"}, "details": {}}
+
+    monkeypatch.setattr(family_outbox, "_proxy", proxy)
+    route = f"/api/decks/{deck_id}/slides"
+    receipt = client.post(f"{route}/{chosen['id']}/family-sends", json={
+        "destination": "production", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+        "slide_ids": [opening["id"]],
+    }).json()
+    assert receipt["status"] == "done"
+    assert [[shot["source"] for shot in batch] for batch in transmitted] == [[family_delivery.slide_ref(chosen)]]
+    assert client.get(f"{route}/{opening['id']}/family-sends").json()["items"] == []
+    history = client.get(f"{route}/{chosen['id']}/family-sends").json()["items"]
+    assert history[0]["receipt"] == receipt and history[0]["source"] == family_delivery.slide_ref(chosen)

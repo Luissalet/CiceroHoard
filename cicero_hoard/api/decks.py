@@ -160,6 +160,12 @@ def slide_family_sends(request: Request, deck_id: str, slide_id: str):
     return tool(request, "slide_family_sends", deck_id=deck_id, slide_id=slide_id)
 
 
+@router.post("/decks/{deck_id}/slides/{slide_id}/family-sends")
+def slide_family_send(request: Request, deck_id: str, slide_id: str, body: SendBody):
+    return tool(request, "slide_family_send", deck_id=deck_id, slide_id=slide_id,
+                **body.model_dump(exclude={"slide_id", "slide_ids"}, exclude_none=True))
+
+
 @router.get("/decks/{deck_id}/evidence")
 def deck_evidence(request: Request, deck_id: str):
     return tool(request, "deck_evidence", deck_id=deck_id)
