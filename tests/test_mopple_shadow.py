@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from urllib.parse import quote
 
 import pytest
 
 from cicero_hoard import decks, generate
 from cicero_hoard.errors import CiceroError
-from cicero_hoard.mopple_shadow import LOG_NAME, Shadow, query_digest, source_id_of
+from cicero_hoard.hoard_link import fam_know
+from cicero_hoard.mopple_shadow import LOG_NAME, Shadow, _default_recall, query_digest, source_id_of
 from conftest import SOURCE_TEXT, FakeLink, make_services, new_deck
 
 OTHER_TEXT = "# Plan\nLa empresa ficticia abrirá dos tiendas nuevas y revisará la logística del almacén central durante el próximo año."
@@ -26,11 +26,14 @@ class FakeMopple:
         self.hits, self.envelope, self.raises = hits, envelope, raises
         self.calls: list[dict] = []
         self.gate = threading.Event()
+        self.started = threading.Event()
         self.gate.set()
 
     def __call__(self, query, limit, timeout_s, project):
         self.calls.append({"query": query, "limit": limit, "timeout_s": timeout_s, "project": project})
-        self.gate.wait(5)
+        self.started.set()
+        if not self.gate.wait(30):
+            raise TimeoutError("The test did not release its memory stand-in.")
         if self.raises:
             raise self.raises
         return self.envelope if self.envelope is not None else {"ok": True, "via": "mopple", "result": {"ok": True, "hits": self.hits or []}}
@@ -135,7 +138,7 @@ def test_mopple_down_or_raising_never_changes_the_answer(svc):
     assert svc.shadow.drain()
     first, second = log_rows(svc)
     assert first["error"] == "hub_down" and first["overlap_at_k"] is None and first["mopple_ids"] == []
-    assert "RuntimeError" in second["error"]
+    assert second["error"] == "RuntimeError"
     knowledge = svc.status()["knowledge"]
     assert knowledge["errors"] == 2 and knowledge["last_error"].startswith("RuntimeError") and knowledge["mopple_reachable"] is False
 
@@ -145,11 +148,21 @@ def test_a_slow_mopple_does_not_delay_the_answer(svc):
     fake = FakeMopple()
     fake.gate.clear()                                                   # Mopple hangs until released
     use(svc, fake)
-    started = time.perf_counter()
-    for _ in range(3):
-        outline(svc, d["id"])
-    assert time.perf_counter() - started < 3.0
-    fake.gate.set()
+    done = threading.Event()
+    results = []
+
+    def generate_while_blocked():
+        results.extend(outline(svc, d["id"]) for _ in range(3))
+        done.set()
+
+    worker = threading.Thread(target=generate_while_blocked)
+    worker.start()
+    try:
+        assert fake.started.wait(10)
+        assert done.wait(15) and len(results) == 3 and not fake.gate.is_set()
+    finally:
+        fake.gate.set()
+        worker.join(timeout=10)
     assert svc.shadow.drain()
     assert len(log_rows(svc)) == 3
 
@@ -158,14 +171,53 @@ def test_the_queue_is_bounded_and_drops_when_full(tmp_path):
     fake = FakeMopple()
     fake.gate.clear()
     shadow = Shadow(tmp_path, fake, queue_size=2)
-    started = time.perf_counter()
-    accepted = [shadow.submit(f"q{i}", "deck", ["1"], 1.0) for i in range(12)]
-    assert time.perf_counter() - started < 1.0
-    assert 2 <= sum(accepted) <= 3 and accepted.count(False) >= 9
-    assert shadow.summary("shadow")["dropped"] == accepted.count(False)
-    fake.gate.set()
+    try:
+        assert shadow.submit("first", "deck", ["1"], 1.0)
+        assert fake.started.wait(10)
+        accepted = [shadow.submit(f"q{i}", "deck", ["1"], 1.0) for i in range(12)]
+        assert sum(accepted) == 2 and shadow.summary("shadow")["dropped"] == 10
+    finally:
+        fake.gate.set()
     assert shadow.drain()
     shadow.close()
+
+
+def test_full_shadow_queue_closes_and_discards_only_pending_comparisons(tmp_path):
+    fake = FakeMopple()
+    fake.gate.clear()
+    shadow = Shadow(tmp_path, fake, queue_size=1)
+    try:
+        assert shadow.submit("running", "deck", ["1"], 1.0)
+        assert fake.started.wait(10)
+        assert shadow.submit("pending", "deck", ["1"], 1.0)
+        shadow.close(timeout=0)
+        assert not shadow.submit("after close", "deck", ["1"], 1.0)
+        assert shadow.summary("shadow")["dropped"] == 1
+    finally:
+        fake.gate.set()
+    assert shadow.drain() and len(fake.calls) == 1
+
+
+def test_public_recall_filters_the_source_app_and_deck(monkeypatch):
+    calls = []
+    monkeypatch.setattr(fam_know, "recall", lambda query, **kwargs: calls.append((query, kwargs)) or {"ok": True})
+    assert _default_recall("invented query", 4, 5.0, "cicero:deck") == {"ok": True}
+    assert calls == [("invented query", {"scope": {"sphere": "personal", "project": "cicero:deck"},
+                                        "source_app": "cicero", "kinds": ["document"], "limit": 4, "timeout_s": 5.0})]
+
+
+def test_a_malformed_memory_answer_is_distinct_from_an_empty_result(svc):
+    d, _ = seed(svc)
+    use(svc, FakeMopple(envelope={"ok": True, "result": {"unexpected": True}}))
+    outline(svc, d["id"])
+    assert svc.shadow.drain()
+    assert log_rows(svc)[0]["error"] == "bad_response"
+    use(svc, FakeMopple())
+    outline(svc, d["id"])
+    assert svc.shadow.drain()
+    assert log_rows(svc)[1]["error"] == ""
+    knowledge = svc.status()["knowledge"]
+    assert knowledge["errors"] == 1 and knowledge["last_error"] == "" and knowledge["mopple_reachable"] is True
 
 
 def test_the_log_holds_ids_and_numbers_never_text(svc):

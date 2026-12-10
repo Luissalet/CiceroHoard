@@ -54,17 +54,16 @@ def query_digest(query: str) -> str:
 
 def _default_recall(query: str, limit: int, timeout_s: float, project: str) -> dict:
     from .hoard_link import fam_know
-    scope = {"sphere": "personal", "project": project}
-    read = getattr(fam_know, "_read", None)
-    if read is not None:            # same client and transport as recall(), plus the tool's origin-app filter (recall() does not expose it)
-        return read("recall", {"query": query, "scope": scope, "kinds": ["document"], "limit": limit, "source_app": APP}, timeout_s)
-    return fam_know.recall(query, scope=scope, kinds=["document"], limit=min(FETCH_MAX, limit * 3), timeout_s=timeout_s)
+    return fam_know.recall(query, scope={"sphere": "personal", "project": project}, kinds=["document"],
+                           limit=limit, source_app=APP, timeout_s=timeout_s)
 
 
-def _hits(envelope: Any) -> list[dict]:
+def _hits(envelope: Any) -> list[dict] | None:
     data = envelope.get("result") if isinstance(envelope, dict) else None
+    if isinstance(data, dict) and data.get("ok") is False:
+        return None
     hits = data.get("hits") if isinstance(data, dict) else data
-    return [h for h in hits if isinstance(h, dict)] if isinstance(hits, list) else []
+    return [h for h in hits if isinstance(h, dict)] if isinstance(hits, list) else None
 
 
 class Shadow:
@@ -76,6 +75,7 @@ class Shadow:
         self._queue: "queue.Queue[Optional[dict]]" = queue.Queue(maxsize=queue_size)
         self._lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
+        self._closed = False
         self._lines: Optional[int] = None
         self._stats = {"comparisons": 0, "overlap_sum": 0.0, "errors": 0, "dropped": 0, "last_error": "", "reachable": None}
 
@@ -84,30 +84,37 @@ class Shadow:
         try:
             job = {"query": str(query), "scope_id": str(scope_id), "local": [str(i) for i in local_ids], "local_ms": round(local_ms, 1),
                    "k": max(1, len(local_ids)), "ts": self._clock()}
-            self._queue.put_nowait(job)
-        except queue.Full:
-            with self._lock:
-                self._stats["dropped"] += 1
-            return False
         except Exception:  # noqa: BLE001
             return False
-        self._ensure_worker()
-        return True
-
-    def _ensure_worker(self) -> None:
         with self._lock:
+            if self._closed:
+                return False
+            try:
+                self._queue.put_nowait(job)
+            except queue.Full:
+                self._stats["dropped"] += 1
+                return False
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, name="cicero-mopple-shadow", daemon=True)
                 self._thread.start()
+        return True
 
     def close(self, timeout: float = 2.0) -> None:
-        thread = self._thread
-        if thread is None or not thread.is_alive():
-            return
-        try:
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            thread = self._thread
+            if thread is None or not thread.is_alive():
+                return
+            while True:
+                try:
+                    self._queue.get_nowait()
+                except queue.Empty:
+                    break
+                self._queue.task_done()
+                self._stats["dropped"] += 1
             self._queue.put_nowait(None)
-        except queue.Full:
-            return
         thread.join(timeout)
 
     def drain(self, timeout: float = 5.0) -> bool:
@@ -128,7 +135,7 @@ class Shadow:
                     return
                 self._compare(job)
             except Exception as exc:  # noqa: BLE001 - the worker must survive anything
-                self._fail(f"{type(exc).__name__}: {exc}"[:200])
+                self._fail(type(exc).__name__)
             finally:
                 self._queue.task_done()
 
@@ -142,14 +149,17 @@ class Shadow:
         try:
             envelope = self._recall(job["query"], min(FETCH_MAX, k), self._timeout_s, PROJECT_PREFIX + job["scope_id"])
         except Exception as exc:  # noqa: BLE001
-            envelope = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+            envelope = {"ok": False, "kind": type(exc).__name__}
         mopple_ms = round((time.perf_counter() - started) * 1000, 1)
         if not isinstance(envelope, dict):
             error = "bad_envelope"
         elif not envelope.get("ok"):
-            error = str(envelope.get("kind") or envelope.get("error") or "error")[:120]
+            kind = envelope.get("kind")
+            error = kind if isinstance(kind, str) and re.fullmatch(r"[a-zA-Z0-9_]{1,60}", kind) else "error"
+        elif (hits := _hits(envelope)) is None:
+            error = "bad_response"
         else:
-            for hit in _hits(envelope):
+            for hit in hits:
                 uri = hit.get("uri")
                 if not isinstance(uri, str) or not uri.startswith(APP_PREFIX):
                     continue                                    # another app's document
@@ -177,6 +187,7 @@ class Shadow:
                 self._stats["last_error"] = error
             else:
                 self._stats["overlap_sum"] += overlap or 0.0
+                self._stats["last_error"] = ""
 
     def _fail(self, message: str) -> None:
         with self._lock:
@@ -188,13 +199,15 @@ class Shadow:
         line = json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n"
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
+            if self._lines is None:
+                self._lines = self._count() if self.path.exists() else 0
             with open(self.path, "a", encoding="utf-8", newline="\n") as handle:
                 handle.write(line)
-            self._lines = (self._lines if self._lines is not None else self._count()) + 1
+            self._lines += 1
             if self._lines > self._max_lines + 200:
                 self._trim()
         except OSError as exc:
-            self._fail(f"log: {exc}"[:200])
+            log.warning("shadow comparison log could not be written: %s", type(exc).__name__)
 
     def _count(self) -> int:
         with open(self.path, "rb") as handle:
