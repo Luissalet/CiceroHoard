@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
 import { Busy, Field, useAsync } from '../../components/ui.jsx';
@@ -52,14 +52,17 @@ const labels = {
 
 export default function FamilyFigure({ slide, dirty, save }) {
   const { lang, t, notify } = useApp();
-  const { deckId, busy, reload, run } = useDeck();
+  const { deckId, busy, reload, run, query } = useDeck();
+  const landingIndex = slide.blocks.findIndex(block => block.id && block.id === query?.get('figure') && ['image', 'chart'].includes(block.type));
+  const arriving = query?.get('slide') === slide.id && landingIndex >= 0;
+  const panel = useRef(null);
   const copy = labels[lang] || labels.es;
   const url = '/api/decks/' + encodeURIComponent(deckId) + '/slides/' + encodeURIComponent(slide.id) + '/family-figures';
-  const [picked, setPicked] = useState('');
+  const [picked, setPicked] = useState(arriving ? String(landingIndex) : '');
   const [text, setText] = useState('');
   const [mode, setMode] = useState('address');
   const [address, setAddress] = useState(null);
-  const [fileRevision, setFileRevision] = useState('');
+  const [fileRevision, setFileRevision] = useState(arriving ? query.get('fileRevision') || '' : '');
   const [previewKey, setPreviewKey] = useState(null);
   const [reviewed, setReviewed] = useState(null);
   const [historyAddress, setHistoryAddress] = useState('');
@@ -81,6 +84,12 @@ export default function FamilyFigure({ slide, dirty, save }) {
   const selectionKey = JSON.stringify([selected?.index, fileAddress.trim(), fileRevision.trim()]);
   const showingPreview = canPreview && previewKey === selectionKey;
   const reviewedRevision = canPreview && reviewed?.key === selectionKey ? reviewed.revision : '';
+
+  useEffect(() => {
+    if (!arriving) return;
+    const frame = requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest' }));
+    return () => cancelAnimationFrame(frame);
+  }, [arriving]);
 
   function togglePreview() {
     setPreviewKey(showingPreview ? null : selectionKey);
@@ -163,7 +172,7 @@ export default function FamilyFigure({ slide, dirty, save }) {
     </Field>
   </>;
 
-  return <details className="panel" onToggle={event => {
+  return <details ref={panel} open={arriving || undefined} className="panel" onToggle={event => {
     if (event.currentTarget.open && context === null) load();
   }}>
     <summary className="cursor-pointer font-semibold">{title}</summary>

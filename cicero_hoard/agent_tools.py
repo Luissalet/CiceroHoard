@@ -19,7 +19,10 @@ from .models import (
 )
 from .services import Services
 from . import family_outbox
-from .figure_handoff import FigureAddition, FigureReplacement, apply as apply_figure, figures as family_figures, insert as insert_figure
+from .figure_handoff import (
+    FigureAddition, FigureReplacement, apply as apply_figure, figures as family_figures,
+    insert as insert_figure, review_revisions as review_figure_revisions,
+)
 from .slide_evidence import deck_evidence, evidence as slide_evidence
 from .family_delivery import (
     AtlasFileAddress, Envelope, atlas_catalogue_files, atlas_chart_preview, atlas_project_files,
@@ -466,6 +469,10 @@ def run_slide_cite_family_passage(svc: Services, args: CiteFamilyPassageArgs) ->
     from .family_sources import cite_passage
 
     return cite_passage(svc, args.deck_id, args.slide_id, args)
+
+
+def run_deck_figure_revisions(svc: Services, args: DeckIdArgs) -> dict:
+    return review_figure_revisions(svc, args.deck_id)
 
 
 def run_slide_family_figures(svc: Services, args: SlideRefArgs) -> dict:
@@ -966,6 +973,8 @@ TOOLS: list[Tool] = [
          SlideRefArgs, _ann(True), run_slide_evidence),
     Tool("slide_cite_family_passage", "Add and cite a family passage on a slide. Citar un pasaje.",
          CiteFamilyPassageArgs, _ann(False, False, True), run_slide_cite_family_passage),
+    Tool("deck_figure_revisions", "Compare the recorded Atlas revisions of presentation figures with their current files. Consultar vigencia de figuras.",
+         DeckIdArgs, _ann(True), run_deck_figure_revisions, timeout_s=120),
     Tool("slide_family_figures", "Read the exact family figure revisions of a slide. Consultar figuras.",
          SlideRefArgs, _ann(True), run_slide_family_figures),
     Tool("family_atlas_catalogue", "Search files across Atlas projects. Buscar archivos en Atlas.",

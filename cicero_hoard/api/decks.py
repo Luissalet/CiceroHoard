@@ -176,6 +176,11 @@ def slide_family_send(request: Request, deck_id: str, slide_id: str, body: SendB
                 **body.model_dump(exclude={"slide_id", "slide_ids"}, exclude_none=True))
 
 
+@router.get("/decks/{deck_id}/figure-revisions")
+def deck_figure_revisions(request: Request, deck_id: str):
+    return tool(request, "deck_figure_revisions", deck_id=deck_id)
+
+
 @router.get("/decks/{deck_id}/evidence")
 def deck_evidence(request: Request, deck_id: str):
     return tool(request, "deck_evidence", deck_id=deck_id)

@@ -92,6 +92,8 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 `slide_evidence` también devuelve `section_origin` para una diapositiva recibida de la familia. Incluye la dirección con el localizador, la revisión de origen y el identificador de entrega.
 
 
+`deck_figure_revisions` compara las referencias originales de las figuras guardadas con las revisiones vigentes de sus archivos en Atlas. Revisión abre el visual y prepara la revisión encontrada para que pueda aplicarse desde el editor.
+
 `deck_evidence` resume la procedencia por diapositiva. Devuelve las cifras sin coincidencia en sus fuentes citadas y los visuales cuyo archivo de origen no está registrado. La vista Revisión abre el panel correspondiente.
 
 
