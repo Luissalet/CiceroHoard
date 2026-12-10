@@ -580,7 +580,10 @@ def test_slide_sends_list_the_saved_revision_and_skip_slides_added_after_deliver
     decks.patch_slide(client.svc, deck_id, shown["id"], {"notes": "Draft after sending."})
     later = decks.add_slide(client.svc, deck_id, title="Example added later")
     history = client.get(f"{route}/slides/{shown['id']}/family-sends").json()["items"]
-    assert history == [{"source": family_delivery.slide_ref(shown), "destination": "archive", "receipt": receipt}]
+    source = family_delivery.slide_ref(shown)
+    preview = {"title": shown["title"], "source": source, "url":
+               f"/api/decks/{deck_id}/slides/{shown['id']}/revisions/{shown['revision']}/preview.html"}
+    assert history == [{"source": source, "destination": "archive", "receipt": receipt, "preview": preview}]
     assert client.get(f"{route}/slides/{later['id']}/family-sends").json()["items"] == []
 
 
@@ -875,3 +878,33 @@ def test_create_archive_dossier_uses_the_confirmed_reference_for_delivery(client
         "dossier": target.json()["reference"],
     }).json()
     assert receipt["status"] == "done" and sent == [dossier]
+
+
+def test_confirmed_receipt_opens_the_saved_slide_revision_after_an_edit(client, monkeypatch):
+    from cicero_hoard import decks, family_outbox
+
+    deck_id = client.post("/api/decks", json={"title": "Sample sent slide"}).json()["id"]
+    slide = decks.add_slide(client.svc, deck_id, title="Original example",
+                           blocks=[{"type": "text", "text": "Original slide body"}])
+    monkeypatch.setattr(family_outbox, "_pdf", lambda *args: b"synthetic pdf")
+    monkeypatch.setattr(family_outbox, "_upload", lambda *args: {"file": {"uri": "hoard://atlas/file/sample", "revision": "r1"}})
+
+    def send(svc, app, tool, args, reason):
+        return {"status": "done", "request_id": args["request_id"], "outputs": [],
+                "result": {"uri": "hoard://kafka/document/sample", "revision": "sample-d1"}, "details": {}}
+
+    monkeypatch.setattr(family_outbox, "_proxy", send)
+    route = f"/api/decks/{deck_id}"
+    sent = route + f"/slides/{slide['id']}/family-sends"
+    assert client.post(sent, json={
+        "destination": "archive", "project": {"uri": "hoard://atlas/project/sample", "revision": "p1"},
+        "dossier": {"uri": "hoard://kafka/dossier/synthetic", "revision": "d1"},
+    }).json()["status"] == "done"
+    decks.patch_slide(client.svc, deck_id, slide["id"], {
+        "title": "Later example", "blocks": [{"type": "text", "text": "Later slide body"}],
+    })
+    preview, = client.get(route + "/family-sends").json()["items"][0]["sent_previews"]
+    assert client.get(sent).json()["items"][0]["preview"] == preview
+    assert preview["title"] == "Original example" and preview["source"] == family_delivery.slide_ref(slide)
+    rendered = client.get(preview["url"])
+    assert rendered.status_code == 200 and "Original slide body" in rendered.text and "Later slide body" not in rendered.text

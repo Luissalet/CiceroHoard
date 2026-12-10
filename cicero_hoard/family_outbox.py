@@ -6,6 +6,7 @@ import base64
 import tempfile
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 from pydantic import BaseModel, ValidationError
 
@@ -77,6 +78,7 @@ def list_sent(svc, deck_id):
     decks._deck_row(svc, deck_id)
     context = family_delivery.project_context(svc, deck_id)
     items = []
+    previews = {}
     for row in _rows(svc, deck_id):
         options = jload(row["options"], {})
         item = {"destination": options["destination"], "receipt": jload(row["receipt"], {})}
@@ -91,6 +93,14 @@ def list_sent(svc, deck_id):
                 "production": ("duration_ms", "frame_rate", "style"),
             }[item["destination"]]
             item["settings"] = {key: options[key] for key in ("project", "scope", *destination_fields) if key in options}
+            sent = []
+            for source in _sent_slides(row, options):
+                key = (source["uri"], source.get("revision"))
+                if key not in previews:
+                    previews[key] = _sent_preview(svc, deck_id, source)
+                if previews[key]:
+                    sent.append(previews[key])
+            item["sent_previews"] = sent
         items.append(item)
     return {**context, "items": items}
 
@@ -106,6 +116,23 @@ def _sent_slides(row, options):
     return [{"uri": f"hoard://cicero/slide/{slide_id}"} for slide_id in options.get("slide_ids", [])]
 
 
+def _sent_preview(svc, deck_id, source):
+    slide = fam_open.parse(source["uri"])
+    revision = str(source.get("revision") or "")
+    if not slide or (slide["app"], slide["kind"]) != ("cicero", "slide") or not revision.isdecimal():
+        return None
+    slide_id = slide["id"]
+    row = svc.db.one(
+        "SELECT json_extract(r.snapshot, '$.title') AS title FROM revisions AS r "
+        "JOIN slides AS s ON s.id = r.slide_id WHERE s.deck_id = ? AND s.id = ? AND r.revision = ?",
+        (deck_id, slide_id, int(revision)),
+    )
+    if not row:
+        return None
+    base = f"/api/decks/{quote(deck_id, safe='')}/slides/{quote(slide_id, safe='')}"
+    return {"title": row["title"], "source": source, "url": f"{base}/revisions/{revision}/preview.html"}
+
+
 def list_slide_sends(svc, deck_id, slide_id):
     decks._slide_row(svc, deck_id, slide_id)
     address = f"hoard://cicero/slide/{slide_id}"
@@ -114,7 +141,11 @@ def list_slide_sends(svc, deck_id, slide_id):
         options = jload(row["options"], {})
         source = next((ref for ref in _sent_slides(row, options) if ref["uri"] == address), None)
         if source:
-            items.append({"source": source, "destination": options["destination"], "receipt": jload(row["receipt"], {})})
+            receipt = jload(row["receipt"], {})
+            item = {"source": source, "destination": options["destination"], "receipt": receipt}
+            if receipt["status"] == "done":
+                item["preview"] = _sent_preview(svc, deck_id, source)
+            items.append(item)
     return {"items": items}
 
 

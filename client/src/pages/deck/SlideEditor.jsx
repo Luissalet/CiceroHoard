@@ -12,10 +12,11 @@ import {Play,Eye} from 'lucide-react';
 import DataPanel from './DataPanel.jsx';
 import LinkedData from './LinkedData.jsx';
 import FamilyFigure from './FamilyFigure.jsx';
-import SlideFamilySends from './SlideFamilySends.jsx';
 import FamilyReceiptForm, { appendSectionLabels } from './FamilyReceiptForm.jsx';
 import SlideEvidence from './SlideEvidence.jsx';
 import { rememberSlide } from './deckVisit.js';
+
+const SlideFamilySends = React.lazy(() => import('./SlideFamilySends.jsx'));
 
 const toDraft = (slide) => ({
   layout: slide.layout || "bullets",
@@ -313,7 +314,9 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       <LinkedData slide={slide} disabled={off||dirty}/>
       <SlideEvidence slide={slide} sourceIds={draft.sources} dirty={dirty} onCite={citePassage}
                      onSources={sources => setDraft(current => ({ ...current, sources }))} />
-      <SlideFamilySends deckId={deckId} slide={slide} hasDraft={dirty} />
+      <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
+        <SlideFamilySends deckId={deckId} slide={slide} hasDraft={dirty} />
+      </React.Suspense>
       <FamilyFigure key={slide.id} slide={slide} dirty={dirty} save={saveDraft} />
       <FamilyReceiptForm action={appendSectionLabels} prepare={prepareSections} onReceived={reload} onOpen={openReceivedSection}
         url={'/api/decks/' + encodeURIComponent(deckId) + '/family-sections'} />

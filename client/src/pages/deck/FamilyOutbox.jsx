@@ -15,7 +15,7 @@ const labels = {
     done: 'Recibido', pending: 'En proceso', failed: 'Pendiente de enviar', error: 'No se ha podido completar el envío.',
     repeatTitle: 'Destino de un envío anterior', repeatChoose: 'Elige un envío anterior', repeat: 'Enviar aquí la revisión actual',
     reuse: 'Cargar destino en el formulario', reused: 'Destino cargado. Puedes ajustar el envío.', style: 'Estilo del montaje',
-    send_missing: 'El envío anterior ya no está disponible.',
+    send_missing: 'El envío anterior ya no está disponible.', openSent: 'Abrir revisión enviada',
     empty: 'Aún no hay envíos.', destination_unavailable: 'El destino no ha podido recibir la revisión.',
     newDossier: 'Crear un expediente', dossierLoading: 'Abriendo el formulario de expediente…',
     atlas_unavailable: 'Atlas no ha podido guardar el material.', project_address: 'Escribe la dirección de un proyecto de Atlas.',
@@ -30,7 +30,7 @@ const labels = {
     done: 'Received', pending: 'In progress', failed: 'Waiting to send', error: 'Could not complete the delivery.',
     repeatTitle: 'Previous delivery destination', repeatChoose: 'Choose a previous delivery', repeat: 'Send the current revision here',
     reuse: 'Use saved destination', reused: 'Destination loaded. You can adjust the delivery.', style: 'Production style',
-    send_missing: 'The previous delivery is no longer available.',
+    send_missing: 'The previous delivery is no longer available.', openSent: 'Open sent revision',
     empty: 'No deliveries yet.', destination_unavailable: 'The destination could not receive the revision.',
     newDossier: 'Create a dossier', dossierLoading: 'Opening dossier form…',
     atlas_unavailable: 'Atlas could not store the material.', project_address: 'Enter an Atlas project address.',
@@ -227,6 +227,13 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
             {item.slide_ids && (' · ' + copy.selection + ' ' + item.slide_ids.length)}
           </p>
           {result?.uri && <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{address}</FamilyLinks>}
+          {!!item.sent_previews?.length && <ul className="space-y-1">
+            {item.sent_previews.map(preview => <li key={preview.url} className="[overflow-wrap:anywhere]">
+              <a className="btn btn-sm min-h-11 max-w-full sm:min-h-0" href={preview.url} target="_blank" rel="noreferrer">
+                {copy.openSent}{preview.title && ' · ' + preview.title}
+              </a>
+            </li>)}
+          </ul>}
           {(receipt.status === 'pending' || receipt.retryable) && (
             <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => send(null, item)}>{copy.retry}</button>
           )}
