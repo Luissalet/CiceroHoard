@@ -12,6 +12,7 @@ const labels = {
     loading: 'Preparando el envío…', reading: 'Cargando los envíos…', retry: 'Reanudar envío',
     done: 'Recibido', pending: 'En proceso', failed: 'Pendiente de enviar', error: 'No se ha podido completar el envío.',
     repeatTitle: 'Destino de un envío anterior', repeatChoose: 'Elige un envío anterior', repeat: 'Enviar aquí la revisión actual',
+    reuse: 'Cargar destino en el formulario', reused: 'Destino cargado. Puedes ajustar el envío.', style: 'Estilo del montaje',
     send_missing: 'El envío anterior ya no está disponible.',
     empty: 'Aún no hay envíos.', destination_unavailable: 'El destino no ha podido recibir la revisión.',
     atlas_unavailable: 'Atlas no ha podido guardar el material.', project_address: 'Escribe la dirección de un proyecto de Atlas.',
@@ -25,6 +26,7 @@ const labels = {
     loading: 'Preparing delivery…', reading: 'Loading deliveries…', retry: 'Resume send',
     done: 'Received', pending: 'In progress', failed: 'Waiting to send', error: 'Could not complete the delivery.',
     repeatTitle: 'Previous delivery destination', repeatChoose: 'Choose a previous delivery', repeat: 'Send the current revision here',
+    reuse: 'Use saved destination', reused: 'Destination loaded. You can adjust the delivery.', style: 'Production style',
     send_missing: 'The previous delivery is no longer available.',
     empty: 'No deliveries yet.', destination_unavailable: 'The destination could not receive the revision.',
     atlas_unavailable: 'Atlas could not store the material.', project_address: 'Enter an Atlas project address.',
@@ -44,13 +46,20 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
   });
   const [history, setHistory] = useState(null);
   const [previousId, setPreviousId] = useState('');
+  const [savedSettings, setSavedSettings] = useState(null);
   const previous = history?.filter(item => item.receipt.status === 'done') || [];
+  const previousItem = previous.find(item => item.receipt.request_id === previousId);
   const receipts = editorSlide ? null : slides ? history?.filter(item => item.slide_ids?.join(',') === slideIds.join(',')) : history;
   const [context, setContext] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const update = key => event => setValues(current => ({ ...current, [key]: event.target.value }));
-  const ref = (uri, revision) => ({ uri: uri.trim(), revision: revision.trim() });
+  const ref = (uri, revision, saved) => ({
+    uri: uri.trim(), revision: revision.trim(), ...(saved?.uri === uri.trim() && saved.locator && { locator: saved.locator }),
+  });
+  const savedProject = savedSettings?.project?.uri === values.project.trim() ? savedSettings : null;
+  const scope = savedProject?.scope || (context?.project?.uri === values.project.trim() ? context.scope : undefined);
+  const style = values.destination === 'production' ? savedProject?.style : undefined;
 
   async function load() {
     setBusy('reading');
@@ -80,15 +89,31 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
     const body = item ? undefined : {
       destination,
       ...(!editorSlide && slideIds && { slide_ids: slideIds }),
-      project: ref(values.project, values.projectRevision),
-      ...(context?.project?.uri === values.project.trim() && context.scope && { scope: context.scope }),
-      ...(destination === 'archive' && { dossier: ref(values.dossier, values.dossierRevision) }),
+      project: ref(values.project, values.projectRevision, savedProject?.project),
+      ...(scope && { scope }),
+      ...(destination === 'archive' && { dossier: ref(values.dossier, values.dossierRevision, savedSettings?.dossier) }),
       ...(destination === 'campaign' && {
         channel: values.channel.trim(), caption: values.caption.trim(), ...(values.creative && { slide_id: values.creative }),
       }),
-      ...(destination === 'production' && { duration_ms: Math.round(Number(values.duration) * 1000), frame_rate: Number(values.rate) }),
+      ...(destination === 'production' && {
+        duration_ms: Math.round(Number(values.duration) * 1000), frame_rate: Number(values.rate), ...(style && { style }),
+      }),
     };
     await submit(target, body);
+  }
+
+  function loadDestination() {
+    const settings = previousItem?.settings;
+    if (!settings?.project) return;
+    setError('');
+    setSavedSettings(settings);
+    setValues({
+      destination: previousItem.destination, project: settings.project.uri, projectRevision: settings.project.revision,
+      dossier: settings.dossier?.uri || '', dossierRevision: settings.dossier?.revision || '',
+      channel: settings.channel ?? 'social', caption: settings.caption ?? '',
+      duration: (settings.duration_ms ?? 5000) / 1000, rate: settings.frame_rate ?? 25,
+      creative: slides?.find(slide => slide.id === settings.slide_id)?.id || slides?.[0]?.id || '',
+    });
   }
 
   async function repeat() {
@@ -135,8 +160,13 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
           </option>)}
         </select>
       </Field>
-      <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy || !previousId}
-        onClick={repeat}>{copy.repeat}</button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy || !previousItem?.settings?.project}
+          onClick={loadDestination}>{copy.reuse}</button>
+        <button type="button" className="btn btn-sm min-h-11 sm:min-h-0" disabled={!!busy || !previousId}
+          onClick={repeat}>{copy.repeat}</button>
+      </div>
+      {savedSettings && <p className="help" role="status">{copy.reused}</p>}
     </div>}
     <form className="mt-3 space-y-3" aria-label={heading} onSubmit={send}>
       <Field label={copy.destination}>
@@ -163,6 +193,7 @@ export default function FamilyOutbox({ deckId, lang, slides, editorSlide, hasDra
         {field('duration', 'number', true)}
         {field('rate', 'number', true)}
       </div>}
+      {style && <FamilyLinks className="help [overflow-wrap:anywhere]" lang={lang}>{copy.style + ' · ' + style.uri}</FamilyLinks>}
       <button type="submit" className="btn btn-primary min-h-11 sm:min-h-0" disabled={!!busy}>{copy.action}</button>
     </form>
     {busy && <p className="help mt-2" role="status">{copy[busy]}</p>}
