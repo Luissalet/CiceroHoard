@@ -7,12 +7,14 @@ const labels = {
     empty: 'Las cifras tienen coincidencia en sus citas y los visuales tienen un archivo de origen.',
     none: 'Aún no hay diapositivas.', filter: 'Mostrar solo las que tienen algo pendiente',
     numbers: 'Cifras sin coincidencia en sus citas', visuals: 'Visuales sin archivo de origen', matches: 'Cifras con coincidencia',
-    recorded: 'Visuales con archivo de origen', open: 'Abrir procedencia' },
+    recorded: 'Visuales con archivo de origen', open: 'Abrir procedencia',
+    conflict: 'Revisa la tendencia del título', reversed: 'La tendencia se ha invertido' },
   en: { title: 'Source coverage', loading: 'Checking cited sources…', error: 'Could not load the source coverage.',
     empty: 'Figures match the cited text and visuals have recorded source files.',
-    none: 'There are no slides yet.', filter: 'Only show slides with missing sources',
+    none: 'There are no slides yet.', filter: 'Only show slides with pending checks',
     numbers: 'Figures without a match in their citations', visuals: 'Visuals without a source file', matches: 'Figures with a match',
-    recorded: 'Visuals with a source file', open: 'Open sources' },
+    recorded: 'Visuals with a source file', open: 'Open sources',
+    conflict: 'Check the trend in the title', reversed: 'The trend has reversed' },
 };
 
 export default function DeckEvidence({ deckId, version }) {
@@ -40,7 +42,7 @@ function Coverage({ deckId, version, copy }) {
     <button className="btn btn-sm" type="button" onClick={review.reload}>{t('retry')}</button>
   </div>;
   const items = review.data.items;
-  const displayed = missingOnly ? items.filter(slide => slide.missing_numbers.length || slide.missing_visuals.length) : items;
+  const displayed = missingOnly ? items.filter(slide => slide.title_conflict || slide.missing_numbers.length || slide.missing_visuals.length) : items;
   return <div className="mt-3 space-y-2">
     <label className="flex items-center gap-2">
       <input type="checkbox" checked={missingOnly} onChange={event => setMissingOnly(event.target.checked)} />
@@ -50,6 +52,10 @@ function Coverage({ deckId, version, copy }) {
     <ul className="divide-y">
       {displayed.map(slide => <li key={slide.slide_id} className="space-y-1 py-2 [overflow-wrap:anywhere]">
         <h3 className="font-semibold">{slide.position}. {slide.title || t('untitled')}</h3>
+        {slide.title_conflict && <p className="font-semibold">
+          {slide.title_conflict.reversed ? copy.reversed : copy.conflict} · {slide.title_conflict.series}{' '}
+          <span className="num">{slide.title_conflict.current.first.value} → {slide.title_conflict.current.last.value} {slide.title_conflict.unit}</span>
+        </p>}
         {slide.missing_numbers.length > 0 && <p className="help">{copy.numbers} · {slide.missing_numbers.join(', ')}</p>}
         {slide.missing_visuals.length > 0 && <p className="help">{copy.visuals} · {slide.missing_visuals.map(
           visual => visual.label || t('block_' + visual.kind) + ' ' + visual.position).join(', ')}</p>}

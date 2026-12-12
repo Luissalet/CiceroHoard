@@ -221,6 +221,9 @@ def _apply(svc, deck_id, binding, result):
         changed = blocks != slide['blocks'] or sources != slide['sources']
         if changed:
             decks.patch_slide(svc, deck_id, slide['id'], {'blocks': blocks, 'sources': sources}, reason='linked data refresh')
+            if old['type'] == 'chart' and old != block and definition.get('source_ids'):
+                definition['previous_source_id'] = definition['source_ids'][0]
+                definition['previous_revision'] = slide['revision']
         definition['source_ids'] = result['source_ids']
         svc.db.execute('UPDATE data_bindings SET last_block=?,definition=?,error=\'\' WHERE id=?', (jdump(block), jdump(definition), binding['id']))
     return changed

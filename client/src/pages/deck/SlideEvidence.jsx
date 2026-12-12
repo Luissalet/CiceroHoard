@@ -4,6 +4,7 @@ import { useDeck } from '../../components/deckContext.js';
 import { useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
 import FamilyCitationSearch from './FamilyCitationSearch.jsx';
+import TitleTrend from './TitleTrend.jsx';
 
 const labels = {
   es: { title: 'Cifras y procedencia', sources: 'Fuentes citadas', figures: 'Visuales',
@@ -18,7 +19,7 @@ const labels = {
     sectionOrigin: 'Received section source', more: 'Show more numbers', original: 'Source', without: 'No recorded provenance', revision: 'Revision' },
 };
 
-function Evidence({ slide, lang, t, copy }) {
+function Evidence({ slide, lang, t, copy, disabled, onTitle, onChart }) {
   const { deckId } = useDeck();
   const [limit, setLimit] = useState(12);
   const state = useAsync(async () => {
@@ -37,6 +38,8 @@ function Evidence({ slide, lang, t, copy }) {
   const byId = new Map(sources.map(source => [source.source_id, source]));
 
   return <div className="space-y-3">
+    {state.data.title_trend && <TitleTrend deckId={deckId} lang={lang} trend={state.data.title_trend}
+      disabled={disabled || state.data.revision !== slide.revision} onTitle={onTitle} onChart={onChart} />}
     {sectionOrigin && <div className="rounded border border-[var(--line)] p-2 [overflow-wrap:anywhere]">
       <p className="font-semibold">{copy.sectionOrigin}</p>
       <FamilyLinks className="help" lang={lang}>{sectionOrigin.address}</FamilyLinks>
@@ -76,7 +79,7 @@ function Evidence({ slide, lang, t, copy }) {
   </div>;
 }
 
-export default function SlideEvidence({ slide, sourceIds, onSources, onCite, dirty }) {
+export default function SlideEvidence({ slide, sourceIds, onSources, onCite, dirty, onTitle, onChart }) {
   const { lang, t } = useApp();
   const { deck, busy, query } = useDeck();
   const copy = labels[lang] || labels.es;
@@ -107,7 +110,8 @@ export default function SlideEvidence({ slide, sourceIds, onSources, onCite, dir
       </fieldset>
       <FamilyCitationSearch lang={lang} disabled={!!busy} onCite={onCite} />
       {dirty && <p className="help">{copy.unsaved}</p>}
-      <Evidence key={slide.revision} slide={slide} lang={lang} t={t} copy={copy} />
+      <Evidence key={slide.revision} slide={slide} lang={lang} t={t} copy={copy}
+                disabled={dirty || !!busy} onTitle={onTitle} onChart={onChart} />
     </div>}
   </details>;
 }

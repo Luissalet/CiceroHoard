@@ -58,6 +58,9 @@ For CSV/TSV/XLSX, dataset_import -> dataset_get -> optional dataset_transform ->
 Resolve ambiguous separators with number_format es/en; attach returned source_ids through slide_visual_update.
 Imported and derived data are immutable snapshots. For automatic local/URL updates use dataset_link -> dataset_bind;
 dataset_links reports schedule/errors; dataset_link_control refreshes, pauses, resumes or unlinks without deleting snapshots.
+Check deck_evidence for title_conflict, then slide_evidence.title_trend for linked series endpoints.
+Read the relevant snapshot with dataset_get(source_id, offset=row-1, limit=1). Null means no unambiguous comparison.
+To apply an accepted suggested_title, use slide_update with the title and expected_revision from slide_evidence.
 Figures from Nightingale: dataset_connect kind=nightingale (chart_id or dataset) -> dataset_bind; never retype them.
 Freeform block.frame fractions position content inside the body region; font_size is explicit. Check overlaps and fit.
 Images support contain/cover and normalized crop focus. Reuse stable block IDs between adjacent slides for deck_transitions morph;
@@ -1054,9 +1057,10 @@ TOOLS: list[Tool] = [
          DeckIdArgs, _ann(True), run_deck_pending_family_sends),
     Tool("slide_family_sends", "List family deliveries that included this slide. Consultar envíos de la diapositiva.",
          SlideRefArgs, _ann(True), run_slide_family_sends),
-    Tool("deck_evidence", "List missing citations and visual provenance by slide. Consultar procedencia de la presentación.",
+    Tool("deck_evidence", "List missing citations, visual provenance and title conflicts. Consultar procedencia y tendencias.",
          DeckIdArgs, _ann(True), run_deck_evidence),
-    Tool("slide_evidence", "Read numeric source matches and visual references. Consultar cifras y procedencia.",
+    Tool("slide_evidence", "Read numeric matches, visual references and title trends. Consultar cifras, procedencia y tendencia.\n"
+         "title_trend includes linked snapshot rows (1-based), direction and a suggested correction.",
          SlideRefArgs, _ann(True), run_slide_evidence),
     Tool("slide_cite_family_passage", "Add and cite a family passage on a slide. Citar un pasaje.",
          CiteFamilyPassageArgs, _ann(False, False, True), run_slide_cite_family_passage),

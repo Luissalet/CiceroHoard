@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api.js";
 import { useApp } from "../../App.jsx";
 import { useDeck, useDirty } from "../../components/deckContext.js";
@@ -122,6 +122,8 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const initialKey = JSON.stringify(toDraft(slide));
   const initial = useMemo(() => JSON.parse(initialKey), [initialKey]);
   const [draft, setDraft] = useState(initial);
+  const titleField = useRef(null);
+  const blockEditors = useRef([]);
   const [feedback, setFeedback] = useState("");
   const [chartReceipts, setChartReceipts] = useState(0);
   const reviewSlideId = query?.get('chart_review');
@@ -163,7 +165,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       }
     }
     // Notes-only saves do not resend stale visuals from a live data feed.
-    if (['blocks', 'sources', 'layout'].some(key => key in patch)) patch.expected_revision = slide.revision;
+    if (['blocks', 'sources', 'layout', 'title'].some(key => key in patch)) patch.expected_revision = slide.revision;
     return patch;
   };
   const saveDraft = () => api.slideUpdate(deckId, slide.id, patchBody());
@@ -272,7 +274,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
               {LAYOUTS.map((l) => <option key={l} value={l}>{t(`layout_${l}`)}</option>)}
             </select>
           </Field>
-          <Field label={t("slide_title")}><input className="field" value={draft.title} disabled={off} onChange={set("title")} /></Field>
+          <Field label={t("slide_title")}><input ref={titleField} className="field" value={draft.title} disabled={off} onChange={set("title")} /></Field>
           <Field label={t("slide_subtitle")}><input className="field" value={draft.subtitle} disabled={off} onChange={set("subtitle")} /></Field>
         </div>
       </Section>
@@ -281,17 +283,18 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
         <div className="space-y-2.5">
           {draft.blocks.length === 0 && <p className="help">{t("blocks_empty")}</p>}
           {draft.blocks.map((block, i) => (
-            <BlockEditor
-              key={i}
-              block={block}
-              index={i}
-              count={draft.blocks.length}
-              disabled={off}
-              canvas={draft.layout==='freeform'}
-              onChange={(b) => setBlock(i, b)}
-              onMove={(d) => moveBlock(i, d)}
-              onRemove={() => setDraft({ ...draft, blocks: draft.blocks.filter((_, n) => n !== i) })}
-            />
+            <div key={i} tabIndex={-1} ref={node => { blockEditors.current[i] = node; }}>
+              <BlockEditor
+                block={block}
+                index={i}
+                count={draft.blocks.length}
+                disabled={off}
+                canvas={draft.layout==='freeform'}
+                onChange={(b) => setBlock(i, b)}
+                onMove={(d) => moveBlock(i, d)}
+                onRemove={() => setDraft({ ...draft, blocks: draft.blocks.filter((_, n) => n !== i) })}
+              />
+            </div>
           ))}
           <div className="flex flex-wrap items-end gap-2">
             <Field label={t("block_add_type")}>
@@ -322,6 +325,11 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       </Section>
       <LinkedData slide={slide} disabled={off||dirty}/>
       <SlideEvidence slide={slide} sourceIds={draft.sources} dirty={dirty} onCite={citePassage}
+                     onTitle={title => {
+                       setDraft(current => ({ ...current, title }));
+                       titleField.current?.focus();
+                     }}
+                     onChart={position => blockEditors.current[position - 1]?.focus()}
                      onSources={sources => setDraft(current => ({ ...current, sources }))} />
       <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
         <SlideFamilySends deckId={deckId} slide={slide} hasDraft={dirty} chartReceipts={chartReceipts} />

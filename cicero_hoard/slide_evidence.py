@@ -1,6 +1,6 @@
 """Numeric matches, visual references and the origin of a received slide."""
 
-from . import check, decks, visual_provenance
+from . import check, decks, trends, visual_provenance
 from .family_delivery import Ref
 from .util import jload
 
@@ -67,14 +67,15 @@ def _visuals(svc, slide):
 
 def evidence(svc, deck_id, slide_id):
     slide = decks.get_slide(svc, deck_id, slide_id)
+    language = decks._deck_row(svc, deck_id)["language"]
     sources = list(_sources(svc, deck_id, set(slide["sources"])).values())
     return {"slide_id": slide_id, "revision": slide["revision"], "visuals": _visuals(svc, slide),
             "sources": [source for source, _ in sources], "section_origin": _section_origin(svc, deck_id, slide_id),
-            "numbers": _numbers(slide, sources)}
+            "numbers": _numbers(slide, sources), "title_trend": trends.title_trend(svc, deck_id, slide, language)}
 
 
 def deck_evidence(svc, deck_id):
-    decks._deck_row(svc, deck_id)
+    language = decks._deck_row(svc, deck_id)["language"]
     slides = [decks._slide_dict(row) for row in svc.db.query(
         "SELECT * FROM slides WHERE deck_id = ? ORDER BY position", (deck_id,),
     )]
@@ -84,8 +85,10 @@ def deck_evidence(svc, deck_id):
         cited = [sources[source_id] for source_id in slide["sources"] if source_id in sources]
         numbers = _numbers(slide, cited)
         visuals = _visuals(svc, slide)
+        trend = trends.title_trend(svc, deck_id, slide, language)
         items.append({
             "slide_id": slide["id"], "title": slide["title"], "position": slide["position"],
+            "title_conflict": trend if trend and trend["conflict"] else None,
             "missing_numbers": [number["value"] for number in numbers if not number["source_ids"]],
             "missing_visuals": [{key: value for key, value in visual.items() if key != "asset"}
                                 for visual in visuals if visual["asset"] is None],

@@ -77,6 +77,9 @@ Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nigh
 
 `slide_evidence` muestra qué valores aparecen en el texto guardado de las fuentes citadas y devuelve la referencia exacta de cada visual que la tenga registrada.
 
+`deck_evidence` señala en `title_conflict` si la tendencia del título contradice los extremos de una serie enlazada. `slide_evidence.title_trend` compara la tabla actual con la anterior al último cambio del gráfico. Para abrir una fila de la instantánea, usa `dataset_get` con su `source_id`, `offset=row-1` y `limit=1`. Aplica una propuesta aceptada con `slide_update`, su `title` y `expected_revision` igual a la revisión consultada.
+La comprobación reconoce afirmaciones directas en español e inglés que nombran una sola serie en gráficos de líneas, áreas o barras con años, trimestres, meses o fechas ISO en orden ascendente. Compara la dirección entre el primer y el último valor. Un resultado nulo indica que falta una comparación inequívoca.
+
 
 `deck_style_variant` aplica la paleta y las tipografías de un sistema de diseño de la familia a una variante editable. La herramienta devuelve el recibo con la referencia base y el enlace directo a la copia. Repetir la misma combinación de revisiones devuelve la variante registrada.
 
