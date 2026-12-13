@@ -785,6 +785,20 @@ class PdfBookletArgs(DeckIdArgs, PdfBookletBody):
     pass
 
 
+def preview_booklet(svc: Services, args: PdfBookletArgs) -> dict:
+    from .pdf_handout import booklet_plan
+
+    slides = store.deck_view(svc, args.deck_id)["slides"]
+    if args.slide_ids is not None:
+        slides = store.ordered_selection(slides, args.slide_ids)
+    if not slides:
+        raise CiceroError("The presentation has no slides to export.", code="no_slides")
+    plan = booklet_plan(len(slides), args.binding)
+    plan["flip"] = args.flip
+    plan["slide_ids"] = [s["id"] for s in slides]
+    return {"booklet": plan}
+
+
 def run_pdf_booklet(svc: Services, args: PdfBookletArgs) -> dict:
     return svc.export(args.deck_id, "pdf", slide_ids=args.slide_ids, booklet={"binding": args.binding, "flip": args.flip})
 
@@ -1288,7 +1302,9 @@ TOOLS: list[Tool] = [
          CraftCallArgs, _ann(False, False, False), run_craft_call, capped=False),
     Tool("deck_export_handout", "Export an A4 PDF with two or four slides per page. Exportar PDF para imprimir.",
          PdfHandoutArgs, _ann(False, False, False), run_pdf_handout, timeout_s=120),
-    Tool("deck_export_booklet", "Export a foldable booklet PDF: print double-sided, fold, staple. Cuadernillo plegable.\n"
+    Tool("deck_booklet_preview", "Preview sheet pairs before printing without saving a PDF. Vista previa del cuadernillo.",
+         PdfBookletArgs, _ann(True), preview_booklet),
+    Tool("deck_export_booklet", "Export a double-sided booklet PDF. Cuadernillo plegable para imprimir a doble cara.\n"
          "Imposes the slides (or a reordered selection) two per side on A4 landscape sheets, pads with blank pages to a multiple of four, "
          "and returns `booklet`: for each sheet which page goes on the left and right of the front and back. Text stays selectable.",
          PdfBookletArgs, _ann(False, False, False), run_pdf_booklet, timeout_s=120),

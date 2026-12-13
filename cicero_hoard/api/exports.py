@@ -33,6 +33,11 @@ def export_handout(request: Request, deck_id: str, body: PdfHandoutBody):
     return tool(request, "deck_export_handout", deck_id=deck_id, **body.model_dump())
 
 
+@router.post("/decks/{deck_id}/export/booklet/preview")
+def preview_booklet(request: Request, deck_id: str, body: PdfBookletBody):
+    return tool(request, "deck_booklet_preview", deck_id=deck_id, **body.model_dump())
+
+
 @router.post("/decks/{deck_id}/export/booklet", status_code=201)
 def export_booklet(request: Request, deck_id: str, body: PdfBookletBody):
     return tool(request, "deck_export_booklet", deck_id=deck_id, **body.model_dump())

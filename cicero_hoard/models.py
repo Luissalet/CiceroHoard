@@ -589,6 +589,13 @@ class PdfBookletBody(BaseModel):
     flip: Literal["short", "long"] = Field("short", description="How the printer turns the paper for the back side: short edge (usual for booklets) or long edge.")
     slide_ids: list[str] | None = Field(None, max_length=MAX_SLIDES, description="Only these slides, in this order (a reordered selection). Default: the whole deck.")
 
+    @field_validator("slide_ids")
+    @classmethod
+    def validate_booklet_selection(cls, ids):
+        if ids is not None and (not ids or len(ids) != len(set(ids))):
+            raise ValueError("Select each slide once in reading order.")
+        return ids
+
 
 class ArchiveTextBody(BaseModel):
     slide_ids: list[str] | None = None

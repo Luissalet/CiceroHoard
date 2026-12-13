@@ -24,7 +24,7 @@ Con `source_search_family` puedes buscar pasajes de la memoria central. Entrega 
 
 `deck_export_handout` exporta un PDF A4 con dos o cuatro diapositivas por página. El PDF se guarda en el historial de exportaciones de la presentación y la respuesta incluye la dirección de descarga.
 
-`deck_export_booklet` exporta un cuadernillo plegable para imprimir a doble cara, doblar y grapar (`binding` left/right, `flip` short/long, `slide_ids` para una selección en el orden dado). La respuesta trae `booklet`: por cada hoja, qué página va a la izquierda y a la derecha del anverso y del reverso, y cuántas páginas en blanco se han añadido.
+`deck_export_booklet` exporta un cuadernillo plegable para imprimir a doble cara, doblar y grapar (`binding` left/right, `flip` short/long, `slide_ids` para una selección en el orden dado). La respuesta trae `booklet`: por cada hoja, qué página va a la izquierda y a la derecha del anverso y del reverso, y cuántas páginas en blanco se han añadido. Usa `deck_booklet_preview` con los mismos valores para consultar `booklet.sheets` sin guardar archivos. Cada cara usa posiciones desde 1 en `booklet.slide_ids` y `null` para el papel en blanco. La API ofrece `POST /api/decks/{deck_id}/export/booklet/preview`.
 
 Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nightingale en `uri` cuando `kind` es `nightingale`. Usa `dataset_bind` con el vínculo resultante para mantener el visual actualizado con las instantáneas de origen.
 

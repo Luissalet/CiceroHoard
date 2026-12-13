@@ -373,6 +373,9 @@ class Services:
             from .pdf_handout import compose_booklet
 
             data, booklet_plan = compose_booklet(data, binding=booklet.get("binding", "left"), flip=booklet.get("flip", "short"))
+            if booklet_plan["pages"] != len(deck["slides"]):
+                raise CiceroError("The PDF page count differs from the selected slides.", code="booklet_page_count")
+            booklet_plan["slide_ids"] = [s["id"] for s in deck["slides"]]
             for sheet in booklet_plan["sheets"]:
                 for side in ("front", "back"):
                     sheet[side + "_titles"] = [clip(deck["slides"][n - 1]["title"], 80) if n else None for n in sheet[side]]
