@@ -24,6 +24,8 @@ Con `source_search_family` puedes buscar pasajes de la memoria central. Entrega 
 
 `deck_export_handout` exporta un PDF A4 con dos o cuatro diapositivas por página. El PDF se guarda en el historial de exportaciones de la presentación y la respuesta incluye la dirección de descarga.
 
+`deck_export_booklet` exporta un cuadernillo plegable para imprimir a doble cara, doblar y grapar (`binding` left/right, `flip` short/long, `slide_ids` para una selección en el orden dado). La respuesta trae `booklet`: por cada hoja, qué página va a la izquierda y a la derecha del anverso y del reverso, y cuántas páginas en blanco se han añadido.
+
 Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nightingale en `uri` cuando `kind` es `nightingale`. Usa `dataset_bind` con el vínculo resultante para mantener el visual actualizado con las instantáneas de origen.
 
 `slide_revision_compare` devuelve una revisión guardada, la diapositiva actual y los campos que cambian. Incluye la previsualización de ambas y permite examinar las notas antes de restaurar.

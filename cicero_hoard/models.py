@@ -584,6 +584,12 @@ class PdfHandoutBody(BaseModel):
     slides_per_page: Literal[2, 4] = 2
 
 
+class PdfBookletBody(BaseModel):
+    binding: Literal["left", "right"] = Field("left", description="left: opens like a book read left to right; right: mirrored.")
+    flip: Literal["short", "long"] = Field("short", description="How the printer turns the paper for the back side: short edge (usual for booklets) or long edge.")
+    slide_ids: list[str] | None = Field(None, max_length=MAX_SLIDES, description="Only these slides, in this order (a reordered selection). Default: the whole deck.")
+
+
 class ArchiveTextBody(BaseModel):
     slide_ids: list[str] | None = None
 

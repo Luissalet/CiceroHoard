@@ -352,3 +352,98 @@ def test_print_handout_layout_preserves_order_and_selectable_text(client, monkey
         ]
         for page in pdf.pages:
             assert sorted((float(page.mediabox.width), float(page.mediabox.height))) == pytest.approx((595.28, 841.89))
+
+
+def _halves(page) -> tuple[list[str], list[str]]:
+    """Text on the left and right half of an imposed sheet, from the drawn positions."""
+    middle = float(page.mediabox.width) / 2
+    parts: tuple[list[str], list[str]] = ([], [])
+
+    def visit(text, cm, tm, _font, _size):
+        if text.strip():
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            parts[0 if x < middle else 1].append(text.strip())
+
+    page.extract_text(visitor_text=visit)
+    return parts
+
+
+def _folded(pdf, binding: str, flip: str) -> list[str]:
+    """Fold the printed sides as a person would and read the pages in order ('' = blank)."""
+    sides = []
+    for index, page in enumerate(pdf.pages):
+        left, right = _halves(page)
+        if index % 2 and flip == "long":   # the back was printed half a turn round: turned over, its halves swap
+            left, right = right, left
+        sides.append((" ".join(left), " ".join(right)))
+    fronts, backs = sides[0::2], sides[1::2]
+    outer = 1 if binding == "left" else 0
+    inner = 1 - outer
+    first = [part for front, back in zip(fronts, backs) for part in (front[outer], back[inner])]
+    second = [part for front, back in reversed(list(zip(fronts, backs))) for part in (back[outer], front[inner])]
+    return first + second
+
+
+@pytest.mark.parametrize("count", [5, 8, 13])
+@pytest.mark.parametrize("binding", ["left", "right"])
+@pytest.mark.parametrize("flip", ["short", "long"])
+def test_booklet_folds_into_reading_order_with_selectable_text(client, monkeypatch, count, binding, flip):
+    from pypdf import PdfReader, PdfWriter
+
+    from cicero_hoard.pdf_handout import reading_order
+    from conftest import minimal_pdf
+
+    deck_id = new_deck(client.svc, title="Example booklet")["id"]
+    titles = [f"Slide sample {number}" for number in range(1, count + 1)]
+    for title in titles:
+        decks.add_slide(client.svc, deck_id, title=title)
+
+    def render(deck, *, assets):
+        writer = PdfWriter()
+        for slide in deck["slides"]:
+            writer.append(PdfReader(io.BytesIO(minimal_pdf(slide["title"]))))
+        out = io.BytesIO()
+        writer.write(out)
+        return out.getvalue()
+
+    monkeypatch.setattr(client.svc, "_pdf_fn", render)
+    result = client.post(f"/api/decks/{deck_id}/export/booklet", json={"binding": binding, "flip": flip})
+    assert result.status_code == 201, result.json()
+    export = result.json()
+    plan = export["booklet"]
+    padded = -(-count // 4) * 4
+    assert export["filename"].endswith("booklet.pdf")
+    assert (plan["pages"], plan["padded"], plan["blanks"]) == (count, padded, padded - count)
+    assert reading_order(plan) == list(range(1, count + 1)) + [None] * (padded - count)
+    pdf = PdfReader(io.BytesIO(client.get(export["url"]).content))
+    assert len(pdf.pages) == padded // 2
+    for page in pdf.pages:
+        assert (float(page.mediabox.width), float(page.mediabox.height)) == pytest.approx((841.89, 595.28))
+    folded = _folded(pdf, binding, flip)
+    assert folded == titles + [""] * (padded - count)       # every page exactly once, in order, as selectable text
+    assert plan["sheets"][0]["front_titles"].count(titles[0]) == 1
+
+
+def test_booklet_of_a_reordered_selection_through_the_tool(client, monkeypatch):
+    from pypdf import PdfReader, PdfWriter
+
+    from conftest import minimal_pdf
+
+    deck_id = new_deck(client.svc, title="Example selection")["id"]
+    ids = [decks.add_slide(client.svc, deck_id, title=f"Slide sample {n}")["id"] for n in range(1, 8)]
+
+    def render(deck, *, assets):
+        writer = PdfWriter()
+        for slide in deck["slides"]:
+            writer.append(PdfReader(io.BytesIO(minimal_pdf(slide["title"]))))
+        out = io.BytesIO()
+        writer.write(out)
+        return out.getvalue()
+
+    monkeypatch.setattr(client.svc, "_pdf_fn", render)
+    picked = [ids[4], ids[0], ids[6], ids[2], ids[1]]
+    result = client.post(f"/api/decks/{deck_id}/export/booklet", json={"slide_ids": picked})
+    assert result.status_code == 201, result.json()
+    pdf = PdfReader(io.BytesIO(client.get(result.json()["url"]).content))
+    assert _folded(pdf, "left", "short") == ["Slide sample 5", "Slide sample 1", "Slide sample 7", "Slide sample 3",
+                                            "Slide sample 2", "", "", ""]

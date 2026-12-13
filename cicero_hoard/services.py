@@ -306,12 +306,12 @@ class Services:
         return folder,report
 
     def export(self, deck_id: str, fmt: str, *, slides_per_page: int | None = None,
-               slide_ids: list[str] | None = None) -> dict[str, Any]:
+               slide_ids: list[str] | None = None, booklet: dict[str, str] | None = None) -> dict[str, Any]:
         with self.data_link_lock:
-            return self._export(deck_id, fmt, slides_per_page=slides_per_page, slide_ids=slide_ids)
+            return self._export(deck_id, fmt, slides_per_page=slides_per_page, slide_ids=slide_ids, booklet=booklet)
 
     def _export(self, deck_id: str, fmt: str, *, slides_per_page: int | None = None,
-                slide_ids: list[str] | None = None) -> dict[str, Any]:
+                slide_ids: list[str] | None = None, booklet: dict[str, str] | None = None) -> dict[str, Any]:
         warnings=[]
         if fmt not in EXPORT_FORMATS:
             raise CiceroError(f"Unknown export format {fmt!r}. Use one of: {', '.join(EXPORT_FORMATS)}.")
@@ -368,7 +368,18 @@ class Services:
 
             data = compose(data, slides_per_page)
             filename_title = f"{filename_title[:43]}-handout-{slides_per_page}"
+        booklet_plan = None
+        if fmt == "pdf" and booklet is not None:
+            from .pdf_handout import compose_booklet
+
+            data, booklet_plan = compose_booklet(data, binding=booklet.get("binding", "left"), flip=booklet.get("flip", "short"))
+            for sheet in booklet_plan["sheets"]:
+                for side in ("front", "back"):
+                    sheet[side + "_titles"] = [clip(deck["slides"][n - 1]["title"], 80) if n else None for n in sheet[side]]
+            filename_title = f"{filename_title[:43]}-booklet"
         export = store.add_export(self, deck_id, fmt, data, filename_title)
+        if booklet_plan is not None:
+            export["booklet"] = booklet_plan
         from .data_links import inspect,RefArgs
         linked=inspect(self,RefArgs(deck_id=deck_id))['items']
         if linked:

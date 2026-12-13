@@ -15,7 +15,7 @@ from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann
 from .models import (
     ArchiveTextBody, Block, DeckCreate, DeckDuplicate, DeckPatch, ExportFormat, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassage, FamilyPassageBatch, Language, Layout, MarkdownDeckBody, MAX_BLOCKS, MAX_SLIDES, SlideFamilyPassage,
-    OutlineItemIn, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody, SlidePatch, SlideSetImageBody,
+    OutlineItemIn, PdfBookletBody, PdfHandoutBody, SlideApprovalBatch, SlideCopyBody, SlideMoveBody, SlidePatch, SlideSetImageBody,
 )
 from .services import Services
 from . import family_outbox
@@ -781,6 +781,14 @@ def run_pdf_handout(svc: Services, args: PdfHandoutArgs) -> dict:
     return svc.export(args.deck_id, "pdf", slides_per_page=args.slides_per_page)
 
 
+class PdfBookletArgs(DeckIdArgs, PdfBookletBody):
+    pass
+
+
+def run_pdf_booklet(svc: Services, args: PdfBookletArgs) -> dict:
+    return svc.export(args.deck_id, "pdf", slide_ids=args.slide_ids, booklet={"binding": args.binding, "flip": args.flip})
+
+
 class HandoutArgs(BaseModel):
     deck_id: str = DeckId
 
@@ -1280,6 +1288,10 @@ TOOLS: list[Tool] = [
          CraftCallArgs, _ann(False, False, False), run_craft_call, capped=False),
     Tool("deck_export_handout", "Export an A4 PDF with two or four slides per page. Exportar PDF para imprimir.",
          PdfHandoutArgs, _ann(False, False, False), run_pdf_handout, timeout_s=120),
+    Tool("deck_export_booklet", "Export a foldable booklet PDF: print double-sided, fold, staple. Cuadernillo plegable.\n"
+         "Imposes the slides (or a reordered selection) two per side on A4 landscape sheets, pads with blank pages to a multiple of four, "
+         "and returns `booklet`: for each sheet which page goes on the left and right of the front and back. Text stays selectable.",
+         PdfBookletArgs, _ann(False, False, False), run_pdf_booklet, timeout_s=120),
     Tool("deck_handout_designcraft", "Create an editable DesignCraft handout from the deck and render PNG previews.",
          HandoutArgs, _ann(False, False, True), run_handout),
     Tool("vector_figure_create", "Create a VectorCraft figure and place its editable SVG on a slide.\nPPTX contains SVG and PNG compatibility content.",

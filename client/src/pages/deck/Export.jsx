@@ -8,6 +8,7 @@ import TransitionEditor from './TransitionEditor.jsx';
 import ChromeEditor from './ChromeEditor.jsx';
 import Motion from "./Motion.jsx";
 import PdfHandout from "./PdfHandout.jsx";
+import PdfBooklet from "./PdfBooklet.jsx";
 import ArchiveTextButton from "./ArchiveTextButton.jsx";
 
 export default function Export() {
@@ -43,6 +44,7 @@ export default function Export() {
           ))}
         </div>
         <PdfHandout key={deckId} onExported={list.reload} />
+        <PdfBooklet key={`booklet-${deckId}`} onExported={list.reload} />
         <ArchiveTextButton disabled={!slides.length} />
       </Section>
       <Motion />
