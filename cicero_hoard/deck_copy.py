@@ -162,7 +162,34 @@ def append_selection(svc, deck_id, target_id, slide_ids):
     return {"deck_id": target_id, "slide_ids": list(ids.values())}
 
 
-def duplicate(svc, deck_id, title=None, slide_ids=None, *, theme=None, keep_template=True, announce=True, written=None):
+def _copy_links(svc, deck_id, copy_id, source_ids, slide_ids):
+    """The copy follows the same tables: its own links and recipes, starting from the snapshots it already shows."""
+    def moved(ids):
+        return [source_ids[source] for source in ids or [] if source in source_ids]
+
+    for link in svc.db.query("SELECT * FROM data_links WHERE deck_id = ?", (deck_id,)):
+        link_id = decks.new_id()
+        svc.db.execute("INSERT INTO data_links(id,deck_id,definition,source_id,enabled,interval_s,checked_ts,refreshed_ts) VALUES(?,?,?,?,?,?,?,?)",
+                       (link_id, copy_id, link["definition"], source_ids.get(link["source_id"]), link["enabled"], link["interval_s"],
+                        link["checked_ts"], link["refreshed_ts"]))
+        for binding in svc.db.query("SELECT * FROM data_bindings WHERE link_id = ?", (link["id"],)):
+            if binding["slide_id"] not in slide_ids:
+                continue
+            definition = jload(binding["definition"], {})
+            for name in ("source_ids", "citation_baseline"):
+                if name in definition:
+                    definition[name] = moved(definition[name])
+            for name in ("last_change", "previous_source_id", "previous_revision"):
+                definition.pop(name, None)
+            svc.db.execute("INSERT INTO data_bindings(id,link_id,slide_id,block_id,definition,last_block,error) VALUES(?,?,?,?,?,?,'')",
+                           (decks.new_id(), link_id, slide_ids[binding["slide_id"]], binding["block_id"], jdump(definition), binding["last_block"]))
+    for old, new in slide_ids.items():
+        pinned = moved(svc.db.get_setting("manual_citations:" + old, []))
+        if pinned:
+            svc.db.set_setting("manual_citations:" + new, pinned)
+
+
+def duplicate(svc, deck_id, title=None, slide_ids=None, *, theme=None, keep_template=True, announce=True, written=None, keep_links=False):
     copy_id, now = decks.new_id(), svc.clock()
     if written is None:
         written = []
@@ -198,6 +225,8 @@ def duplicate(svc, deck_id, title=None, slide_ids=None, *, theme=None, keep_temp
             poll_ids = _copy_polls(svc, deck_id, copy_id, now)
             copied_ids = _insert_slides(svc, copy_id, [(row, jload(row["blocks"], [])) for row in slides], 1,
                                         now, source_ids, asset_ids, poll_ids, subset=selection)
+            if keep_links:
+                _copy_links(svc, deck_id, copy_id, source_ids, copied_ids)
             animations = AnimationStore(svc.config.data_dir)
             if animations._path(deck_id).is_file():
                 motion = animations.get(deck_id)

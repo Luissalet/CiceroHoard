@@ -62,6 +62,7 @@ Check deck_evidence for title_conflict, then slide_evidence.title_trend for link
 Read the relevant snapshot with dataset_get(source_id, offset=row-1, limit=1). Null means no unambiguous comparison.
 To apply an accepted suggested_title, use slide_update with the title and expected_revision from slide_evidence.
 Figures from Nightingale: dataset_connect kind=nightingale (chart_id or dataset) -> dataset_bind; never retype them.
+When a table changed after a deck was shown: deck_data_renew makes the next version, deck_data_status explains what moved and deck_data_texts_update corrects the texts.
 Freeform block.frame fractions position content inside the body region; font_size is explicit. Check overlaps and fit.
 Images support contain/cover and normalized crop focus. Reuse stable block IDs between adjacent slides for deck_transitions morph;
 inspect reports matched/entering/leaving IDs. Group, easing, duration and unmatched settings control web morph.

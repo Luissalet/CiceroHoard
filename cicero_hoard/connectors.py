@@ -87,7 +87,7 @@ def _nightingale(svc,deck_id,definition,adapter):
         raise CiceroError("Nightingale did not hand over the data: "+str(answer.get('error') or (result or {}).get('error') or 'no answer')[:300]
                           +". Start Nightingale's Hoard from the Hub and refresh the link.")
     provenance=result.get('provenance') or {}
-    origin={'connector':'nightingale',**{k:provenance[k] for k in ('ref','dataset','version','version_created_at','query','fingerprint','source') if k in provenance}}
+    origin={'connector':'nightingale',**{k:provenance[k] for k in ('ref','uri','dataset','version','revision','version_created_at','query','fingerprint','source') if k in provenance}}
     if result.get('chart'):origin['chart']=result['chart']
     title=definition.get('title') or result.get('title') or 'Nightingale'
     return datasets.import_data(svc,datasets.ImportArgs(deck_id=deck_id,title=title,number_format=definition.get('number_format','auto')),

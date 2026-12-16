@@ -58,6 +58,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 
 ### Datos y presentación en directo
 - **Datos vinculados de la familia.** En el editor de diapositivas puedes vincular un gráfico o conjunto de Nightingale por su dirección, usar sus columnas en un visual y volver al original desde el vínculo.
+- **Datos y versiones.** Los gráficos, las tablas y las cifras clave siguen a la tabla de la que salen. Al actualizar solo cambian los visuales afectados y se conserva lo editado a mano: títulos, colores, filas renombradas u ocultas y valores escritos, con el valor de la tabla al lado. Desde Revisión se puede crear una versión nueva con las cifras de hoy mientras la que ya se enseñó queda congelada, ver cada celda que ha cambiado y encontrar los títulos, textos y notas que aún citan la cifra anterior. Cada cifra de una diapositiva abre la versión exacta de sus filas.
 - **Guion del orador.** Edita las notas de varias diapositivas en Ensayo con el tiempo estimado de lectura. Al guardar se actualiza el plan de tiempos. Envía el guion con sus tiempos al archivo documental de la familia y abre la ficha desde Ensayo.
 - Importa CSV, TSV y XLSX como conjuntos inmutables, fíltralos, agrúpalos y ordénalos de forma reproducible, asócialos a gráficos y tablas y enlázalos a fuentes locales o URL, hojas de cálculo, consultas SQL o un gráfico o tabla de Nightingale que se refrescan como instantáneas; una fuente de Nightingale guarda en el origen de la instantánea su conjunto de datos, versión, consulta y huella.
 - Presentación en directo con URL separadas para presentador y público, pasos, pantalla en negro, cronómetro y encuestas al público. La vista del público omite las notas del orador. El editor permite editar diapositivas en colaboración y ver quién está presente.
@@ -141,7 +142,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 - Temas y plantillas: `deck_theme`, `theme_from_tokens`, `deck_theme_from_preset`, `theme_delete`, `template_inspect`, `deck_template`, `deck_chrome`.
 - Visuales: `visual_catalog`, `slide_visual_update`, `slide_variants`, `deck_scene`, `deck_present`.
 - Movimiento, navegación y medios: `deck_animations`, `deck_transitions`, `deck_navigation`, `deck_media_control`, `media_import`, `media_get`, `scene_model_import`.
-- Datos: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`.
+- Datos: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`, `deck_data_status`, `deck_data_renew`, `deck_data_texts_update`.
 - Directo y colaboración: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
 - Ensayo y exportación: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_archive_script`, `deck_rehearsal_runs`, `deck_export`, `deck_export_handout`, `deck_booklet_preview`, `deck_export_booklet`, `deck_handout_designcraft`.
 - Defectos de un ensayo: `deck_defects_receive`, `deck_defects`.

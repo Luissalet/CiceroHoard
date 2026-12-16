@@ -46,8 +46,13 @@ def test_error_retains_last_good_and_manual_data_edit_not_overwritten(services,t
     decks.patch_slide(services,deck['id'],slide['id'],{'blocks':blocks})
     path.write_text('Region,Value\nNorth,7\nSouth,8\n',encoding='utf-8')
     result=dl.refresh(services,deck['id'],link['link_id'])
-    assert 'edited manually' in result['bindings'][0]['error']
-    assert decks.get_slide(services,deck['id'],slide['id'])['blocks'][1]['series'][0]['values'][0]==999
+    assert decks.get_slide(services,deck['id'],slide['id'])['blocks'][1]['series'][0]['values']==[999,8]
+    assert result['bindings'][0]['kept'][0]['row']=='North' and result['bindings'][0]['kept'][0]['clash']
+    blocks=decks.get_slide(services,deck['id'],slide['id'])['blocks'];blocks[1]={'type':'text','text':'Mine','id':blocks[1]['id']}
+    decks.patch_slide(services,deck['id'],slide['id'],{'blocks':blocks})
+    path.write_text('Region,Value\nNorth,6\nSouth,9\n',encoding='utf-8')
+    assert 'edited manually' in dl.refresh(services,deck['id'],link['link_id'])['bindings'][0]['error']
+    assert decks.get_slide(services,deck['id'],slide['id'])['blocks'][1]['text']=='Mine'
     assert dl.inspect(services,dl.RefArgs(deck_id=deck['id']))['items'][0]['bindings'][0]['error']
 
 

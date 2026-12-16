@@ -1,6 +1,6 @@
 """Shared tools for object morph, multimedia and durable linked datasets."""
 from .hoard_link.agentkit import Tool, ann
-from . import transitions, media, data_links, presentation, chrome
+from . import transitions, media, data_links, data_version, presentation, chrome
 
 TOOLS = [
     Tool('deck_media_control', 'Play/pause, seek, mute or set volume on audio/video in the current live slide.\nZero-based media_index; audience browser applies the command. Unmuted playback may require a browser click.', presentation.MediaControlArgs, ann(False, False, False), presentation.media_control),
@@ -10,6 +10,9 @@ TOOLS = [
     Tool('media_get', 'Inspect imported audio/video, duration, codec, poster, provenance and playback URL. No content is changed.', media.GetArgs, ann(True), media.inspect),
     Tool('dataset_link', 'Link local CSV/TSV/XLSX or HTTP(S) tabular data and start periodic refresh.\nKeeps immutable snapshots and the last good version on failure. Returns link_id and source_id.', data_links.LinkArgs, ann(False, False, True), data_links.create, timeout_s=120),
     Tool('dataset_links', 'Inspect linked data, refresh schedule, snapshot, recipe mappings and errors. No content is changed.', data_links.RefArgs, ann(True), data_links.inspect),
-    Tool('dataset_link_control', 'Refresh, pause, resume or unlink one/all linked datasets in a deck.\nUnlink preserves sources and rendered visuals; refresh updates bound blocks without replacing notes or layout.', data_links.ControlArgs, ann(False, False, True), data_links.control, timeout_s=180),
-    Tool('dataset_bind', 'Bind linked data to a chart/table using a typed mapping and optional transform recipe.\nUpdates by stable block ID; preserves notes/layout; reports manual data edits as conflicts.', data_links.BindArgs, ann(False, False, True), data_links.bind, timeout_s=120),
+    Tool('dataset_link_control', 'Refresh, pause, resume or unlink one/all linked datasets in a deck.\nRefresh updates only the bound visuals and keeps notes, layout and hand-made edits; use_table (binding_id) drops the edited figures. Unlink preserves sources and visuals.', data_links.ControlArgs, ann(False, False, True), data_links.control, timeout_s=180),
+    Tool('dataset_bind', 'Bind linked data to a chart, table or key figures (kind=metrics) with a typed mapping.\nAn optional transform recipe filters or groups first. Updates by stable block ID; a later refresh keeps notes, layout and the edits made by hand.', data_links.BindArgs, ann(False, False, True), data_links.bind, timeout_s=120),
+    Tool('deck_data_status', 'Tables behind a deck, what a refresh changed and which texts quote an old figure. Estado de los datos.\nReturns the saved version and address of the rows, the edits kept by hand and the other versions of the deck. Keywords: filas de origen, cifras desactualizadas, versiones.', data_version.StatusArgs, ann(True), data_version.status),
+    Tool('deck_data_renew', "New version of a deck with today's figures from its linked tables. Nueva versión con los datos actualizados.\nOnly the affected visuals change; manual edits stay. The previous deck stops following its tables. changed=false when every table is current.", data_version.RenewArgs, ann(False, False, False), data_version.renew, timeout_s=300),
+    Tool('deck_data_texts_update', 'Write the current figure where a text still quotes the one its table replaced. Actualizar cifras en los textos.\nTitles, subtitles, paragraphs, quotes, bullets and notes; only the number changes. Places come from deck_data_status.stale_texts.', data_version.TextsArgs, ann(False, False, True), data_version.update_texts),
 ]

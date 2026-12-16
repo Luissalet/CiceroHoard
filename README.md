@@ -58,6 +58,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 
 ### Data and live presentation
 - **Live family data.** Link a Nightingale chart or dataset by its family address in the slide editor. Bind the resulting columns to a visual and keep the original address alongside the link.
+- **Data and versions.** Charts, tables and key figures follow the table they come from. A refresh changes only the affected visuals and keeps what was edited by hand: titles, colours, renamed or hidden rows and typed values, with the table's own value next to them. Review can make a new version of the presentation with today's figures while the one already shown stays frozen, lists every cell that moved and finds the titles, texts and notes that still quote the old figure. Each figure on a slide opens the exact saved version of its rows.
 - **Speaker script.** Edit the notes of several slides from Rehearsal, with a reading time estimate for each. Saving updates the timing plan. Send the timed speaker script directly to the family document archive and open its record from Rehearsal.
 - Import CSV, TSV and XLSX as immutable datasets, filter, group and sort them reproducibly, map them to charts and tables, and link them to local or URL sources, spreadsheets, SQL queries or a Nightingale chart or table that refresh as snapshots; a Nightingale source keeps its dataset, version, query and fingerprint in the snapshot's origin.
 - Live presentation with separate presenter and audience URLs, stages, blackout, timer and audience polls. The audience view omits speaker notes. The editor supports collaborative slide editing and presence.
@@ -141,7 +142,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 - Themes and templates: `deck_theme`, `theme_from_tokens`, `deck_theme_from_preset`, `theme_delete`, `template_inspect`, `deck_template`, `deck_chrome`.
 - Visuals: `visual_catalog`, `slide_visual_update`, `slide_variants`, `deck_scene`, `deck_present`.
 - Motion, navigation and media: `deck_animations`, `deck_transitions`, `deck_navigation`, `deck_media_control`, `media_import`, `media_get`, `scene_model_import`.
-- Data: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`.
+- Data: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`, `deck_data_status`, `deck_data_renew`, `deck_data_texts_update`.
 - Live and collaboration: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
 - Rehearsal and export: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_archive_script`, `deck_rehearsal_runs`, `deck_export`, `deck_export_handout`, `deck_booklet_preview`, `deck_export_booklet`, `deck_handout_designcraft`.
 - Defects from a rehearsal: `deck_defects_receive`, `deck_defects`.

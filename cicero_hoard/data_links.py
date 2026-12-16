@@ -10,7 +10,7 @@ from typing import Literal, Optional
 from urllib.parse import urlsplit, unquote
 import httpx
 from pydantic import BaseModel, Field, model_validator, create_model
-from . import datasets, decks
+from . import data_merge, datasets, decks
 from .errors import CiceroError, RevisionConflict
 from .models import MAX_BLOCKS
 from .hoard_link.ids import new_ulid as new_id
@@ -45,8 +45,10 @@ class RefArgs(BaseModel):
 
 
 class ControlArgs(RefArgs):
-    action: Literal['refresh', 'pause', 'resume', 'unlink'] = 'refresh'
+    action: Literal['refresh', 'pause', 'resume', 'unlink', 'use_table'] = Field(
+        'refresh', description='use_table replaces the figures edited by hand with those of the table; it needs binding_id.')
     interval_s: Optional[float] = Field(None, gt=0, allow_inf_nan=False)
+    binding_id: Optional[str] = Field(None, description='use_table: the visual whose hand-made figures are dropped.')
 
 
 VisualMapping = create_model('VisualMapping', **{name: (field.annotation, deepcopy(field))
@@ -64,6 +66,8 @@ class BindArgs(BaseModel):
     transform: Optional[TransformRecipe] = None
     expected_revision: Optional[int] = Field(None, ge=1)
 
+
+MAX_REMEMBERED = 60
 
 _LINKS_WITH_TITLE = """
     SELECT link.*, source.title AS source_title FROM data_links AS link
@@ -200,7 +204,19 @@ def _citations(svc, slide, binding_id, old_sources, new_sources, baseline):
     return list(dict.fromkeys([sid for sid in slide['sources'] if sid not in old_sources or sid in protected] + new_sources))
 
 
-def _apply(svc, deck_id, binding, result):
+def _keep_change(svc, definition, slide, before, after, source_ids):
+    """Remember what the last refresh moved, so the slide can show it and the texts that quote the old figure can be found."""
+    moved = data_merge.changes(before, after)
+    if any(moved.values()):
+        definition['last_change'] = {
+            'cells': moved['cells'][:MAX_REMEMBERED], 'cell_count': len(moved['cells']),
+            'added': moved['added'][:MAX_REMEMBERED], 'removed': moved['removed'][:MAX_REMEMBERED],
+            'from_source_ids': definition.get('source_ids', []), 'to_source_ids': source_ids,
+            'slide_revision': slide['revision'], 'ts': svc.clock(),
+        }
+
+
+def _apply(svc, deck_id, binding, result, *, discard=False):
     with svc.db.transaction():
         slide = decks.get_slide(svc, deck_id, binding['slide_id'])
         blocks = deepcopy(slide['blocks'])
@@ -209,14 +225,16 @@ def _apply(svc, deck_id, binding, result):
             raise RevisionConflict('The linked block was removed or its ID changed; bind it again.')
         index = indices[0]
         old = blocks[index]
-        previous = jload(binding['last_block'], {})
-        # Layout and stage edits are preserved; manual changes to data are never overwritten.
-        style = ('frame', 'font_size', 'build', 'effect', 'duration_ms', 'action','animation','animation_ms','states')
-        if {k: v for k, v in old.items() if k not in style} != {k: v for k, v in previous.items() if k not in style}:
-            raise RevisionConflict('The linked visual was edited manually; bind it again to resume data updates.')
-        block = {**result['block'], **{k: old[k] for k in style if k in old}, 'id': binding['block_id']}
+        # Every edit made on the slide stays: layout, colours, names and the figures typed over the table's.
+        try:
+            block, kept = data_merge.merge(jload(binding['last_block'], {}), old, result['block'], discard=discard)
+        except data_merge.Unmergeable:
+            raise RevisionConflict('The linked visual was edited manually into another kind of block; bind it again to resume data updates.') from None
+        block = {**block, 'id': binding['block_id']}
         blocks[index] = block
         definition = jload(binding['definition'], {})
+        definition['kept'] = kept[:MAX_REMEMBERED]
+        _keep_change(svc, definition, slide, old, block, result['source_ids'])
         sources = _citations(svc, slide, binding['id'], definition.get('source_ids', []), result['source_ids'], definition.get('citation_baseline', []))
         changed = blocks != slide['blocks'] or sources != slide['sources']
         if changed:
@@ -225,8 +243,9 @@ def _apply(svc, deck_id, binding, result):
                 definition['previous_source_id'] = definition['source_ids'][0]
                 definition['previous_revision'] = slide['revision']
         definition['source_ids'] = result['source_ids']
-        svc.db.execute('UPDATE data_bindings SET last_block=?,definition=?,error=\'\' WHERE id=?', (jdump(block), jdump(definition), binding['id']))
-    return changed
+        svc.db.execute('UPDATE data_bindings SET last_block=?,definition=?,error=\'\' WHERE id=?',
+                       (jdump({**result['block'], 'id': binding['block_id']}), jdump(definition), binding['id']))
+    return {'changed': changed, 'kept': kept}
 
 
 def refresh(svc, deck_id, link_id):
@@ -243,7 +262,7 @@ def refresh(svc, deck_id, link_id):
                 try:
                     visual = _visual(svc, deck_id, source_id, jload(binding['definition'], {}))
                     updated = _apply(svc, deck_id, binding, visual)
-                    applied.append({'binding_id': binding['id'], 'changed': updated, 'warnings': visual['warnings']})
+                    applied.append({'binding_id': binding['id'], 'slide_id': binding['slide_id'], **updated, 'warnings': visual['warnings']})
                 except Exception as error:
                     svc.db.execute('UPDATE data_bindings SET error=? WHERE id=?', (str(error), binding['id']))
                     applied.append({'binding_id': binding['id'], 'error': str(error)})
@@ -253,7 +272,20 @@ def refresh(svc, deck_id, link_id):
             return {'link_id': link_id, 'source_id': row['source_id'], 'changed': False, 'error': str(error), 'retained_last_good': row['source_id'] is not None}
 
 
+def _use_table(svc, args):
+    with svc.data_link_lock:
+        binding = svc.db.one('SELECT binding.*, link.source_id FROM data_bindings AS binding JOIN data_links AS link ON link.id=binding.link_id '
+                             'WHERE binding.id=? AND link.deck_id=?', (args.binding_id, args.deck_id))
+        if binding is None:
+            raise CiceroError('Linked visual not found.')
+        visual = _visual(svc, args.deck_id, binding['source_id'], jload(binding['definition'], {}))
+        return {'items': [{'binding_id': binding['id'], 'slide_id': binding['slide_id'],
+                           **_apply(svc, args.deck_id, binding, visual, discard=True)}]}
+
+
 def control(svc, args):
+    if args.action == 'use_table':
+        return _use_table(svc, args)
     rows = inspect(svc, args)['items']
     results = []
     with svc.data_link_lock:

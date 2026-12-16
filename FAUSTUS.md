@@ -26,7 +26,9 @@ Con `source_search_family` puedes buscar pasajes de la memoria central. Entrega 
 
 `deck_export_booklet` exporta un cuadernillo plegable para imprimir a doble cara, doblar y grapar (`binding` left/right, `flip` short/long, `slide_ids` para una selección en el orden dado). La respuesta trae `booklet`: por cada hoja, qué página va a la izquierda y a la derecha del anverso y del reverso, y cuántas páginas en blanco se han añadido. Usa `deck_booklet_preview` con los mismos valores para consultar `booklet.sheets` sin guardar archivos. Cada cara usa posiciones desde 1 en `booklet.slide_ids` y `null` para el papel en blanco. La API ofrece `POST /api/decks/{deck_id}/export/booklet/preview`.
 
-Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nightingale en `uri` cuando `kind` es `nightingale`. Usa `dataset_bind` con el vínculo resultante para mantener el visual actualizado con las instantáneas de origen.
+Con `dataset_connect` puedes pasar una dirección de gráfico o conjunto de Nightingale en `uri` cuando `kind` es `nightingale`. Usa `dataset_bind` con el vínculo resultante para mantener el visual actualizado con las instantáneas de origen; `mapping.kind` admite `chart`, `table` y `metrics` (cifras clave). Una actualización solo toca los visuales afectados y conserva las ediciones hechas a mano; `dataset_link_control` con `use_table` y `binding_id` recupera las cifras de la tabla.
+
+Cuando una tabla cambia después de enseñar la presentación, `deck_data_renew` crea la versión siguiente con las cifras de hoy y deja congelada la anterior. `deck_data_status` devuelve la versión guardada y la dirección de las filas, las celdas que han cambiado, las ediciones que se conservan y los textos que aún citan una cifra anterior; `deck_data_texts_update` la corrige en esos textos.
 
 `slide_revision_compare` devuelve una revisión guardada, la diapositiva actual y los campos que cambian. Incluye la previsualización de ambas y permite examinar las notas antes de restaurar.
 

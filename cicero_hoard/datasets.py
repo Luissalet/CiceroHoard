@@ -16,7 +16,7 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 from . import decks as store
 from .errors import CiceroError,Refused
-from .models import ChartBlock,TableBlock
+from .models import ChartBlock,MetricsBlock,TableBlock
 from .util import sha256_hex
 
 NumberFormat=Literal['auto','es','en']
@@ -59,7 +59,7 @@ class TransformArgs(BaseModel):
 class VisualArgs(BaseModel):
     deck_id:str
     source_id:int
-    kind:Literal['chart','table']='chart'
+    kind:Literal['chart','table','metrics']=Field('chart',description='metrics: key figures. With category_column, one per row (label, value, optional detail column); without it, one per value column of the first row.')
     chart:Literal['bar','bar_horizontal','line','area','pie','donut','scatter','bubble','dot','dumbbell','band','heatmap','waterfall','funnel']='bar'
     category_column:Optional[str]=None
     series_columns:list[str]=Field(default_factory=list,max_length=10)
@@ -191,10 +191,30 @@ def _numbers(data,rows,name):
         result.append(value)
     return result
 
+def _metrics(svc,args,data,rows):
+    """Key figures read from the table: their value is the cell, written as the deck's language writes numbers."""
+    from .layouts import fmt_num
+    if not args.series_columns:raise CiceroError('Choose the value columns.')
+    language=store._deck_row(svc,args.deck_id)['language'];columns=[_index(data,n) for n in args.series_columns]
+    def printed(value,unit=''):
+        number=numeric(value,data['number_format'])
+        text='' if value is None else str(value) if number is None else fmt_num(number,language)
+        if not unit or not text:return text
+        return text+unit if unit=='%' and language=='en' else text+' '+unit
+    if args.category_column:
+        label=_index(data,args.category_column)
+        items=[{'label':str(r[label] or ''),'value':printed(r[columns[0]],args.unit),**({'detail':printed(r[columns[1]])} if len(columns)>1 else {})} for r in rows[:6]]
+    else:
+        items=[{'label':name,'value':printed(rows[0][column],args.unit)} for name,column in zip(args.series_columns[:6],columns)]
+    items=[{k:v for k,v in item.items() if v} for item in items]
+    if any('value' not in item or 'label' not in item for item in items):raise CiceroError('A key figure needs a label and a value in every selected row.')
+    return MetricsBlock(items=items)
+
 def visual(svc,args):
     data=load(svc,args.deck_id,args.source_id);rows=data['rows'][args.offset:args.offset+args.limit]
     if not rows:raise CiceroError('The selected row range is empty.')
-    if args.kind=='table':
+    if args.kind=='metrics':block=_metrics(svc,args,data,rows)
+    elif args.kind=='table':
         names=args.series_columns or data['columns'];indices=[_index(data,n) for n in names]
         block=TableBlock(headers=names,rows=[['' if r[i] is None else str(r[i]) for i in indices] for r in rows[:30]],title=args.title or None)
     else:
@@ -208,7 +228,8 @@ def visual(svc,args):
             series.append(item)
         block=ChartBlock(chart=args.chart,categories=cats,series=series,unit=args.unit or None,title=args.title or None)
     return {'block':block.model_dump(exclude_none=True),'source_ids':[args.source_id],'selected_rows':len(rows),
-        'warnings':(['Table uses the first 30 selected rows.'] if args.kind=='table' and len(rows)>30 else []),
+        'warnings':(['Table uses the first 30 selected rows.'] if args.kind=='table' and len(rows)>30 else
+                    ['Key figures use the first 6 selected rows.'] if args.kind=='metrics' and args.category_column and len(rows)>6 else []),
         'mapping':args.model_dump(exclude={'deck_id'},exclude_none=True)}
 
 def transform(svc,args):

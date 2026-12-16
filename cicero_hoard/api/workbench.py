@@ -67,6 +67,18 @@ def data_version(request: Request, deck_id: str):
     rows = svc.db.query('SELECT id,revision FROM slides WHERE deck_id=? ORDER BY position', (deck_id,))
     return {'content_version': sha256_hex(jdump([(r['id'],r['revision']) for r in rows]))[:16]}
 
+@router.get('/decks/{deck_id}/data-status')
+def data_status(request: Request, deck_id: str):
+    return tool(request, 'deck_data_status', deck_id=deck_id)
+
+@router.post('/decks/{deck_id}/data-texts')
+async def data_texts(request: Request, deck_id: str):
+    return await run_in_threadpool(tool, request, 'deck_data_texts_update', **{**await request.json(), 'deck_id': deck_id})
+
+@router.post('/decks/{deck_id}/data-renew')
+async def data_renew(request: Request, deck_id: str):
+    return await run_in_threadpool(tool, request, 'deck_data_renew', **{**await request.json(), 'deck_id': deck_id})
+
 @router.post('/decks/{deck_id}/data-links', status_code=201)
 async def links_add(request: Request, deck_id: str):
     return await run_in_threadpool(tool, request, 'dataset_link', **{**await request.json(), 'deck_id': deck_id})

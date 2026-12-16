@@ -9,6 +9,7 @@ import DesignAudit, { AuditIssue } from "./DesignAudit.jsx";
 import ConclusionTitles from "./ConclusionTitles.jsx";
 import SlideSelection from "./SlideSelection.jsx";
 const DeckEvidence = React.lazy(() => import("./DeckEvidence.jsx"));
+const DataStatus = React.lazy(() => import("./DataStatus.jsx"));
 const FigureRevisions = React.lazy(() => import("./FigureRevisions.jsx"));
 const PendingFamilySends = React.lazy(() => import("./PendingFamilySends.jsx"));
 
@@ -65,6 +66,7 @@ export default function Review() {
       {slides.length > 0 && <>
         <p className="help" role="status">{t("slides_approved", { a: slides.length - pending, n: slides.length })}</p>
         <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
+          <DataStatus key={`data-${deckId}`} deckId={deckId} version={deck.updated_at} focus={query?.has("data")} />
           <DeckEvidence deckId={deckId} version={deck.updated_at} />
           <FigureRevisions key={deckId} deckId={deckId} version={deck.updated_at} />
         </React.Suspense>

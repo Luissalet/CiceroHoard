@@ -255,15 +255,16 @@ def check_deck(deck: dict[str, Any], sources: list[dict[str, Any]], assets: Asse
     if not slides:
         add(None, "no_slides", "info", "no_slides")
         return issues
+    from .data_origin import rows_text
     reference: Optional[set[float]] = None
     if sources:
         own = [deck.get("title", ""), deck.get("brief", ""), deck.get("audience", ""), deck.get("tone", "")]
-        reference = all_number_values([s["text"] for s in sources] + own)
+        reference = all_number_values([rows_text(s) for s in sources] + own)
     for slide in slides:
         # Explicit citations define the evidence for this slide. A dummy
         # template figure, or an agent-written brief, cannot validate it.
         cited = set(slide.get('sources') or [])
-        slide_reference = (all_number_values(s['text'] for s in sources if s.get('id') in cited)
+        slide_reference = (all_number_values(rows_text(s) for s in sources if s.get('id') in cited)
                            if cited else reference)
         if _is_empty(slide):
             add(slide, "empty_slide", "warning", "empty_slide")
