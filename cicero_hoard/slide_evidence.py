@@ -70,11 +70,10 @@ def _numbers(slide, sources):
     for value, normalized in values.items():
         matches = [(source["source_id"], normalized & available.keys() if isinstance(available, dict) else normalized & available, available)
                    for source, available in sources]
-        numbers.append({
-            "value": value, "source_ids": [source_id for source_id, found, _ in matches if found],
-            "cells": {source_id: [cell for number in sorted(found) for cell in available[number]][:MAX_CELLS]
-                      for source_id, found, available in matches if found and isinstance(available, dict)},
-        })
+        cells = {source_id: [cell for number in sorted(found) for cell in available[number]][:MAX_CELLS]
+                 for source_id, found, available in matches if found and isinstance(available, dict)}
+        numbers.append({"value": value, "source_ids": [source_id for source_id, found, _ in matches if found],
+                        **({"cells": cells} if cells else {})})
     return numbers
 
 
@@ -96,7 +95,7 @@ def _visuals(svc, deck_id, slide):
     figures = {row["block_id"]: row["asset"] for row in visual_provenance.visible(svc, slide["id"], slide["blocks"])}
     linked = _linked(svc, deck_id, slide)
     return [{"position": index, "kind": block["type"], "label": block.get("caption") or block.get("title") or "",
-             "asset": figures.get(block.get("id")), "table": linked.get(block.get("id"))}
+             "asset": figures.get(block.get("id")), **({"table": linked[block["id"]]} if block.get("id") in linked else {})}
             for index, block in enumerate(slide["blocks"], start=1)
             if block["type"] in ("chart", "image") or block.get("id") in linked]
 
@@ -127,7 +126,7 @@ def deck_evidence(svc, deck_id):
             "title_conflict": trend if trend and trend["conflict"] else None,
             "missing_numbers": [number["value"] for number in numbers if not number["source_ids"]],
             "missing_visuals": [{key: value for key, value in visual.items() if key not in ("asset", "table")}
-                                for visual in visuals if visual["asset"] is None and visual["table"] is None],
+                                for visual in visuals if visual["asset"] is None and "table" not in visual],
             "number_count": len(numbers), "visual_count": len(visuals),
         })
     return {"items": items}
