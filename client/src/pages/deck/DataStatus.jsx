@@ -5,6 +5,7 @@ import { useApp } from '../../App.jsx';
 import { useDeck } from '../../components/deckContext.js';
 import { Busy, useAsync } from '../../components/ui.jsx';
 import FamilyLinks from '../../components/FamilyLinks.jsx';
+import { savedRows } from './SlideEvidence.jsx';
 
 const labels = {
   es: {
@@ -12,7 +13,7 @@ const labels = {
     renew: 'Nueva versión con los datos de hoy', renewing: 'Preparando la nueva versión…', current: 'Las tablas no han cambiado desde la última actualización.',
     renewHelp: 'Crea una copia con las cifras actuales. Esta presentación se queda con las que enseña ahora.',
     freeze: 'Congelar estas cifras', follow: 'Volver a seguir las tablas', following: 'Sigue la tabla', frozen: 'Congelada',
-    version: 'versión', rows: 'Abrir las filas', previous: 'Viene de', next: 'Versión siguiente', changed: 'Cifras que han cambiado',
+    version: 'versión', saved: 'Ver las filas usadas', rows: 'Tabla en su aplicación', previous: 'Viene de', next: 'Versión siguiente', changed: 'Cifras que han cambiado',
     more: 'y {n} más', added: 'Filas o columnas nuevas', removed: 'Filas o columnas que ya no están', kept: 'Cambios hechos a mano que se conservan',
     table: 'la tabla dice', hidden: 'fila oculta', use: 'Usar las cifras de la tabla', open: 'Abrir la diapositiva',
     stale: 'Textos con una cifra anterior', change: 'Cambiar a {n}', all: 'Cambiar todas', saving: 'Guardando…', place: {
@@ -24,7 +25,7 @@ const labels = {
     renew: "New version with today's data", renewing: 'Preparing the new version…', current: 'The tables have not changed since the last refresh.',
     renewHelp: 'Creates a copy with the current figures. This presentation keeps the ones it shows now.',
     freeze: 'Freeze these figures', follow: 'Follow the tables again', following: 'Follows the table', frozen: 'Frozen',
-    version: 'version', rows: 'Open the rows', previous: 'Comes from', next: 'Next version', changed: 'Figures that changed',
+    version: 'version', saved: 'See the rows used', rows: 'Table in its app', previous: 'Comes from', next: 'Next version', changed: 'Figures that changed',
     more: 'and {n} more', added: 'New rows or columns', removed: 'Rows or columns no longer there', kept: 'Hand-made changes that stay',
     table: 'the table says', hidden: 'hidden row', use: 'Use the figures from the table', open: 'Open the slide',
     stale: 'Texts that quote an earlier figure', change: 'Change to {n}', all: 'Change all', saving: 'Saving…', place: {
@@ -134,6 +135,7 @@ export default function DataStatus({ deckId, version, focus }) {
           <span className={table.enabled ? 'chip chip-ok' : 'chip'}>{table.enabled ? copy.following : copy.frozen}</span>
         </div>
         {table.error && <p className="help" role="alert">{table.error}</p>}
+        {table.origin && <a className="btn btn-sm min-h-11 sm:min-h-0" href={savedRows(table.origin.snapshot_id, table.origin.marked_rows)}>{copy.saved}</a>}
         {table.origin?.address && <FamilyLinks className="help [overflow-wrap:anywhere]" lang={lang}>{`${copy.rows} · ${table.origin.address}`}</FamilyLinks>}
         <ul className="space-y-2">{table.visuals.map(visual => <Visual key={visual.binding_id} visual={visual} copy={copy} deckId={deckId} disabled={!!busy}
           onUseTable={binding => act(copy.saving, () => api.dataLinkControl(deckId, { action: 'use_table', binding_id: binding }))} />)}</ul>

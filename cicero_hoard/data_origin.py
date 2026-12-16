@@ -44,13 +44,21 @@ def _root(svc, deck_id, source_id):
             break
         steps.append(origin.get("transformation") or {})
         source_id = origin["derived_from"]
-    return origin, steps
+    return origin, steps, source_id
 
 
-def describe(svc, deck_id, source_id):
-    """The place the rows can be opened at. ``address`` opens the saved version of the table; ``chart_address`` its chart."""
-    origin, steps = _root(svc, deck_id, source_id)
-    found = {"source_id": source_id, "derived": bool(steps)}
+def _rows_named(svc, source_id, labels):
+    row = svc.db.one("SELECT text FROM sources WHERE id = ?", (source_id,)) if labels else None
+    rows = (jload(row["text"], {}).get("rows") or []) if row else []
+    return [number for number, values in enumerate(rows, start=1) if any(value is not None and str(value) in labels for value in values)]
+
+
+def describe(svc, deck_id, source_id, change=None):
+    """The places the rows can be opened at. ``snapshot_id`` is the source of the deck that keeps the exact rows this version
+    uses, with the ones in ``change`` marked; ``address`` opens the table in the app that owns it."""
+    origin, steps, snapshot_id = _root(svc, deck_id, source_id)
+    found = {"source_id": source_id, "snapshot_id": snapshot_id, "derived": bool(steps)}
+    found["marked_rows"] = _rows_named(svc, snapshot_id, {cell["row"] for cell in (change or {}).get("cells", [])}) or None
     if origin.get("connector") == "nightingale":
         uri = origin.get("uri") or origin.get("ref") or ""
         if "/dataset/" not in uri:

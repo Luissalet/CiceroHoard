@@ -114,12 +114,13 @@ def _tables(svc, deck_id, slides):
     positions = {slide["id"]: slide for slide in slides}
     tables = []
     for link in data_links.inspect(svc, data_links.RefArgs(deck_id=deck_id))["items"]:
-        visuals = []
+        visuals, moved = [], []
         for binding in link["bindings"]:
             slide = positions.get(binding["slide_id"])
             if slide is None:
                 continue
             definition = binding["definition"]
+            moved += (definition.get("last_change") or {}).get("cells", [])
             block = next((block for block in slide["blocks"] if block.get("id") == binding["block_id"]), None)
             visuals.append({
                 "binding_id": binding["id"], "slide_id": slide["id"], "position": slide["position"], "slide_title": slide["title"],
@@ -129,7 +130,7 @@ def _tables(svc, deck_id, slides):
         tables.append({
             "link_id": link["id"], "title": link["definition"].get("title") or link["source_title"] or "", "enabled": link["enabled"],
             "checked_at": iso_stamp(link["checked_ts"]) if link["checked_ts"] else None, "error": link["error"],
-            "origin": data_origin.describe(svc, deck_id, link["source_id"]) if link["source_id"] else None,
+            "origin": data_origin.describe(svc, deck_id, link["source_id"], {"cells": moved}) if link["source_id"] else None,
             "visuals": sorted(visuals, key=lambda visual: visual["position"]),
         })
     return tables

@@ -12,19 +12,22 @@ const labels = {
     none: 'No hay cifras que mostrar.', noSources: 'Añade fuentes en Encargo.', missing: 'Sin coincidencia en las fuentes citadas',
     matches: 'Coincidencias en las fuentes citadas', unsaved: 'Guarda los cambios para actualizar las coincidencias.',
     sectionOrigin: 'Origen de la sección recibida', more: 'Mostrar más cifras', original: 'Procedencia', without: 'Sin procedencia registrada', revision: 'Revisión',
-    row: 'Fila', rows: 'Abrir las filas', chart: 'Abrir el gráfico', version: 'versión', frozen: 'Cifras congeladas', kept: 'Valor puesto a mano. La tabla dice', hidden: 'Fila oculta a mano' },
+    row: 'Fila', saved: 'Ver las filas usadas', rows: 'Tabla en su aplicación', chart: 'Abrir el gráfico', version: 'versión', frozen: 'Cifras congeladas', kept: 'Valor puesto a mano. La tabla dice', hidden: 'Fila oculta a mano' },
   en: { title: 'Numbers and sources', sources: 'Cited sources', figures: 'Visuals',
     loading: 'Finding source matches…', error: 'Could not load the evidence.', retry: 'Retry',
     none: 'No numbers to show.', noSources: 'Add sources in the brief.', missing: 'No match in the cited sources',
     matches: 'Matches in the cited sources', unsaved: 'Save changes to refresh the matches.',
     sectionOrigin: 'Received section source', more: 'Show more numbers', original: 'Source', without: 'No recorded provenance', revision: 'Revision',
-    row: 'Row', rows: 'Open the rows', chart: 'Open the chart', version: 'version', frozen: 'Frozen figures', kept: 'Typed by hand. The table says', hidden: 'Row hidden by hand' },
+    row: 'Row', saved: 'See the rows used', rows: 'Table in its app', chart: 'Open the chart', version: 'version', frozen: 'Frozen figures', kept: 'Typed by hand. The table says', hidden: 'Row hidden by hand' },
 };
+
+export const savedRows = (source, rows) => '#/source/' + encodeURIComponent(source) + (rows?.length ? '?rows=' + rows.join(',') : '');
 
 /** The table behind a figure: its saved version, the link that opens those rows and what stays by hand. */
 function TableOrigin({ table, copy, lang }) {
   return <>
     <p>{table.title}{table.version != null && ` · ${copy.version} ${table.version}`}{table.follows === false && ` · ${copy.frozen}`}</p>
+    <a className="underline" href={savedRows(table.snapshot_id, table.marked_rows)}>{copy.saved}</a>
     {table.address && <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{`${copy.rows} · ${table.address}`}</FamilyLinks>}
     {table.chart_address && <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{`${copy.chart} · ${table.chart_address}`}</FamilyLinks>}
     {(table.change?.cells || []).slice(0, 6).map((cell, index) => <p key={index} className="num">
@@ -69,7 +72,7 @@ function Evidence({ slide, lang, t, copy, disabled, onTitle, onChart }) {
             return <li key={id} className="help [overflow-wrap:anywhere]">
               {source.excerpt && <p>{source.excerpt}</p>}
               {(number.cells?.[id] || []).map(cell => <p key={`${cell.row_number}-${cell.column}`}>
-                {source.table?.title && `${source.table.title} · `}{copy.row} {cell.row_number} ({cell.row}) · {cell.column}</p>)}
+                <a className="underline" href={savedRows(id, [cell.row_number])}>{source.table?.title && `${source.table.title} · `}{copy.row} {cell.row_number} ({cell.row}) · {cell.column}</a></p>)}
               {source.address
                 ? <FamilyLinks className="[overflow-wrap:anywhere]" lang={lang}>{source.address}</FamilyLinks>
                 : <a className="underline" href={'#/source/' + encodeURIComponent(id)}>{source.title}</a>}

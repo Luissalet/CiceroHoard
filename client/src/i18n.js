@@ -1061,7 +1061,7 @@ Object.assign(DICT.es, {
   data_sort_column:'Ordenar por', data_sort_direction:'Dirección', data_sort_asc:'Ascendente', data_sort_desc:'Descendente',
   data_sort_missing:'Los valores ausentes o vacíos quedan al final.', data_derived_title:'Nombre de los datos derivados (opcional)',
   data_filter_retry:'Reintentar creación', data_saved_source:'Fuente guardada #{id}', data_derived_origin:'Derivada de la fuente #{id}',
-  data_saved_transform:'Transformación guardada', data_preview_first:'Primeras filas: {n} de {total}', data_row:'fila', data_empty_visual:'Este conjunto no tiene filas para insertar un visual.',
+  data_saved_transform:'Transformación guardada', data_preview_first:'Primeras filas: {n} de {total}',data_preview_marked:'Filas marcadas: {rows} de {total}', data_row:'fila', data_empty_visual:'Este conjunto no tiene filas para insertar un visual.',
 });
 Object.assign(DICT.en, {
   data_filter_sort:'Filter and sort', data_filter_saved_hint:'Create a saved dataset with these criteria. The original source is retained.',
@@ -1072,7 +1072,7 @@ Object.assign(DICT.en, {
   data_sort_column:'Sort by', data_sort_direction:'Direction', data_sort_asc:'Ascending', data_sort_desc:'Descending',
   data_sort_missing:'Missing or empty values stay at the end.', data_derived_title:'Derived dataset name (optional)',
   data_filter_retry:'Retry creation', data_saved_source:'Saved source #{id}', data_derived_origin:'Derived from source #{id}',
-  data_saved_transform:'Saved transformation', data_preview_first:'First rows: {n} of {total}', data_row:'row', data_empty_visual:'This dataset has no rows to insert as a visual.',
+  data_saved_transform:'Saved transformation', data_preview_first:'First rows: {n} of {total}',data_preview_marked:'Marked rows: {rows} of {total}', data_row:'row', data_empty_visual:'This dataset has no rows to insert as a visual.',
 });
 
 Object.assign(DICT.es, {

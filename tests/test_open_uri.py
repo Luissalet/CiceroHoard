@@ -19,6 +19,7 @@ CASES = [
     ("hoard://cicero/slide/s1", None, "/#/slide/s1"),
     ("hoard://cicero/theme/t1", None, "/#/theme/t1"),
     ("hoard://cicero/source/12", "chars:1200-2400", "/#/source/12?from=1200&to=2400"),
+    ("hoard://cicero/source/12", "rows:4", "/#/source/12?rows=4"),
     ("hoard://cicero/source/12", None, "/#/source/12"),
     ("hoard://cicero/source/12", "page:2", "/#/source/12"),
 ]
@@ -55,7 +56,7 @@ def _hub_resolve(tmp_path: Path, cases: list) -> dict:
 
 def test_open_patterns_are_valid_for_the_hub(tmp_path):
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(_manifest()["x-family"]["open"]) == 5
+    assert answer["errors"] == [] and answer["patterns"] == len(_manifest()["x-family"]["open"]) == 6
 
 
 def test_each_uri_opens_the_page_that_shows_it(tmp_path):

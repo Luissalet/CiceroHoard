@@ -87,7 +87,7 @@ def _linked(svc, deck_id, slide):
         source_ids = definition.get("source_ids") or []
         if source_ids:
             linked[row["block_id"]] = {
-                **data_origin.describe(svc, deck_id, source_ids[0]), "binding_id": row["id"], "follows": bool(row["enabled"]),
+                **data_origin.describe(svc, deck_id, source_ids[0], definition.get("last_change")), "binding_id": row["id"], "follows": bool(row["enabled"]),
                 "change": definition.get("last_change"), "kept": definition.get("kept", []), "error": row["error"]}
     return linked
 

@@ -55,7 +55,7 @@ function DeckItemJump({ kind, id, query }) {
     if (!lookup.data) return;
     const { deck_id, source_id, slide_id } = lookup.data;
     const next = new URLSearchParams({ family: "1", [kind]: String(source_id ?? slide_id) });
-    if (kind === "source") for (const key of ["from", "to"]) if (query.has(key)) next.set(key, query.get(key));
+    if (kind === "source") for (const key of ["from", "to", "rows"]) if (query.has(key)) next.set(key, query.get(key));
     goReplace(`deck/${encodeURIComponent(deck_id)}/${kind === "source" ? "brief" : "slides"}?${next}`);
   }, [kind, lookup.data, query]);
   return lookup.error ? <FamilyRouteError error={lookup.error} retry={lookup.reload} />

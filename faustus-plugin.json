@@ -141,6 +141,7 @@
       {"uri": "hoard://cicero/slide/{id}", "path": "/#/slide/{id}"},
       {"uri": "hoard://cicero/theme/{id}", "path": "/#/theme/{id}"},
       {"uri": "hoard://cicero/source/{id}", "locator": "chars:{from}-{to}", "path": "/#/source/{id}?from={from}&to={to}"},
+      {"uri": "hoard://cicero/source/{id}", "locator": "rows:{rows}", "path": "/#/source/{id}?rows={rows}"},
       {"uri": "hoard://cicero/source/{id}", "path": "/#/source/{id}"}
     ]
   },

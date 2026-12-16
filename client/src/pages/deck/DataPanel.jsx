@@ -10,7 +10,7 @@ import DatasetFilter from './DatasetFilter.jsx';
 
 export default function DataPanel({onInsert,disabled=false,familySource=null,arrival=null}){
  const {t,notify}=useApp();const {deckId,deck,run,reload,busy}=useDeck();
- const familyId=familySource?String(familySource.id):'';
+ const familyId=familySource?String(familySource.id):'';const marked=arrival?.rows||[];const firstRow=marked.length?Math.max(0,Math.min(...marked)-4):0;
  const [selected,setSelected]=useState(familyId),[data,setData]=useState(null),[text,setText]=useState(''),[mode,setMode]=useState('auto'),[sheet,setSheet]=useState('');
  const [kind,setKind]=useState('chart'),[chart,setChart]=useState('bar'),[category,setCategory]=useState(''),[values,setValues]=useState([]),[extra,setExtra]=useState({});
  const [group,setGroup]=useState(''),[aggregate,setAggregate]=useState('sum'),[measure,setMeasure]=useState('');
@@ -20,7 +20,7 @@ export default function DataPanel({onInsert,disabled=false,familySource=null,arr
  const arrivalRef=useRef(null);
  useEffect(()=>{if(familyId)setSelected(familyId)},[familyId,arrival]);
  useFamilyArrival(arrivalRef, familyId===selected&&String(data?.source_id)===familyId?arrival:null, familySource?.title);
- useEffect(()=>{let active=true;setData(null);setError('');setLoading(!!selected);if(!selected)return;api.dataset(deckId,selected).then(d=>{if(active){setData(d);setCategory(d.columns[0]||'');setValues([]);setExtra({});setMeasure('');setGroup('');setRowLimit(Math.min(2000,d.row_count)||1);}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[selected,deckId,retry]);
+ useEffect(()=>{let active=true;setData(null);setError('');setLoading(!!selected);if(!selected)return;api.dataset(deckId,selected,selected===familyId?firstRow:0).then(d=>{if(active){setData(d);setCategory(d.columns[0]||'');setValues([]);setExtra({});setMeasure('');setGroup('');setRowLimit(Math.min(2000,d.row_count)||1);}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[selected,deckId,retry,familyId,firstRow]);
  const added=async(result)=>{await reload();setSelected(String(result.source_id));setData(result)};
  const upload=file=>{if(file)run(t('busy_uploading'),async()=>added(await api.datasetUpload(deckId,file,{number_format:mode,sheet})))};
  const paste=()=>run(t('busy_saving'),async()=>{await added(await api.datasetImport(deckId,{text,number_format:mode}));setText('')});
@@ -40,7 +40,7 @@ export default function DataPanel({onInsert,disabled=false,familySource=null,arr
    <p className="help [overflow-wrap:anywhere]">{t('data_saved_source',{id:data.source_id})}{data.origin?.derived_from!=null&&<> · {t('data_derived_origin',{id:data.origin.derived_from})}</>}</p>
    {data.origin?.transformation&&<details><summary>{t('data_saved_transform')}</summary><pre className="pre mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{JSON.stringify(data.origin.transformation,null,2)}</pre></details>}
    {(data.warnings||[]).map(w=><p key={w} role="status" className="text-sm" style={{color:'var(--warn)'}}>{w}</p>)}
-   <details><summary>{t('data_preview')}</summary><p className="help mt-2">{t('data_preview_first',{n:Math.min(8,data.rows.length),total:data.row_count})}</p><div className="overflow-x-auto mt-2"><table className="grid"><thead><tr>{data.columns.map(c=><th key={c}>{c}</th>)}</tr></thead><tbody>{data.rows.slice(0,8).map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v??''}</td>)}</tr>)}</tbody></table></div></details>
+   <details key={selected+':'+marked.join()} open={selected===familyId&&marked.length>0}><summary>{t('data_preview')}</summary><p className="help mt-2">{selected===familyId&&marked.length?t('data_preview_marked',{rows:marked.join(', '),total:data.row_count}):t('data_preview_first',{n:Math.min(8,data.rows.length),total:data.row_count})}</p><div className="overflow-x-auto mt-2"><table className="grid"><thead><tr>{data.columns.map(c=><th key={c}>{c}</th>)}</tr></thead><tbody>{data.rows.slice(0,selected===familyId&&marked.length?20:8).map((r,i)=>{const on=selected===familyId&&marked.includes(data.offset+i+1);return <tr key={i} aria-current={on||undefined} style={on?{background:'var(--accent-soft)',fontWeight:600}:undefined}>{r.map((v,j)=><td key={j}>{v??''}</td>)}</tr>})}</tbody></table></div></details>
    <DatasetFilter key={selected} columns={data.columns} disabled={off} onCreate={async(body)=>added(await api.datasetTransform(deckId,selected,body))}/>
    <details><summary>{t('data_aggregate')}</summary><div className="grid gap-2 mt-2 sm:grid-cols-3">{columnSelect(t('group_by'),group,setGroup,true)}{columnSelect(t('data_measure'),measure,setMeasure)}<Field label={t('operation')}><select className="field" value={aggregate} disabled={off} onChange={e=>setAggregate(e.target.value)}>{['sum','mean','median','min','max','count','last'].map(op=><option key={op} value={op}>{t('aggregate_'+op)}</option>)}</select></Field></div><button type="button" className="btn btn-sm mt-2" disabled={off||!measure} onClick={transform}>{t('derive_dataset')}</button></details>
    {onInsert&&<>

@@ -82,7 +82,7 @@ export const api = {
   liveControl:(id,session,body)=>request('POST',`${deckBase(id)}/live/${e(session)}/control`,{body}),
   datasetImport:(id,body)=>request('POST',`${deckBase(id)}/datasets`,{body}),
   datasetUpload:(id,file,options)=>{const form=new FormData();form.append('file',file);for(const [key,value] of Object.entries(options))if(value!==''&&value!=null)form.append(key,value);return request('POST',`${deckBase(id)}/datasets`,{form})},
-  dataset:(id,source)=>request('GET',`${deckBase(id)}/datasets/${e(source)}`),
+  dataset:(id,source,offset=0)=>request('GET',`${deckBase(id)}/datasets/${e(source)}${offset?`?offset=${offset}`:''}`),
   datasetTransform:(id,source,body)=>request('POST',`${deckBase(id)}/datasets/${e(source)}/transform`,{body}),
   datasetVisual:(id,source,body)=>request('POST',`${deckBase(id)}/datasets/${e(source)}/visual`,{body}),
 

@@ -191,7 +191,8 @@ export default function Brief() {
       const value = query.get(key);
       return /^\d+$/.test(value || "") && Number.isSafeInteger(Number(value)) ? Number(value) : null;
     };
-    return query.has("source") ? { id: query.get("source"), from: int("from"), to: int("to") } : null;
+    return query.has("source") ? { id: query.get("source"), from: int("from"), to: int("to"),
+      rows: (query.get("rows") || "").split(",").map(Number).filter((row) => Number.isSafeInteger(row) && row > 0) } : null;
   }, [query]);
   const arrivingSource = sources.find((source) => String(source.id) === focus?.id);
   const displayDataset = arrivingSource?.kind === "dataset" && focus.from === null;
