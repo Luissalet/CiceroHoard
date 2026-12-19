@@ -116,7 +116,7 @@ def chunk_text(text: str, size: int = CHUNK) -> list[str]:
     return [c.text.strip() for c in chunking.chunk_text(text, size=size, overlap=0) if c.text.strip()]
 
 
-def excerpts(sources: list[dict[str, Any]], query: str, budget: int) -> tuple[str, list[int]]:
+def excerpts(sources: list[dict[str, Any]], query: str, budget: int, *, ranked: bool = False) -> tuple[str, list[int]]:
     """Numbered excerpts ``[S<id>] ...`` within ``budget`` characters: the chunks that best match ``query``,
     always including the opening chunk of each source, in source order."""
     if not sources:
@@ -130,7 +130,16 @@ def excerpts(sources: list[dict[str, Any]], query: str, budget: int) -> tuple[st
             bonus = 5.0 if i == 0 else 0.0
             spread = -0.001 * i  # earlier chunks win ties
             scored.append((hits + bonus + spread, s["id"], i, chunk))
-    scored.sort(key=lambda x: -x[0])
+    if ranked:
+        # Give each prioritized source its best passage before filling the remaining budget.
+        positions = {source["id"]: i for i, source in enumerate(sources)}
+        scored.sort(key=lambda row: (positions[row[1]], -row[0]))
+        first = {}
+        for row in scored:
+            first.setdefault(row[1], row)
+        scored.sort(key=lambda row: (0, positions[row[1]]) if row is first[row[1]] else (1, -row[0]))
+    else:
+        scored.sort(key=lambda x: -x[0])
     picked: list[tuple[int, int, str]] = []
     used = 0
     per_cap = max(400, budget // max(1, len(sources)) * 2)
@@ -150,7 +159,10 @@ def excerpts(sources: list[dict[str, Any]], query: str, budget: int) -> tuple[st
 
 
 def observed_excerpts(svc: Any, deck_id: str, sources: list[dict[str, Any]], query: str, budget: int) -> tuple[str, list[int]]:
-    """``excerpts`` unchanged; with knowledge.backend shadow/mopple the same query is also compared with Mopple in the background."""
+    """Use central ranking to prioritize sources inside the local excerpt budget."""
+    if sources and getattr(svc, "knowledge_backend", lambda: "local")() == "mopple":
+        ordered = svc.shadow.rank(query, deck_id, sources)
+        return excerpts(ordered, query, budget, ranked=ordered is not sources)
     started = time.perf_counter()
     text, ids = excerpts(sources, query, budget)
     observe = getattr(svc, "knowledge_observe", None)

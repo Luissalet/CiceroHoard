@@ -252,7 +252,7 @@ def test_the_backend_setting_is_validated(svc):
     assert svc.knowledge_backend() == "local"
     svc.update_settings({"knowledge_backend": "mopple"})
     knowledge = svc.status()["knowledge"]
-    assert knowledge["backend"] == "mopple" and knowledge["effective"] == "shadow" and "not built" in knowledge["note"]
+    assert knowledge["backend"] == "mopple" and knowledge["effective"] == "mopple" and knowledge["reads"] == 0
 
 
 def test_the_setting_over_http(client):
@@ -262,7 +262,22 @@ def test_the_setting_over_http(client):
     assert client.get("/api/status").json()["knowledge"]["effective"] == "shadow"
 
 
-def test_mopple_backend_behaves_as_shadow(svc):
+def test_mopple_ranks_current_deck_with_live_citations(svc):
+    d, ids = seed(svc)
+    rows = [{"id": sid, "text": text} for sid, text in zip(ids, ("First source", "Other source"))]
+    first, second = [f"hoard://cicero/source/{sid}" for sid in ids]
+    fake = FakeMopple(hits=[{"uri": first, "scope": {"project": "cicero:other"}}, {"uri": second, "text": "old"}])
+    use(svc, fake, backend="mopple")
+    text, chosen = generate.observed_excerpts(svc, d["id"], rows, "source", 16)
+    assert chosen == ids[1:] and text == f"[S{ids[1]}] Other source"
+    assert fake.calls[0]["project"] == "cicero:" + d["id"]
+    assert svc.status()["knowledge"]["reads"] == 1
+    fake.raises = TimeoutError()
+    assert generate.observed_excerpts(svc, d["id"], rows, "source", 16) == generate.excerpts(rows, "source", 16)
+    assert svc.status()["knowledge"]["fallbacks"] == 1
+
+
+def test_mopple_empty_falls_back(svc):
     d, _ids = seed(svc)
     before = outline(svc, d["id"])
     fake = FakeMopple()

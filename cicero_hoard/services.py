@@ -167,10 +167,10 @@ class Services:
         return self.shadow.summary(self.knowledge_backend())
 
     def knowledge_observe(self, deck_id: str, query: str, source_ids: list[int], local_ms: float) -> None:
-        """After a local excerpt retrieval. ``local`` (default): nothing else runs; ``shadow``/``mopple``: the same query goes to
+        """After a local excerpt retrieval. ``local`` (default): nothing else runs; ``shadow``: the same query goes to
         Mopple in the background, only to compare. Never raises, never waits."""
         try:
-            if self.knowledge_backend() in ("shadow", "mopple"):
+            if self.knowledge_backend() == "shadow":
                 self.shadow.submit(query, deck_id, [str(i) for i in source_ids], local_ms)
         except Exception as error:  # noqa: BLE001
             log.warning("shadow submit skipped: %s", type(error).__name__)

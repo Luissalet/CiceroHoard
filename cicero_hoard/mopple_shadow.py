@@ -1,7 +1,7 @@
 """Shadow comparison of the source excerpt retrieval against Mopple's Hoard (the family's central memory).
 
 ``knowledge.backend`` is ``local`` (default: nothing here runs), ``shadow`` (the local excerpts are used unchanged and the same question
-is asked to Mopple in a background worker, only to compare) or ``mopple`` (not built yet: behaves as ``shadow``).
+is asked to Mopple in a background worker, only to compare) or ``mopple`` (rank the current project sources through central recall).
 The comparison log holds ids, counts, a query digest and timings only, never source text, titles or the query itself."""
 
 from __future__ import annotations
@@ -44,8 +44,7 @@ def source_id_of(uri: Any) -> Optional[str]:
 
 
 def effective(backend: str) -> str:
-    """What actually answers and is compared: ``mopple`` is not built, so it shadows."""
-    return "local" if backend not in BACKENDS else ("shadow" if backend == "mopple" else backend)
+    return backend if backend in BACKENDS else "local"
 
 
 def query_digest(query: str) -> str:
@@ -77,9 +76,35 @@ class Shadow:
         self._thread: Optional[threading.Thread] = None
         self._closed = False
         self._lines: Optional[int] = None
-        self._stats = {"comparisons": 0, "overlap_sum": 0.0, "errors": 0, "dropped": 0, "last_error": "", "reachable": None}
+        self._stats = {"reads": 0, "fallbacks": 0, "comparisons": 0, "overlap_sum": 0.0, "errors": 0, "dropped": 0, "last_error": "", "reachable": None}
 
     # ------------------------------------------------------------------ request side (never blocks, never raises)
+    def rank(self, query: str, scope_id: str, sources: list[dict]) -> list[dict]:
+        """Prioritize known sources from this project, preserving fresh local evidence and citations."""
+        if not query.strip() or not sources or not scope_id:
+            return sources
+        project = PROJECT_PREFIX + str(scope_id)
+        try:
+            envelope = self._recall(query, FETCH_MAX, self._timeout_s, project)
+            hits = _hits(envelope) if envelope.get("ok") else None
+        except Exception:
+            hits = None
+        positions = {}
+        allowed = {str(source["id"]) for source in sources}
+        for hit in hits or ():
+            scope = hit.get("scope", {})
+            if not isinstance(scope, dict) or scope.get("project", project) != project:
+                continue
+            sid = source_id_of(hit.get("uri"))
+            if sid in allowed:
+                positions.setdefault(sid, len(positions))
+        with self._lock:
+            self._stats["reachable"] = hits is not None
+            self._stats["reads" if positions else "fallbacks"] += 1
+        if not positions:
+            return sources
+        return sorted(sources, key=lambda source: positions.get(str(source["id"]), len(positions)))
+
     def submit(self, query: str, scope_id: str, local_ids: list[str], local_ms: float) -> bool:
         try:
             job = {"query": str(query), "scope_id": str(scope_id), "local": [str(i) for i in local_ids], "local_ms": round(local_ms, 1),
@@ -231,5 +256,5 @@ class Shadow:
                "mean_overlap": round(s["overlap_sum"] / done, 4) if done > 0 else None, "errors": s["errors"],
                "last_error": s["last_error"], "mopple_reachable": s["reachable"], "dropped": s["dropped"]}
         if backend == "mopple":
-            out["note"] = "mopple answers are not built yet: behaves as shadow (local answers)"
+            out.update(reads=s["reads"], fallbacks=s["fallbacks"])
         return out
