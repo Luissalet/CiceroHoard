@@ -397,6 +397,37 @@ def test_themes_and_settings(client):
 
 # ---------------- agent bridge ----------------
 
+def test_link_health_works_without_a_database_or_models(client, monkeypatch):
+    from cicero_hoard import __version__
+
+    class TokenOnly:
+        token = client.svc.token
+
+        def __getattr__(self, name):
+            pytest.fail(f"Health accessed service attribute {name}")
+
+    from cicero_hoard.hoard_link import family, skills
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Health must not report events or refresh skills")
+
+    monkeypatch.setattr(family, "record_call", forbidden)
+    monkeypatch.setattr(skills.Shelf, "refresh_soon", forbidden)
+    monkeypatch.setattr(client.app.state, "services", TokenOnly())
+    headers = {"Authorization": f"Bearer {TokenOnly.token}"}
+    rows = client.get("/api/agent/tools", headers=headers).json()["tools"]
+    probe = next(row for row in rows if row["name"] == "cicero_link_health")
+    assert probe["annotations"]["readOnlyHint"] is True
+    assert not probe["inputSchema"].get("required")
+    request = {"name": probe["name"], "arguments": {}}
+    assert client.post("/api/agent/call", json=request).status_code == 401
+    assert client.post("/api/agent/call", json={**request, "arguments": {"unexpected": True}},
+                       headers=headers).status_code == 400
+    response = client.post("/api/agent/call", json=request, headers=headers)
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "app": "cicero", "version": __version__}
+
+
 def test_agent_endpoints_require_the_token(client):
     tools = client.get("/api/agent/tools").json()
     assert sorted(tool["name"] for tool in tools["tools"]) == sorted(tool.name for tool in agent_tools.TOOLS)

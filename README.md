@@ -171,3 +171,5 @@ python -m pytest -q
 ```
 
 The tests use stand-ins for the model and image studio. The real browser PDF test is skipped when no compatible browser is available. Licence: see [LICENSE](LICENSE).
+
+The read-only `cicero_link_health` tool takes no arguments. It returns the app ID and version through the authenticated HTTP tool call without reading decks or models.

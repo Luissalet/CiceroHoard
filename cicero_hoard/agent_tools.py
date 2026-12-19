@@ -7,6 +7,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from . import APP_ID, __version__
 from . import decks as store
 from . import generate as gen
 from . import images as images_mod
@@ -1036,6 +1037,8 @@ def run_deck_visual_review(svc: Services, a: VisualReviewArgs) -> dict:
 
 
 TOOLS: list[Tool] = [
+    Tool("cicero_link_health", "Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.",
+         Empty, _ann(True), lambda svc, args: {"ok": True, "app": APP_ID, "version": __version__}),
     Tool("cicero_status",
          "Health and counts: decks, sources, slides, exports; model and PDF availability. Estado de Cicero.\n"
          "Sinónimos: estado, salud, ¿funciona?, modelo disponible.\nKeywords: status, health, counts.",

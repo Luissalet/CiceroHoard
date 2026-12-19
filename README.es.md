@@ -171,3 +171,5 @@ python -m pytest -q
 ```
 
 Las pruebas usan sustitutos para el modelo y el estudio de imágenes. La prueba de PDF con navegador real se omite si no hay un navegador compatible. Licencia: véase [LICENSE](LICENSE).
+
+La herramienta de solo lectura `cicero_link_health` acepta una llamada HTTP autenticada sin argumentos. Devuelve el ID y la versión de la app sin consultar las presentaciones ni los modelos.

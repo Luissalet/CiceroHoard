@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from . import APP_ID, SERVICE, __version__
 from .api import ROUTERS
 from .api.family_related import router as related_router
+from .api.agent import route_link_health
 from .config import Config
 from .hoard_link import fam_open, family
 from .hoard_link.agentkit import format_issues, issues_of
@@ -42,6 +43,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     app.state.config = config
     family.configure(APP_ID, str(config.data_dir), token_file=str(config.token_path))
 
+    app.middleware("http")(route_link_health)
     install_guard(app, port_getter=lambda: config.port, allowed_env="CICERO_ALLOWED_HOSTS", allowed_hosts=config.allowed_hosts)
     install_error_handlers(app)  # one {"error", "code"} envelope: HTTP errors, validation, CiceroError/NotFound/Refused (AppError), 500
 
