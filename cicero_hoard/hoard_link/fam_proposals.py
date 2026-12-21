@@ -455,6 +455,8 @@ class Proposals:
         self._rehearse: Callable[[str], bool] = lambda name: False
         self._covers: Optional[tuple[str, ...]] = None
         self._things: Optional[Callable[..., Iterable[str]]] = None
+        self._creates: dict[str, str] = {}
+        self._undoing: Any = None
         self._translate: Optional[Callable[[Any, str, dict], Any]] = None
         self._says: Optional[Callable[[str, dict], str]] = None
 
@@ -490,14 +492,16 @@ class Proposals:
     def tools(self, tools: Union[Sequence[Any], Mapping[str, Any]] = (), *, call: Optional[Callable[[Any, str, dict], Any]] = None,
               rehearse: Union[Iterable[str], Callable[[str], bool]] = (), covers: Optional[Iterable[str]] = None,
               things: Optional[Callable[..., Iterable[str]]] = None, propose: Optional[Callable[[Any, str, dict], Any]] = None,
-              says: Optional[Callable[[str, dict], str]] = None) -> None:
+              says: Optional[Callable[[str, dict], str]] = None, creates: Optional[Mapping[str, str]] = None) -> None:
         """The app's tools for the interceptor. ``call(ctx, name, arguments)`` runs one (uncapped). ``rehearse`` names those
         that write nothing but the app's database. ``covers``: the tables ``load`` reflects (``*`` allowed); a rehearsal that
         writes elsewhere is stored as a whole call instead of losing it. ``things(name, arguments, result)`` lists the
         addresses a call touches (``result`` is None before it runs). ``propose(ctx, name, arguments)`` may say itself which
         changes a call means, for an app that cannot rehearse: a list as for :meth:`add`, or ``{"uri", "changes"}``; None
         leaves the call to the rest. ``says(name, arguments)`` words a call stored whole for the person ("" keeps the first
-        line of the tool's description). An app wired with ``family.install_fastapi(proposals=...)`` leaves ``tools`` and
+        line of the tool's description). ``creates`` says which tools make a whole thing and of which type
+        (``{"deck_create": "deck"}``), so that undoing one takes that thing away (:mod:`hoard_link.fam_undo`). An app wired
+        with ``family.install_fastapi(proposals=...)`` leaves ``tools`` and
         ``call`` out: they are its ``/api/agent/<tool>`` routes."""
         self._listed = dict(tools) if isinstance(tools, Mapping) else {t.name: t for t in tools}
         self._call = call if call is not None else self._call
@@ -505,6 +509,16 @@ class Proposals:
         self._rehearse = names if callable(names) else (lambda name: name in names)
         self._covers = tuple(covers) if covers is not None else None
         self._things, self._translate, self._says = things, propose, says
+        self._creates = dict(creates or {})
+
+    @property
+    def changes(self) -> Any:
+        """What the agents changed in these things, and undoing it (:class:`hoard_link.fam_undo.Changes`)."""
+        with self._lock:
+            if self._undoing is None:
+                from .fam_undo import Changes
+                self._undoing = Changes(self.data_dir, app=self.app, proposals=self, clock=self.clock)
+            return self._undoing
 
     def wire(self, found: Callable[[], dict[str, Any]], call: Callable[[Any, str, dict], Any]) -> None:
         """The tools and the way to run them when the app did not give its own (``family.install_fastapi``)."""
@@ -565,9 +579,9 @@ class Proposals:
             raise
         return MISSING if doc is None else _plain(doc)
 
-    def read(self, uri: str, path: str = "", *, offset: int = 0, limit: int = 200) -> dict[str, Any]:
+    def read(self, uri: str, path: str = "", *, offset: int = 0, limit: int = 200, whole: bool = False) -> dict[str, Any]:
         """The thing as its changes address it. Without ``path``, its tables (lists whose rows have an id), a few places and,
-        if it is short, the document; with the ``path`` of a table, a page of its rows; with any other, the value there."""
+        if it is short or with ``whole``, the document; with the ``path`` of a table, a page of its rows; with any other, the value there."""
         kind, ident = self._kind_of(uri)
         doc = self.document(uri)
         if doc is MISSING:
@@ -579,7 +593,7 @@ class Proposals:
         parts = split_path(path)
         if not parts:
             tables = tables_in(doc)
-            if is_items(doc) or len(json.dumps(doc, ensure_ascii=False, default=str)) > DOCUMENT_CHARS:
+            if not whole and (is_items(doc) or len(json.dumps(doc, ensure_ascii=False, default=str)) > DOCUMENT_CHARS):
                 return {**out, "tables": tables, "places": _places(doc)}
             return {**out, "tables": tables, "places": _places(doc), "document": doc}
         value = walk(doc, parts)
@@ -700,6 +714,21 @@ class Proposals:
             if changes:
                 self._add(pid, changes)
         return self.get(pid, check=False)
+
+    def toward(self, uri: str, document: Any, request: str, *, title: str = "", agent: str = "") -> dict[str, Any]:
+        """Propose what turns the thing as it is now into ``document`` (the same thing read by :meth:`document` at another
+        moment, for example in a backup): one change per difference, ready to decide. Nothing to change opens none."""
+        kind, ident = self._kind_of(uri)
+        uri, after = _uri(self.app, kind.name, ident), _plain(document)
+        with self._lock:
+            base = self.document(uri)
+            steps = [] if base is MISSING else diff(base, after)
+            if base is not MISSING and not steps:
+                return {"ok": True, "empty": True, "proposal": None}
+            pid = self.open(uri, request, title=title, agent=agent, bind=False)["id"]
+            with self.db.tx():
+                self._fold(pid, {uri: steps}, {uri: base}, {uri: after}, "")
+            return self.ready(pid)
 
     def add(self, pid: str, changes: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         """Add changes written by hand: ``{path, after | op: "delete" | op: "insert", quote?, reason, depends_on?, ref?}``.
@@ -992,7 +1021,7 @@ class Proposals:
         if wanted in (None, "", []):
             return []
         if wanted == "all":
-            return [c for c in changes if c["status"] == PENDING]
+            return [c for c in changes if c["status"] in ((PENDING,) if PENDING in statuses else statuses)]
         out = []
         for one in wanted if isinstance(wanted, (list, tuple)) else [wanted]:
             found = next((c for c in changes if c["id"] == str(one) or str(c["n"]) == str(one)), None)
@@ -1261,20 +1290,35 @@ class Proposals:
                           if i in by_id and by_id[i]["status"] in (KEPT, DISCARDED)]
             else:
                 chosen = [c for c in self._pick(rows, changes, (KEPT, DISCARDED))]
-            more = []
-            for change in chosen:                                  # what rests on a kept change goes with it
-                if change["status"] == KEPT:
-                    more += [c for c in rows if change["id"] in c["depends_on"] and c["status"] == KEPT and c not in chosen and c not in more]
+            more: list[dict[str, Any]] = []
+            reach = [c for c in chosen if c["status"] == KEPT]
+            while reach:                                           # what rests on a kept change goes with it, and so on
+                change = reach.pop()
+                found = [c for c in rows if change["id"] in c["depends_on"] and c["status"] == KEPT and c not in chosen and c not in more]
+                more += found
+                reach += found
             result: dict[str, Any] = {"ok": True, "undone": [], "also_undone": [], "conflicts": []}
-            for change in reversed(_ordered([*chosen, *more], by_id)):
-                if change["status"] == KEPT:
-                    try:
-                        self._take_back(change, rows)
-                    except AppError as error:
-                        result["conflicts"].append({"id": change["id"], "code": error.code, "error": error.message})
-                        continue
-                self._save(change, status=PENDING, stale_reason=None, current=None, applied=None, decided_ts=None, decided_by=None)
-                result["also_undone" if change in more else "undone"].append(change["id"])
+            firm: list[dict[str, Any]] = []
+            left, size = list(reversed(_ordered([*chosen, *more], by_id))), None
+            also = {c["id"] for c in more}
+            while left and (size is None or len(left) < size):     # one that does not fit may fit once the others are back
+                size, again, result["conflicts"] = len(left), [], []
+                for change in left:
+                    if change["status"] == KEPT:
+                        try:
+                            self._take_back(change, rows)
+                        except AppError as error:
+                            said = {"id": change["id"], "code": error.code, "error": error.message}
+                            if change["op"] == "call":
+                                firm.append(said)
+                            else:
+                                result["conflicts"].append(said)
+                                again.append(change)
+                            continue
+                    self._save(change, status=PENDING, stale_reason=None, current=None, applied=None, decided_ts=None, decided_by=None)
+                    result["also_undone" if change["id"] in also else "undone"].append(change["id"])
+                left = again
+            result["conflicts"][:0] = firm
             if last is not None and not result["conflicts"]:
                 self.db.execute("UPDATE decisions SET undone = 1 WHERE id = ?", (last["id"],))
             self._refresh(pid)
@@ -1886,9 +1930,13 @@ def install_fastapi(app: Any, proposals: Union[Proposals, Callable[[], Proposals
         return await asyncio.to_thread(answer, lambda proposals: proposals.get(request.path_params["pid"]))
 
     async def document(request: Any) -> Any:
+        if request.method == "POST":
+            body = await body_of(request)
+            return await asyncio.to_thread(answer, lambda proposals: proposals.toward(
+                str(body.get("uri") or ""), body.get("document"), str(body.get("request") or ""), title=str(body.get("title") or ""), agent=str(body.get("agent") or "")))
         q = request.query_params
         offset, limit = (int(v) if (v := q.get(k) or "").isdigit() else d for k, d in (("offset", 0), ("limit", 200)))
-        return await asyncio.to_thread(answer, lambda proposals: proposals.read(q.get("uri") or "", q.get("path") or "", offset=offset, limit=limit))
+        return await asyncio.to_thread(answer, lambda proposals: proposals.read(q.get("uri") or "", q.get("path") or "", offset=offset, limit=limit, whole=q.get("whole") == "1"))
 
     async def act(request: Any) -> Any:
         pid, verb, body = request.path_params["pid"], request.path_params["verb"], await body_of(request)
@@ -1917,8 +1965,8 @@ def install_fastapi(app: Any, proposals: Union[Proposals, Callable[[], Proposals
     routes = getattr(getattr(app, "router", None), "routes", None)
     count = len(routes) if isinstance(routes, list) else 0
     app.add_route(path, index, methods=["GET", "POST"], include_in_schema=False)
+    app.add_route(path + "/document", document, methods=["GET", "POST"], include_in_schema=False)
     app.add_route(path + "/blob/{sha}", blob, methods=["GET"], include_in_schema=False)
-    app.add_route(path + "/document", document, methods=["GET"], include_in_schema=False)
     app.add_route(path + "/{pid}", one, methods=["GET"], include_in_schema=False)
     app.add_route(path + "/{pid}/{verb}", act, methods=["POST"], include_in_schema=False)
     if script:

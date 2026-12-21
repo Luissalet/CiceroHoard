@@ -29,6 +29,7 @@ which serves ``GET /api/family/things``, ``/api/family/things/preview``, ``/api/
 from __future__ import annotations
 
 import csv
+import functools
 import hashlib
 import inspect
 import json
@@ -42,7 +43,6 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
-from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 from urllib.parse import quote, unquote
@@ -157,6 +157,7 @@ NEEDS = ("model", "gpu", "internet")
 BLOCKS = ("image", "gallery", "text", "code", "table", "audio", "video", "mesh", "document", "colors", "facts", "link", "place")
 MAX_TEXT, MAX_ROWS, MAX_IMAGES, MAX_PEAKS, MAX_FACTS = 6000, 50, 24, 400, 12
 MAX_THINGS, DEFAULT_THINGS = 500, 100
+MAX_ALL = 20_000                  # ``all=1``: the search index of the Hub asks once a day for everything there is
 
 #: The vocabulary as the Node twin and the pages read it (``js/hoard-commons/family-materials.json``, generated).
 VOCABULARY_JSON = json.dumps({
@@ -166,11 +167,15 @@ VOCABULARY_JSON = json.dumps({
 }, ensure_ascii=False, indent=1) + "\n"
 
 
-@lru_cache(maxsize=4096)
 def split_type(value: Any) -> tuple[str, str]:
     """``("mesh", "stl")`` of ``"mesh/stl"``, ``("mesh", "")`` of ``"mesh"``; ValueError when it is not in the
     vocabulary (an unknown format of a known type is kept: formats grow, types do not)."""
-    text = str(value or "").strip().lower()
+    return _split_type(str(value or ""))
+
+
+@functools.lru_cache(maxsize=4096)
+def _split_type(value: str) -> tuple[str, str]:
+    text = value.strip().lower()
     kind, _, fmt = text.partition("/")
     if kind not in TYPES or not re.fullmatch(r"[a-z0-9][a-z0-9+._-]{0,30}|", fmt):
         raise ValueError(f"unknown material: {value!r}")
@@ -181,11 +186,11 @@ def is_type(value: Any) -> bool:
     try:
         split_type(value)
         return True
-    except (ValueError, TypeError):
+    except ValueError:
         return False
 
 
-@lru_cache(maxsize=16384)
+@functools.lru_cache(maxsize=16384)
 def fits(have: str, want: str) -> bool:
     """Whether a material ``have`` can go where ``want`` is asked, as it is or by kinship (``deck/pdf`` where
     ``document/pdf`` is asked). ``mesh`` takes any mesh; a ``have`` with no format only fits a ``want`` with none."""
@@ -235,7 +240,7 @@ def is_textual(type_: str) -> bool:
 # ---------------------------------------------------------------------------------------------------------------------
 CONTENT_MARKS = frozenset({"path", "text", "url", "json"})
 THING_MARKS = frozenset({"uri", "origin"})
-MARKS = CONTENT_MARKS | THING_MARKS | {"id", "revision", "title", "name", "type", "format", "into", "project", "lang", "folder", "job"}
+MARKS = CONTENT_MARKS | THING_MARKS | {"id", "revision", "title", "name", "type", "format", "into", "project", "lang", "job"}
 _WHOLE = re.compile(r"^\$([a-z_]+)(\?)?$")
 _INSIDE = re.compile(r"\$\{([a-z_]+)\}")
 _DROP = object()
@@ -304,6 +309,7 @@ def pick(answer: Any, path: Any) -> Any:
 # the manifest
 # ---------------------------------------------------------------------------------------------------------------------
 _KIND = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+_NOT_IN_NAMES = re.compile(r'[<>:|?*/\\\\\"\x00-\x1f]+')                # what a file name cannot hold
 _KINDS_ENTRY = re.compile(r"^[a-z0-9][a-z0-9_-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
 _PLACES = ("path", "text", "url", "json", "uri", "id")
 
@@ -466,7 +472,6 @@ def _entry(row: Any, side: str, kinds: dict[str, dict[str, Any]]) -> tuple[Optio
         bad.append(f"needs can hold {', '.join(NEEDS)}")
     entry["outside"] = row.get("outside") is True
     entry["reads"] = [p for p in _list(row.get("reads")) if isinstance(p, str)]      # parts of a character it shows (fam_world)
-    entry["uses"] = [str(u) for u in _list(row.get("uses")) if isinstance(u, str) and u]
     entry["asks"] = []
     for a in _list(row.get("asks")):
         label = _both(a.get("label")) if isinstance(a, dict) else None
@@ -1012,7 +1017,7 @@ class Provider:
 
     async def things(self, params: dict[str, str]) -> tuple[int, dict[str, Any]]:
         try:
-            limit = max(1, min(MAX_THINGS, int(params.get("limit") or DEFAULT_THINGS)))
+            limit = max(1, min(MAX_ALL if params.get("all") == "1" else MAX_THINGS, int(params.get("limit") or DEFAULT_THINGS)))
         except ValueError:
             limit = DEFAULT_THINGS
         head = {"ok": True, "v": VERSION, "app": self.app}
@@ -1110,7 +1115,8 @@ class Provider:
         row = await self.one(ref) or {}
         title = got.get("title") or row.get("title") or ref.id
         type_ = got.get("type") or chosen
-        name = got.get("name") or f"{re.sub(r'[<>:|?*/\\\\\"\x00-\x1f]+', ' ', str(title)).strip()[:120] or 'material'}.{suffix_of(type_)}"
+        stem = _NOT_IN_NAMES.sub(" ", str(title)).strip()[:120] or "material"
+        name = got.get("name") or f"{stem}.{suffix_of(type_)}"
         out = {"ok": True, "v": VERSION, "uri": ref.uri, "revision": got.get("revision") or row.get("revision"), "type": type_, "title": title,
                "name": name, "src": f"{MATERIAL_PATH}?uri={quote(ref.uri, safe='')}&type={quote(chosen, safe='')}&raw=1"}
         if got.get("path"):
