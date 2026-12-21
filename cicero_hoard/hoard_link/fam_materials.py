@@ -42,6 +42,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 from urllib.parse import quote, unquote
@@ -165,6 +166,7 @@ VOCABULARY_JSON = json.dumps({
 }, ensure_ascii=False, indent=1) + "\n"
 
 
+@lru_cache(maxsize=4096)
 def split_type(value: Any) -> tuple[str, str]:
     """``("mesh", "stl")`` of ``"mesh/stl"``, ``("mesh", "")`` of ``"mesh"``; ValueError when it is not in the
     vocabulary (an unknown format of a known type is kept: formats grow, types do not)."""
@@ -179,10 +181,11 @@ def is_type(value: Any) -> bool:
     try:
         split_type(value)
         return True
-    except ValueError:
+    except (ValueError, TypeError):
         return False
 
 
+@lru_cache(maxsize=16384)
 def fits(have: str, want: str) -> bool:
     """Whether a material ``have`` can go where ``want`` is asked, as it is or by kinship (``deck/pdf`` where
     ``document/pdf`` is asked). ``mesh`` takes any mesh; a ``have`` with no format only fits a ``want`` with none."""
