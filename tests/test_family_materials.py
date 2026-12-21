@@ -55,6 +55,20 @@ def test_decks_are_listed_shown_and_exported(client):
     assert client.get("/api/family/things/preview", params={"uri": "hoard://cicero/deck/nada"}).status_code == 404
 
 
+def test_what_the_manifest_says_comes_out_is_in_the_answer(client, monkeypatch):
+    from cicero_hoard.agent_tools import TOOLS
+    from cicero_hoard.markdown_import import create
+    svc = client.svc
+    svc._visual_measure_fn = _draw
+    deck_id = create(svc, MARKDOWN, "Consejo")["deck_id"]
+    kept = type(svc).export
+    monkeypatch.setattr(type(svc), "export", lambda self, deck, fmt, **_: kept(self, deck, "md"))     # laying out the sheets needs a browser
+    for entry in fm.read_declaration(_manifest())["delivers"]:
+        tool = next(t for t in TOOLS if t.name == entry["tool"])
+        answer = tool.run(svc, tool.input_model(**fm.fill(entry["args"], {"id": deck_id})))
+        assert Path(fm.pick(answer, entry["gives"][0]["path"])).is_file(), entry["tool"]
+
+
 def test_a_theme_is_a_style(client):
     svc = client.svc
     from cicero_hoard import custom_themes, themes

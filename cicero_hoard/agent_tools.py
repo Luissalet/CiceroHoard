@@ -779,8 +779,13 @@ class PdfHandoutArgs(DeckIdArgs, PdfHandoutBody):
     pass
 
 
+def _with_path(svc: Services, export: dict) -> dict:
+    """The export and where its file is, for whoever takes it on."""
+    return {**export, "path": str(store.export_file(svc, export["id"])[0].resolve())}
+
+
 def run_pdf_handout(svc: Services, args: PdfHandoutArgs) -> dict:
-    return svc.export(args.deck_id, "pdf", slides_per_page=args.slides_per_page)
+    return _with_path(svc, svc.export(args.deck_id, "pdf", slides_per_page=args.slides_per_page))
 
 
 class PdfBookletArgs(DeckIdArgs, PdfBookletBody):
@@ -802,7 +807,7 @@ def preview_booklet(svc: Services, args: PdfBookletArgs) -> dict:
 
 
 def run_pdf_booklet(svc: Services, args: PdfBookletArgs) -> dict:
-    return svc.export(args.deck_id, "pdf", slide_ids=args.slide_ids, booklet={"binding": args.binding, "flip": args.flip})
+    return _with_path(svc, svc.export(args.deck_id, "pdf", slide_ids=args.slide_ids, booklet={"binding": args.binding, "flip": args.flip}))
 
 
 class HandoutArgs(BaseModel):
