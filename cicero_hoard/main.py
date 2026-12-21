@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import APP_ID, SERVICE, __version__
+from . import APP_ID, SERVICE, __version__, family_materials
 from .api import ROUTERS
 from .api.family_related import router as related_router
 from .api.agent import route_link_health
@@ -71,6 +71,8 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     # «Enlaces de la familia»: hoard:// URIs written in the brief, the sources and the speaker notes open the exact place
     # in the app that owns them (resolve/describe/open relayed with Cicero's token; /api/family/uri-links.js).
     fam_open.install_fastapi(app)
+    # The presentations and themes, looked at and taken out by the rest of the family (/api/family/things, /material).
+    family_materials.install(app)
 
     install_pwa(app, name="Cicero's Hoard", short_name="Cicero", theme="#4a1520", background="#2a0c13", cache="cicero-hoard-assets",
                 lang="es", static_dir=STATIC_DIR, version=__version__)

@@ -410,6 +410,14 @@ until `start: true` is sent), `GET /api/family/open/describe?uri=` gives its tit
 type without it), and `GET /api/family/uri-links.js` serves the page's script. A malformed URI is
 `400 {ok: false, reason: "bad_uri"}`; only the URI is sent, never the text around it.
 
+«Things of the family» (the presentations and saved themes, for the other apps and the hub) uses the shared
+`hoard_link.fam_materials`: `GET /api/family/things?since=&q=&limit=&type=&kind=&uri=` lists them newest first with their
+revision; `GET /api/family/things/preview?uri=` answers what is in one (pictures of its slides, drawn in the background
+and kept per state of the deck, and their titles; a theme, its colours and fonts), with its pictures at
+`GET /api/family/things/asset?uri=&n=`; and `GET /api/family/material?uri=&type=` exports it (`deck/pptx`,
+`document/pdf`, `page/html`, `text/markdown`, `image/png`; a theme, `style/json`), reusing the file already made for the
+deck as it is. `raw=1` answers the bytes. What Cicero takes from other apps is in `x-family.materials` of the manifest.
+
 `GET /manifest.webmanifest` and `GET /sw.js` serve the installable app. Any other path that is not under `/api/` is
 served from `cicero_hoard/static` (the built client), falling back to `index.html`; when the client is not built the
 answer is 503 `{"error": ...}`.
