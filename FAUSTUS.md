@@ -1,3 +1,12 @@
+
+## Proponer cambios sin tocar la presentación
+
+Llama a `proposal_open` con `uri: "hoard://cicero/deck/<id>"` y lo que se ha pedido. Desde ahí, `deck_update`, `slide_update`,
+`slide_edit_text`, `slide_add`, `slides_add`, `slide_delete`, `slides_reorder`, `slides_move`, `slide_revert` y
+`deck_rehearsal_notes` no escriben: quedan como cambios sueltos, y `deck_get` y `slide_get` enseñan la presentación con ellos
+puestos. Las demás herramientas de escritura se guardan enteras y se harán si se conservan. Termina con `proposal_ready` y una
+frase. `proposal_add` añade un cambio a mano, por ejemplo `{"path": "slides/<id>/notes", "quote": "un 12 %", "after": "un 9 %"}`.
+La persona conserva o descarta cada uno en **Diapositivas**; `proposal_decide` es para cuando te diga ella cuáles.
 # Cicero para Faustus
 
 El puente MCP de Cicero permite crear, leer, editar, revisar y exportar presentaciones. Consulta el catálogo de herramientas de la instancia para conocer sus argumentos y los formatos disponibles.

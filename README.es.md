@@ -13,6 +13,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 ## Qué hace
 
 ### Presentaciones, fuentes y diapositivas
+- **Decidir cambio a cambio lo que propone un agente.** Un agente trabaja sobre la presentación sin tocarla: lo que cambia queda aparte. En **Diapositivas** ves cada cambio en la diapositiva y junto a su campo, con lo de antes, lo nuevo y el motivo, y lo conservas o lo descartas. Con el teclado, J y K pasan de uno a otro, A conserva, X descarta y Z deshace. Si has editado ese campo mientras tanto, el cambio caduca y tu texto se queda.
 - **Comparar revisiones.** Desde el historial puedes ver una diapositiva guardada junto a la actual y leer las notas de las dos antes de restaurar una versión.
 - **Biblioteca.** Busca por título, filtra por estado y retoma la última diapositiva que abriste en este navegador. Fija las presentaciones para verlas primero o mostrar solo las fijadas.
 - **Memoria central.** Publica o actualiza desde la biblioteca una ficha con la dirección de la presentación, título, resumen del encargo, idioma y enlaces a las fuentes aportadas por la familia.

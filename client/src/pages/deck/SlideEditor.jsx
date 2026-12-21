@@ -145,6 +145,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
     return () => window.removeEventListener('cicero:context-request', context);
   }, [deckId, slide.id, slide.revision, dirty, draft]);
   const off = !!busy;
+  const place = (field) => ({ "data-proposal-path": `slides/${slide.id}/${field}` });      // what is proposed for a field shows beside it
   const approved = slide.status === "approved";
   const hasImage = draft.layout === "image_text" || draft.blocks.some((b) => b.type === "image");
   const set = (key) => (event) => setDraft({ ...draft, [key]: event.target.value });
@@ -270,20 +271,20 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
         {variants&&<div className="mb-3 flex flex-wrap gap-2">{variants.map(v=><div key={v.layout} className="flex gap-1"><button type="button" className="btn btn-sm" disabled={off} onClick={()=>setDraft({...draft,layout:v.layout})}>{t(`layout_${v.layout}`)}</button><a className="btn btn-icon" href={v.preview_url} target="_blank" rel="noreferrer" title={t('preview')} aria-label={`${t('preview')}: ${t(`layout_${v.layout}`)}`}><Eye size={16}/></a></div>)}</div>}
         <div className="space-y-3">
           <Field label={t("layout")}>
-            <select className="field" value={draft.layout} disabled={off} onChange={set("layout")}>
+            <select className="field" {...place("layout")} value={draft.layout} disabled={off} onChange={set("layout")}>
               {LAYOUTS.map((l) => <option key={l} value={l}>{t(`layout_${l}`)}</option>)}
             </select>
           </Field>
-          <Field label={t("slide_title")}><input ref={titleField} className="field" value={draft.title} disabled={off} onChange={set("title")} /></Field>
-          <Field label={t("slide_subtitle")}><input className="field" value={draft.subtitle} disabled={off} onChange={set("subtitle")} /></Field>
+          <Field label={t("slide_title")}><input ref={titleField} className="field" {...place("title")} value={draft.title} disabled={off} onChange={set("title")} /></Field>
+          <Field label={t("slide_subtitle")}><input className="field" {...place("subtitle")} value={draft.subtitle} disabled={off} onChange={set("subtitle")} /></Field>
         </div>
       </Section>
 
       <Section title={t("blocks")}>
-        <div className="space-y-2.5">
+        <div className="space-y-2.5" {...place("blocks")}>
           {draft.blocks.length === 0 && <p className="help">{t("blocks_empty")}</p>}
           {draft.blocks.map((block, i) => (
-            <div key={i} tabIndex={-1} ref={node => { blockEditors.current[i] = node; }}>
+            <div key={i} tabIndex={-1} {...place(`blocks/${block.id || `_${i}`}`)} ref={node => { blockEditors.current[i] = node; }}>
               <BlockEditor
                 block={block}
                 index={i}
@@ -310,7 +311,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       {hasImage && (
         <Section title={t("image_section")}>
           <Field label={t("image_prompt")} help={t("image_prompt_help")}>
-            <textarea className="field" rows={2} value={draft.image_prompt} disabled={off} onChange={set("image_prompt")} />
+            <textarea className="field" {...place("image_prompt")} rows={2} value={draft.image_prompt} disabled={off} onChange={set("image_prompt")} />
           </Field>
           <button type="button" className="btn mt-2" disabled={off} onClick={generateImage}>{t("image_generate")}</button>
           <p className="help mt-1">{t("image_generate_help")}</p>
@@ -320,7 +321,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
       <details className="border-t pt-3" style={{borderColor:'var(--line)'}}><summary>{t('data_section')}</summary><div className="mt-3"><DataPanel disabled={off||draft.blocks.length>=8} onInsert={result=>setDraft(prev=>({...prev,blocks:[...prev.blocks,blockToDraft(result.block)],sources:[...new Set([...prev.sources,...result.source_ids])]}))}/></div></details>
 
       <Section title={t("notes")}>
-        <textarea className="field" rows={5} value={draft.notes} disabled={off} aria-label={t("notes")} onChange={set("notes")} placeholder={t("notes_ph")} />
+        <textarea className="field" {...place("notes")} rows={5} value={draft.notes} disabled={off} aria-label={t("notes")} onChange={set("notes")} placeholder={t("notes_ph")} />
         <FamilyLinksOf text={draft.notes} label={t("family_links_in_notes")} />
       </Section>
       <LinkedData slide={slide} disabled={off||dirty}/>

@@ -24,7 +24,7 @@ def test_the_routes_are_installed_ahead_of_the_single_page_app(client):
     assert script.status_code == 200 and "javascript" in script.headers["content-type"]
     assert "hoardLinks" in script.text and "customElements" in script.text
     paths = [getattr(route, "path", "") for route in client.app.router.routes]
-    catch_all = next(i for i, path in enumerate(paths) if "{" in path and path.endswith(":path}"))
+    catch_all = next(i for i, path in enumerate(paths) if path.endswith(":path}") and not path.startswith("/api/"))
     for path in (fam_open.OPEN_PATH, fam_open.OPEN_PATH + fam_open.DESCRIBE_SUFFIX, fam_open.SCRIPT_PATH):
         assert paths.index(path) < catch_all, path
     bad = client.get(fam_open.OPEN_PATH, params={"uri": "not a uri"})

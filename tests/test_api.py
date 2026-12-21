@@ -402,6 +402,7 @@ def test_link_health_works_without_a_database_or_models(client, monkeypatch):
 
     class TokenOnly:
         token = client.svc.token
+        proposals = client.svc.proposals  # its tools are in the catalogue; listing them reads nothing
 
         def __getattr__(self, name):
             pytest.fail(f"Health accessed service attribute {name}")
@@ -429,8 +430,10 @@ def test_link_health_works_without_a_database_or_models(client, monkeypatch):
 
 
 def test_agent_endpoints_require_the_token(client):
+    from cicero_hoard.hoard_link.fam_proposals import COMMON_TOOLS
+
     tools = client.get("/api/agent/tools").json()
-    assert sorted(tool["name"] for tool in tools["tools"]) == sorted(tool.name for tool in agent_tools.TOOLS)
+    assert sorted(tool["name"] for tool in tools["tools"]) == sorted([*(tool.name for tool in agent_tools.TOOLS), *COMMON_TOOLS])
     assert tools["instructions"]
     assert client.post("/api/agent/call", json={"name": "deck_list"}).status_code == 401
     assert client.post("/api/agent/call", json={"name": "deck_list"}, headers={"Authorization": "Bearer wrong"}).status_code == 401

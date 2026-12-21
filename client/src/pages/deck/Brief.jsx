@@ -40,18 +40,18 @@ function BriefForm() {
 
   return (
     <form className="grid gap-3 md:grid-cols-2" onSubmit={save}>
-      <div className="md:col-span-2"><Field label={t("deck_title")}><input className="field" required maxLength={200} value={form.title} onChange={set("title")} /></Field></div>
+      <div className="md:col-span-2"><Field label={t("deck_title")}><input className="field" data-proposal-path="title" required maxLength={200} value={form.title} onChange={set("title")} /></Field></div>
       <div className="md:col-span-2"><Field label={t("deck_brief")} help={t("deck_brief_help")}><textarea className="field" rows={5} value={form.brief} onChange={set("brief")} /></Field><FamilyLinksOf text={form.brief} label={t("family_links_in_brief")} lang={lang} /></div>
-      <Field label={t("deck_audience")}><input className="field" value={form.audience} onChange={set("audience")} placeholder={t("deck_audience_ph")} /></Field>
-      <Field label={t("deck_tone")}><input className="field" value={form.tone} onChange={set("tone")} placeholder={t("deck_tone_ph")} /></Field>
+      <Field label={t("deck_audience")}><input className="field" data-proposal-path="audience" value={form.audience} onChange={set("audience")} placeholder={t("deck_audience_ph")} /></Field>
+      <Field label={t("deck_tone")}><input className="field" data-proposal-path="tone" value={form.tone} onChange={set("tone")} placeholder={t("deck_tone_ph")} /></Field>
       <Field label={t("deck_language")}>
-        <select className="field" value={form.language} onChange={set("language")}>
+        <select className="field" data-proposal-path="language" value={form.language} onChange={set("language")}>
           <option value="es">{t("lang_es")}</option>
           <option value="en">{t("lang_en")}</option>
         </select>
       </Field>
       <Field label={t("deck_slide_count")} help={t("deck_slide_count_help")}>
-        <input className="field num" type="number" min={3} max={40} required value={form.slide_count} onChange={set("slide_count")} />
+        <input className="field num" data-proposal-path="slide_count" type="number" min={3} max={40} required value={form.slide_count} onChange={set("slide_count")} />
       </Field>
       <div className="flex items-center gap-3 md:col-span-2">
         <button className="btn btn-primary" type="submit" disabled={!!busy || !dirty}>{t("save")}</button>

@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
 import { DeckContext } from "../components/deckContext.js";
 import { CopyFamilyAddress, FamilyRouteError, useFamilyArrival } from "../components/FamilyArrival.jsx";
+import { useProposalEvent, useProposalMarks, useProposals } from "../components/Proposals.jsx";
 import { Busy, Empty, Tabs, panelId, tabId } from "../components/ui.jsx";
 import { STATUS_CHIP } from "../format.js";
 import Brief from "./deck/Brief.jsx";
@@ -18,7 +19,7 @@ const TAB_COMPONENTS = { brief: Brief, outline: Outline, slides: Slides, review:
 const TAB_KEYS = Object.keys(TAB_COMPONENTS);
 
 export default function Deck({ deckId, tab, query }) {
-  const { t, notify, refresh } = useApp();
+  const { t, lang, notify, refresh } = useApp();
   const [deck, setDeck] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -28,6 +29,8 @@ export default function Deck({ deckId, tab, query }) {
   const busyRef = useRef(null);
   const dirtyRef = useRef(false);
   const headingRef = useRef(null);
+  const bodyRef = useRef(null);
+  const proposals = useProposals(deckId);
   const arrival = query.has("family") && !query.has("source") && !query.has("slide") ? query : null;
   useFamilyArrival(headingRef, arrival, deck?.title);
 
@@ -56,6 +59,9 @@ export default function Deck({ deckId, tab, query }) {
     window.addEventListener('cicero:copilot-updated', changed);
     return () => window.removeEventListener('cicero:copilot-updated', changed);
   }, [reload, notify, t]);
+  // A proposed change that is kept or taken back has already been written: read the presentation again.
+  useProposalEvent("applied", deckId, () => { if (!dirtyRef.current) void reload(); else notify(t("copilot_saved_changes")); });
+  useProposalMarks(bodyRef, deck ? deckId : "", lang);
 
   // One long operation at a time: buttons read `busy` and disable themselves.
   const run = useCallback(async (label, fn) => {
@@ -98,8 +104,8 @@ export default function Deck({ deckId, tab, query }) {
 
   const value = useMemo(() => ({
     deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, query, noteGenerator, confirmDiscard,
-    rehearsalOptions, setRehearsalOptions,
-  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions]);
+    rehearsalOptions, setRehearsalOptions, proposals,
+  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions, proposals]);
 
   const Body = TAB_COMPONENTS[active];
 
@@ -119,6 +125,7 @@ export default function Deck({ deckId, tab, query }) {
     { key: "lab", label: t("tab_lab") },
   ];
   const noModel = !deck.model_used && (deck.outline || []).length > 0;
+  const proposed = proposals?.pending.length || 0;
 
   return (
     <DeckContext.Provider value={value}>
@@ -151,6 +158,12 @@ export default function Deck({ deckId, tab, query }) {
           </div>
         </div>
         <Tabs tabs={tabs} active={active} onChange={changeTab} label={t("deck_sections")} />
+        {proposed > 0 && active !== "slides" && (
+          <p className="flex flex-wrap items-center gap-3 text-[13px]" role="status">
+            {proposed === 1 ? t("proposal_left_one") : t("proposal_left", { n: proposed })}
+            <button type="button" className="btn btn-sm" onClick={() => changeTab("slides")}>{t("proposal_see")}</button>
+          </p>
+        )}
         {deck.template && active !== "theme" && active !== "export" && <p className="help">{t("template_preview_help")}</p>}
         <Busy label={busy} />
         {error && (
@@ -159,7 +172,7 @@ export default function Deck({ deckId, tab, query }) {
             <button type="button" className="btn-link shrink-0" onClick={() => setError(null)}>{t("dismiss")}</button>
           </div>
         )}
-        <div role="tabpanel" id={panelId(active)} aria-labelledby={tabId(active)} tabIndex={-1} className="pt-1 outline-none">
+        <div ref={bodyRef} role="tabpanel" id={panelId(active)} aria-labelledby={tabId(active)} tabIndex={-1} className="pt-1 outline-none">
           <Body />
         </div>
       </div>

@@ -73,12 +73,15 @@ class Services:
         self.benchmark_locks={}
         self.benchmark_lock=threading.RLock()
         self.data_link_worker = Worker(self)
+        from . import proposals
+        self.proposals = proposals.build(self)  # what agents want to change, kept apart until the person decides
 
     # ---------------- lifecycle ----------------
     def start(self) -> None:
         self.data_link_worker.start()
 
     def stop(self) -> None:
+        self.proposals.close()
         self.shadow.close()
         self.data_link_worker.stop()
         self._close_link()

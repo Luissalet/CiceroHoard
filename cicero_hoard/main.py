@@ -15,7 +15,7 @@ from .api import ROUTERS
 from .api.family_related import router as related_router
 from .api.agent import route_link_health
 from .config import Config
-from .hoard_link import fam_open, family
+from .hoard_link import fam_known, fam_open, fam_proposals, family
 from .hoard_link.agentkit import format_issues, issues_of
 from .hoard_link.guard import install_guard
 from .hoard_link.service import health_router, install_error_handlers, install_pwa, install_spa
@@ -71,8 +71,12 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     # «Enlaces de la familia»: hoard:// URIs written in the brief, the sources and the speaker notes open the exact place
     # in the app that owns them (resolve/describe/open relayed with Cicero's token; /api/family/uri-links.js).
     fam_open.install_fastapi(app)
+    # what the central memory already knows about the presentation on screen, on top of its related items
+    fam_known.install_fastapi(app)
     # The presentations and themes, looked at and taken out by the rest of the family (/api/family/things, /material).
     family_materials.install(app)
+    # what agents propose to change in a presentation, kept or discarded one by one (/api/family/proposals...)
+    fam_proposals.install_fastapi(app, lambda: app.state.services.proposals)
 
     install_pwa(app, name="Cicero's Hoard", short_name="Cicero", theme="#4a1520", background="#2a0c13", cache="cicero-hoard-assets",
                 lang="es", static_dir=STATIC_DIR, version=__version__)

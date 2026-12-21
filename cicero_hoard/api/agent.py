@@ -54,4 +54,5 @@ router = make_agent_router(
     data_dir=lambda request: services(request).config.data_dir,
     tools=TOOLS,
     ctx_fn=lambda request: services(request),
+    proposals=lambda request: services(request).proposals,  # proposal_open... and any write «as a proposal»
 )

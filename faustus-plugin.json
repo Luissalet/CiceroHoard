@@ -160,6 +160,7 @@
       "panel": "/api/copilot/panel.js"
     },
     "open": [
+      {"uri": "hoard://cicero/deck/{id}", "locator": "proposal:{proposal}", "path": "/#/deck/{id}/slides?proposal={proposal}"},
       {"uri": "hoard://cicero/deck/{id}", "path": "/#/deck/{id}?family=1"},
       {"uri": "hoard://cicero/slide/{id}", "path": "/#/slide/{id}"},
       {"uri": "hoard://cicero/theme/{id}", "path": "/#/theme/{id}"},

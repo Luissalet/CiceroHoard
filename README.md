@@ -13,6 +13,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 ## What it does
 
 ### Decks, sources and slides
+- **Decide change by change on what an agent proposes.** An agent works on the presentation without touching it: what it changes is kept apart. In **Slides** you see each change on the slide and beside its field, with what was there, what is new and why, and you keep it or discard it. On the keyboard, J and K move between changes, A keeps, X discards and Z undoes. If you edited that field meanwhile, the change goes out of date and your text stays.
 - **Compare revisions.** See a saved slide beside the current slide and read both sets of speaker notes before restoring a version.
 - **Library.** Search by title, filter by status and resume the last slide you opened on this browser. Pin presentations to keep them first or filter the library to pinned items.
 - **Central memory.** Publish or update a presentation card from the library with its address, title, brief summary, language and source links.

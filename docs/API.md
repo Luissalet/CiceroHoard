@@ -418,6 +418,24 @@ and kept per state of the deck, and their titles; a theme, its colours and fonts
 `document/pdf`, `page/html`, `text/markdown`, `image/png`; a theme, `style/json`), reusing the file already made for the
 deck as it is. `raw=1` answers the bytes. What Cicero takes from other apps is in `x-family.materials` of the manifest.
 
+`POST /api/family/known` asks the central memory what it already knows about the thing on screen, `POST /api/family/known/note` keeps a
+note and `POST /api/family/known/settle` settles two values that disagree; `GET /api/family/known.js` is the page's script.
+
+`GET /api/family/theme.css` and `GET /api/family/fonts/{name}` serve the family's look, and `GET /api/family/gestures.js` with
+`GET /api/family/gestures/info` the shared gestures (look at a thing with the space bar, drag it, `Ctrl K`).
+
+Proposals (what an agent wants to change in a presentation, kept apart until the person keeps or discards each change) use the
+shared `hoard_link.fam_proposals`; `cicero_hoard/proposals.py` says how a presentation is read as a document and written.
+`GET /api/family/proposals?uri=hoard://cicero/deck/{id}` lists them, `POST /api/family/proposals` `{uri, request, changes?}` opens
+one, `GET /api/family/proposals/{pid}` reads it with its changes checked against the presentation as it is now, and
+`POST /api/family/proposals/{pid}/{verb}` adds to it, hands it over, decides, undoes or withdraws it (`changes`, `ready`,
+`decide` `{keep, discard}`, `undo` `{changes?}`, `withdraw`). `GET /api/family/proposals/document?uri=&path=` reads a presentation as
+its changes address it, `GET /api/family/proposals/blob/{sha}` serves a proposed file and
+`GET /api/family/proposals.js` the page's script. The places are `title`, `brief`, `audience`, `tone`, `language`,
+`slide_count`, `theme`, `slides/<id>` (a slide that is added or taken out), `slides/<id>/@after` (the slide before it),
+`slides/<id>/<field>` and `slides/<id>/blocks/<block>/<field>`; the bullets of a block are one text with a bullet per line.
+A slide's `preview.html?proposal=<id>` shows it with the waiting changes in place, also when the slide is only proposed.
+
 `GET /manifest.webmanifest` and `GET /sw.js` serve the installable app. Any other path that is not under `/api/` is
 served from `cicero_hoard/static` (the built client), falling back to `index.html`; when the client is not built the
 answer is 503 `{"error": ...}`.

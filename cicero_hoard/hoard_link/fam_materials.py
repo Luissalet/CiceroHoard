@@ -42,7 +42,6 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
-from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 from urllib.parse import quote, unquote
@@ -166,7 +165,6 @@ VOCABULARY_JSON = json.dumps({
 }, ensure_ascii=False, indent=1) + "\n"
 
 
-@lru_cache(maxsize=4096)
 def split_type(value: Any) -> tuple[str, str]:
     """``("mesh", "stl")`` of ``"mesh/stl"``, ``("mesh", "")`` of ``"mesh"``; ValueError when it is not in the
     vocabulary (an unknown format of a known type is kept: formats grow, types do not)."""
@@ -181,11 +179,10 @@ def is_type(value: Any) -> bool:
     try:
         split_type(value)
         return True
-    except (ValueError, TypeError):
+    except ValueError:
         return False
 
 
-@lru_cache(maxsize=16384)
 def fits(have: str, want: str) -> bool:
     """Whether a material ``have`` can go where ``want`` is asked, as it is or by kinship (``deck/pdf`` where
     ``document/pdf`` is asked). ``mesh`` takes any mesh; a ``have`` with no format only fits a ``want`` with none."""
@@ -465,7 +462,6 @@ def _entry(row: Any, side: str, kinds: dict[str, dict[str, Any]]) -> tuple[Optio
     if set(entry["needs"]) - set(NEEDS):
         bad.append(f"needs can hold {', '.join(NEEDS)}")
     entry["outside"] = row.get("outside") is True
-    entry["uses"] = [str(u) for u in _list(row.get("uses")) if isinstance(u, str) and u]
     entry["asks"] = []
     for a in _list(row.get("asks")):
         label = _both(a.get("label")) if isinstance(a, dict) else None
@@ -836,9 +832,9 @@ def _ffmpeg_peaks(path: str, buckets: int) -> Optional[tuple[float, list[float]]
     command = command or ([exe] if exe else None)
     if not command:
         return None
-    flags = {"creationflags": 0x08000000} if os.name == "nt" else {}
-    done = subprocess.run([*command, "-v", "error", "-i", path, "-ac", "1", "-ar", "2000", "-f", "s16le", "-"], stdin=subprocess.DEVNULL,
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, **flags)
+    from ._process import run_hidden
+    done = run_hidden([*command, "-v", "error", "-i", path, "-ac", "1", "-ar", "2000", "-f", "s16le", "-"], stdin=subprocess.DEVNULL,
+                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
     samples = array.array("h")
     samples.frombytes(done.stdout[:len(done.stdout) // 2 * 2])
     return (len(samples) / 2000.0, _peaks(samples, buckets, 32768.0)) if samples else None

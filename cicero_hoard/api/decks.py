@@ -343,8 +343,13 @@ def deck_preview(request: Request, deck_id: str, mode: str = 'stacked'):
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/preview.html", response_class=HTMLResponse)
-def slide_preview(request: Request, deck_id: str, slide_id: str):
-    return HTMLResponse(services(request).preview_html(deck_id, slide_id), headers=PREVIEW_HEADERS)
+def slide_preview(request: Request, deck_id: str, slide_id: str, proposal: str | None = None):
+    svc = services(request)
+    if proposal:  # how it would look with the changes that wait
+        document = svc.proposals.within(proposal, lambda branch: branch.preview_html(deck_id, slide_id))
+    else:
+        document = svc.preview_html(deck_id, slide_id)
+    return HTMLResponse(document, headers=PREVIEW_HEADERS)
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/revisions/{revision}/compare")
