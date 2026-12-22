@@ -345,7 +345,8 @@ def decks_check(request: Request, deck_id: str):
 @router.get("/decks/{deck_id}/cover.html", response_class=HTMLResponse)
 def deck_cover(request: Request, deck_id: str):
     """The first slide, or the title on its theme while there is none: what the library shows of each presentation."""
-    return HTMLResponse(services(request).cover_html(deck_id), headers=PREVIEW_HEADERS)
+    # Its address carries the date of the last change, so coming back to the library need not render it again.
+    return HTMLResponse(services(request).cover_html(deck_id), headers={**PREVIEW_HEADERS, "Cache-Control": "private, max-age=300"})
 
 
 @router.get("/decks/{deck_id}/preview.html", response_class=HTMLResponse)

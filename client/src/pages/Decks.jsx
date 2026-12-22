@@ -1,6 +1,7 @@
 import * as React from "react";
 import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
+import Cover from "../components/Cover.jsx";
 import Shell from "../components/Shell.jsx";
 import { familyAddress } from "../components/FamilyArrival.jsx";
 import { Busy, Empty, Field, Ic, Menu, Whole, useAsync } from "../components/ui.jsx";
@@ -147,7 +148,7 @@ function Board({ decks, chosen, onChoose, onOpen, w }) {
       {rows.rows.map((d) => (
         <button key={d.id} type="button" className="pieza" role="option" aria-selected={d.id === chosen} {...thing(d)}
           onClick={() => onChoose(d.id)} onDoubleClick={() => onOpen(d)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onOpen(d); } }}>
-          <span className="slide-frame slide-frame-inert block"><iframe loading="lazy" tabIndex={-1} aria-hidden="true" title="" src={`/api/decks/${encodeURIComponent(d.id)}/cover.html?v=${encodeURIComponent(d.updated_at)}`} /></span>
+          <Cover src={`/api/decks/${encodeURIComponent(d.id)}/cover.html?v=${encodeURIComponent(d.updated_at)}`} />
           <b>{d.title}</b>
           <small>{d.pinned && <Ic d="pin" />}{sizeOf(d, w)}{d.approved > 0 && `, ${say(w.ok, { n: d.approved })}`}</small>
         </button>
