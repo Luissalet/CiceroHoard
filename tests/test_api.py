@@ -402,6 +402,7 @@ def test_link_health_works_without_a_database_or_models(client, monkeypatch):
 
     class TokenOnly:
         token = client.svc.token
+        config = client.svc.config        # the folder of the shared agent journal
         proposals = client.svc.proposals  # its tools are in the catalogue; listing them reads nothing
 
         def __getattr__(self, name):
