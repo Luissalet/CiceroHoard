@@ -91,12 +91,26 @@ For outline and slide generation, Cicero reads source documents locally and send
 
 Requires Python 3.11+. Install Node.js 22.13+ to use the packaged chart, diagram and collaboration engines or to rebuild the client.
 
-```bash
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/CiceroHoard.git
+cd CiceroHoard
 python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-python -m playwright install chromium     # browser for PDF export and visual review
-python -m cicero_hoard            # http://127.0.0.1:5194
+venv\Scripts\python -m pip install -r requirements.txt
+venv\Scripts\python -m playwright install chromium   # browser for PDF export and visual review
+venv\Scripts\python -m cicero_hoard                  # http://127.0.0.1:5194
+```
+
+Linux and macOS:
+
+```sh
+git clone https://github.com/Luissalet/CiceroHoard.git
+cd CiceroHoard
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m playwright install chromium   # browser for PDF export and visual review
+venv/bin/python -m cicero_hoard                  # http://127.0.0.1:5194
 ```
 
 The built client and visual runtimes are committed under `cicero_hoard/static`. Install the client dependencies with `npm install` to run `python scripts/dev.py` (API and Vite) or rebuild with `npm run build`. Use `python scripts/launch.py` to open the app in the browser or start it if needed. The module command accepts `--port`, `--data-dir`, `--host` (default `127.0.0.1`) and `--browser`.

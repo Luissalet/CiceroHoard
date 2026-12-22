@@ -91,12 +91,26 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 
 Requiere Python 3.11+. Instala Node.js 22.13 o posterior para usar los motores incluidos de gráficos, diagramas y colaboración o recompilar el cliente.
 
-```bash
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/CiceroHoard.git
+cd CiceroHoard
 python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-python -m playwright install chromium     # navegador para exportar a PDF y revisar las diapositivas
-python -m cicero_hoard            # http://127.0.0.1:5194
+venv\Scripts\python -m pip install -r requirements.txt
+venv\Scripts\python -m playwright install chromium   # navegador para exportar a PDF y revisar
+venv\Scripts\python -m cicero_hoard                  # http://127.0.0.1:5194
+```
+
+Linux y macOS:
+
+```sh
+git clone https://github.com/Luissalet/CiceroHoard.git
+cd CiceroHoard
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m playwright install chromium   # navegador para exportar a PDF y revisar
+venv/bin/python -m cicero_hoard                  # http://127.0.0.1:5194
 ```
 
 El cliente compilado y los motores visuales están en `cicero_hoard/static`. Instala las dependencias del cliente con `npm install` para ejecutar `python scripts/dev.py` (API y Vite) o recompilar con `npm run build`. Usa `python scripts/launch.py` para abrir la app en el navegador o arrancarla si hace falta. El comando del módulo admite `--port`, `--data-dir`, `--host` (`127.0.0.1` por defecto) y `--browser`.
