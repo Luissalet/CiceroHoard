@@ -14,6 +14,7 @@ For outline and slide generation, Cicero reads source documents locally and send
 
 ### Decks, sources and slides
 - **Write on the slide itself.** Press a title, a bullet, a cell, a figure or the name of a node and type there. Enter opens another bullet, Backspace joins it with the one before and Tab goes to the next text. A chosen block grows, shrinks, moves up or down or goes away from the bar below it; “Place by hand” lets you move and stretch each block on the slide. Ctrl Z undoes, Ctrl S saves, and going to another slide saves by itself. The notes are underneath, with how long they take to say, and slides are put in order by dragging them in the strip.
+- **Versions that follow the original.** The same talk in eight minutes, or for other people: say the time and Cicero chooses the slides that matter most and fit, with how long each one takes and why it stays; change the choice and create it. A version is a presentation of its own. When the original changes, the version says so and shows each change where it goes, to keep or discard; what you adapted stays, and a sentence changed on both sides is joined when it can be. What improves in a version can be taken to the original the same way.
 - **A library where the slides can be seen.** Each presentation shows its cover, on a board or in a list that can be sorted, with its details beside. Light or dark look.
 - **Decide change by change on what an agent proposes.** An agent works on the presentation without touching it: what it changes is kept apart. In **Slides** you see each change on the slide and beside its field, with what was there, what is new and why, and you keep it or discard it. On the keyboard, J and K move between changes, A keeps, X discards and Z undoes. If you edited that field meanwhile, the change goes out of date and your text stays.
 - **Compare revisions.** See a saved slide beside the current slide and read both sets of speaker notes before restoring a version.
@@ -168,6 +169,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 - Data: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`, `deck_data_status`, `deck_data_renew`, `deck_data_texts_update`.
 - Live and collaboration: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
 - Rehearsal and export: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_archive_script`, `deck_rehearsal_runs`, `deck_export`, `deck_export_handout`, `deck_booklet_preview`, `deck_export_booklet`, `deck_handout_designcraft`.
+- Versions: `deck_version_create`, `deck_versions`, `deck_version_update`.
 - The day of the talk: `deck_talk`, `deck_short_version`, `deck_preflight`, `deck_package`, `deck_phone_remote`.
 - Defects from a rehearsal: `deck_defects_receive`, `deck_defects`.
 - Craft apps: `craft_discover`, `craft_call`, `vector_figure_create`.

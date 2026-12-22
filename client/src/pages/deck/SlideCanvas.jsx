@@ -58,10 +58,10 @@ export default function SlideCanvas({ deckId, slideId, draft, chosen, onChoose, 
       html = await response.text();
       if (!response.ok) throw new Error(JSON.parse(html).error);
     } catch (e) {
-      if (n === seq.current) setProblem(e instanceof SyntaxError || e instanceof TypeError ? latest.current.t("network_error") : e.message);
+      if (n === seq.current && frame.current) setProblem(e instanceof SyntaxError || e instanceof TypeError ? latest.current.t("network_error") : e.message);
       return;
     }
-    if (n !== seq.current || editing.current) return;
+    if (n !== seq.current || editing.current || !frame.current) return;
     setProblem("");
     places.current = next;
     const doc = frame.current?.contentDocument;

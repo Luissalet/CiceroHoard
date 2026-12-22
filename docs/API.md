@@ -355,6 +355,8 @@ The presenter UI is `/#/presenter/{deck_id}`. Share the audience window, not the
 - `POST /api/decks/{deck_id}/live/{session_id}/media`: `deck_media_control` arguments except deck ID.
 - `POST /api/decks/{deck_id}/live-adopt`: the presenter page's place, clock and marks after a cut; it starts a session when there is none.
 - `GET /api/decks/{deck_id}/talk`: `deck_talk`: notes, seconds per slide, short version and prepared questions.
+- `GET /api/decks/{deck_id}/versions` (`?minutes=8` adds which slides would fit), `POST /api/decks/{deck_id}/versions` and
+  `POST /api/decks/{deck_id}/versions/update`: `deck_versions`, `deck_version_create` and `deck_version_update`.
 - `GET /api/decks/{deck_id}/short` and `POST /api/decks/{deck_id}/short`: `deck_short_version`.
 - `GET /api/decks/{deck_id}/phone`, `POST /api/decks/{deck_id}/phone` `{address?}` and `DELETE /api/decks/{deck_id}/phone`: the phone remote.
 - `POST /api/decks/{deck_id}/preflight` `{run?, links?}`: `deck_preflight`. `POST /api/decks/{deck_id}/package` `{spare?}`: `deck_package`.

@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from . import export_show, preflight, short_version
+from . import export_show, preflight, short_version, versions
 from .hoard_link.agentkit import Tool, ann
 from .talk import talk
 
@@ -14,7 +14,9 @@ INSTRUCTIONS = """\nGiving the talk: deck_talk reads what the presenter's page s
 deck_short_version prepares the version for half the time: it takes slides out and never shrinks text; hold and drop are the person's word.
 In a live session deck_live_control action=route route=short follows it at once, and action=ink / scene mark and turn what is on screen.
 Before leaving: deck_preflight plays every slide of the package with the network off and says what the audience would notice;
-fix what it reports as stop, then deck_package makes the file that opens in any browser with the presenter's page inside (it carries the notes)."""
+fix what it reports as stop, then deck_package makes the file that opens in any browser with the presenter's page inside (it carries the notes).
+The same talk for other people or another time is a version: deck_version_create makes a presentation of its own that follows this one. When the
+original changes, deck_version_update offers the version those changes as a proposal, keeping what was adapted; never copy them by hand."""
 
 
 class DeckArgs(BaseModel):
@@ -39,6 +41,18 @@ def _phone(svc: Any, args: PhoneArgs) -> dict[str, Any]:
 
 
 TOOLS = [
+    Tool("deck_version_create", "Make a version of a talk for another time or other people, that follows the original. Crear una versión.\n"
+         "With minutes it takes the slides that matter most and fit; slide_ids chooses them. The version is an editable presentation of its own.\n"
+         "Sinónimos: la misma charla en ocho minutos, adaptarla para otro público.",
+         versions.CreateArgs, ann(False, False, False), versions.create),
+    Tool("deck_versions", "The versions of a presentation, or the original of a version, with what changed since. Versiones.\n"
+         "behind: changes in the original not offered yet; waiting: offered and not decided; own: slides adapted in the version.\n"
+         "With minutes, plan says which slides a version of that length would have. Sinónimos: está al día, qué ha cambiado en la original.",
+         versions.ReadArgs, ann(True, False, True), versions.status),
+    Tool("deck_version_update", "Bring a version up to date with its original, or the other way round. Poner al día una versión.\n"
+         "It opens a proposal, one change at a time, for the person to keep or discard; it writes nothing in the slides. A text changed on both\n"
+         "sides is joined when it can be. follow=false stops following. Sinónimos: actualizar la versión corta, llevar los cambios a la original.",
+         versions.UpdateArgs, ann(False, False, True), versions.update),
     Tool("deck_talk", "Read a deck as the presenter sees it: notes, seconds per slide, short version, prepared questions. Charla.\n"
          "basis says where the seconds come from: rehearsed, notes or guess. Sinónimos: notas y tiempos, qué digo en cada diapositiva.",
          DeckArgs, ann(True, False, True), lambda svc, a: talk(svc, a.deck_id), capped=False),

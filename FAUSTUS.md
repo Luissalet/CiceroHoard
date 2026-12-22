@@ -143,6 +143,14 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 
 `append_family_passages` añade a una presentación existente los pasajes seleccionados como diapositivas editables con sus citas. Devuelve los identificadores de las diapositivas en el orden seleccionado. Repetir una petición con el mismo `batch_key` recupera el resultado. Al volver del resultado en la misma pestaña, el buscador recupera la consulta, las fuentes seleccionadas y el destino.
 
+## Versiones de una charla
+
+La misma charla para otro tiempo u otro público es una versión: `deck_version_create` con `minutes` (elige las diapositivas que más pesan y
+caben) o con `slide_ids`, y `audience`. Antes, `deck_versions` con `minutes` enseña en `plan` cuáles serían y por qué. La versión se edita como
+cualquier presentación y sigue a la original: `deck_versions` dice qué ha cambiado allí (`behind`), qué espera decisión (`waiting`) y qué se ha
+adaptado aquí (`own`). `deck_version_update` no escribe nada: abre una propuesta con los cambios, y `direction: "to_original"` propone a la
+original lo mejorado en la versión. No copies los cambios a mano ni dupliques la presentación para esto.
+
 ## El día de la charla
 
 `deck_talk` lee lo que ve el presentador: notas, segundos por diapositiva y versión corta. `deck_live_start` abre la sesión y

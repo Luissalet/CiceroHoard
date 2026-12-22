@@ -14,6 +14,7 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 
 ### Presentaciones, fuentes y diapositivas
 - **Escribir en la propia diapositiva.** Pulsa un título, una viñeta, una celda, una cifra o el nombre de un nodo y escribe ahí mismo. Intro abre otra viñeta, Retroceso la une con la anterior y Tabulador pasa al texto siguiente. Un bloque elegido se agranda, se achica, se sube, se baja o se quita desde la barra que sale debajo; «Colocar a mano» deja mover y estirar cada bloque sobre la diapositiva. Ctrl Z deshace, Ctrl S guarda, y al cambiar de diapositiva se guarda solo. Las notas van debajo, con lo que se tarda en decirlas, y las diapositivas se ordenan arrastrándolas en la tira.
+- **Versiones que siguen a la original.** La misma charla en ocho minutos, o para otro público: dices el tiempo y Cicero elige las diapositivas que más pesan y caben, con lo que dura cada una y por qué se queda; cambias la elección y la creas. Una versión es una presentación aparte. Cuando la original cambia, la versión lo dice y enseña cada cambio en su sitio, para conservarlo o descartarlo; lo que adaptaste se queda, y una frase cambiada en las dos se junta cuando se puede. Lo que mejora en una versión se lleva a la original de la misma manera.
 - **Biblioteca con las diapositivas a la vista.** Cada presentación enseña su portada, en tablero o en lista ordenable, con su ficha al lado. Aspecto claro u oscuro.
 - **Decidir cambio a cambio lo que propone un agente.** Un agente trabaja sobre la presentación sin tocarla: lo que cambia queda aparte. En **Diapositivas** ves cada cambio en la diapositiva y junto a su campo, con lo de antes, lo nuevo y el motivo, y lo conservas o lo descartas. Con el teclado, J y K pasan de uno a otro, A conserva, X descarta y Z deshace. Si has editado ese campo mientras tanto, el cambio caduca y tu texto se queda.
 - **Comparar revisiones.** Desde el historial puedes ver una diapositiva guardada junto a la actual y leer las notas de las dos antes de restaurar una versión.
@@ -168,6 +169,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 - Datos: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`, `deck_data_status`, `deck_data_renew`, `deck_data_texts_update`.
 - Directo y colaboración: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
 - Ensayo y exportación: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_archive_script`, `deck_rehearsal_runs`, `deck_export`, `deck_export_handout`, `deck_booklet_preview`, `deck_export_booklet`, `deck_handout_designcraft`.
+- Versiones: `deck_version_create`, `deck_versions`, `deck_version_update`.
 - El día de la charla: `deck_talk`, `deck_short_version`, `deck_preflight`, `deck_package`, `deck_phone_remote`.
 - Defectos de un ensayo: `deck_defects_receive`, `deck_defects`.
 - Apps Craft: `craft_discover`, `craft_call`, `vector_figure_create`.

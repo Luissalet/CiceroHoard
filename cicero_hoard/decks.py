@@ -174,7 +174,9 @@ def list_decks(svc: Any, query: str = "", status: str | None = None, pinned: boo
         "(SELECT COUNT(*) FROM slides s WHERE s.deck_id = d.id AND s.status = 'approved') AS n_approved "
         "FROM decks d ORDER BY d.pinned DESC, d.updated_ts DESC, d.created_ts DESC, d.id DESC")
     counts = pending_counts(svc)
-    return {"items": [{"id": r["id"], "title": r["title"], "status": r["status"], "language": r["language"], "slides": r["n_slides"],
+    from .versions import origins
+    of = origins(svc)
+    return {"items": [{"id": r["id"], **({"version_of": of[r["id"]]} if r["id"] in of else {}), "title": r["title"], "status": r["status"], "language": r["language"], "slides": r["n_slides"],
                        "approved": r["n_approved"], "updated_at": iso_stamp(r["updated_ts"]), "theme": r["theme"],
                        "pinned": bool(r["pinned"]), "pending_deliveries": counts.get(r["id"], 0)} for r in rows
                       if (status is None or r["status"] == status)
@@ -206,7 +208,7 @@ def delete_deck(svc: Any, deck_id: str, confirm: bool) -> dict[str, Any]:
         conn.execute("DELETE FROM settings WHERE key = ?", ("titles:" + deck_id,))
         conn.execute("DELETE FROM settings WHERE key = ?", ("defects:" + deck_id,))
         conn.execute("DELETE FROM settings WHERE key = ?", ("data_version:" + deck_id,))
-        for key in ("rehearsal_runs", "short", "questions", "talk_target", "preflight"):
+        for key in ("rehearsal_runs", "short", "questions", "talk_target", "preflight", "version"):
             conn.execute("DELETE FROM settings WHERE key = ?", (f"{key}:{deck_id}",))
     shutil.rmtree(svc.config.data_dir / "rehearsals" / deck_id, ignore_errors=True)
     for a in assets:

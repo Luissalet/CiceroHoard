@@ -36,6 +36,12 @@ export function useProposals(deckId) {
   return state;
 }
 
+/** Read them again now: this page has just asked for a proposal. */
+export async function refreshProposals(deckId) {
+  const shared = await load();
+  await shared?.store(deckUri(deckId)).refresh();
+}
+
 /** Mark every [data-proposal-path] inside `ref` with what is proposed for it. */
 export function useProposalMarks(ref, deckId, lang) {
   useEffect(() => {

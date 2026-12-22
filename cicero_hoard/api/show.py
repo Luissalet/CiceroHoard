@@ -17,6 +17,21 @@ from .deps import services, tool
 router = APIRouter(prefix="/api")
 
 
+@router.get("/decks/{deck_id}/versions")
+def versions_get(request: Request, deck_id: str, minutes: Optional[float] = None):
+    return tool(request, "deck_versions", deck_id=deck_id, minutes=minutes)
+
+
+@router.post("/decks/{deck_id}/versions", status_code=201)
+def versions_create(request: Request, deck_id: str, body: dict[str, Any]):
+    return tool(request, "deck_version_create", **{**body, "deck_id": deck_id})
+
+
+@router.post("/decks/{deck_id}/versions/update")
+def versions_update(request: Request, deck_id: str, body: dict[str, Any]):
+    return tool(request, "deck_version_update", **{**body, "deck_id": deck_id})
+
+
 @router.get("/decks/{deck_id}/talk")
 def talk_get(request: Request, deck_id: str):
     from ..talk import talk

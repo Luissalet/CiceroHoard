@@ -100,6 +100,8 @@ details.panel[open] { padding-bottom: 14px; }
 /* The bar */
 .marca { display: inline-flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; font-weight: 600; padding: 4px 6px 4px 2px; border-radius: 4px; }
 .nombre { min-width: 0; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; padding-left: 10px !important; border-left: 1px solid var(--hoard-linea-suave); line-height: 18px; }
+@media (min-width: 1361px) { .con-tabs .nombre { max-width: clamp(100px, calc(50vw - 505px), 340px); } }
+hoard-proposal { display: block; margin: 8px 8px 0; }
 .movil { display: none; }
 .h-tabla th > button { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: inherit; }
 .h-tabla th > button:hover { color: var(--hoard-tinta); }
@@ -145,6 +147,19 @@ details.panel[open] { padding-bottom: 14px; }
 .guion .rotulo { font-weight: 600; font-size: var(--hoard-f3); }
 .guion textarea.field { color: var(--hoard-tinta-2); field-sizing: content; min-height: 28px; }
 .guion .btn-icon:not(:hover):not(:focus-visible) { background: none; box-shadow: none; }
+/* Choosing the slides of a version: what goes in, and how long each one takes */
+.elegir { list-style: none; padding: 0; margin: 0 -8px; }
+.elegir label { display: grid; grid-template-columns: 15px 72px minmax(0, 1fr) minmax(40px, 160px) 84px; gap: 12px; align-items: center; padding: 5px 8px; border-radius: var(--hoard-r2); cursor: pointer; }
+.elegir label:hover { background: var(--hoard-pasar); }
+.elegir b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elegir small { display: block; font-size: var(--hoard-f0); color: var(--hoard-tinta-3); }
+.elegir .tiempo { height: 5px; border-radius: 1px; background: var(--hoard-pozo); overflow: hidden; }
+.elegir .tiempo i { display: block; height: 100%; background: var(--hoard-tinta-3); }
+.elegir [data-out] :is(b, .num, small) { color: var(--hoard-tinta-3); }
+.elegir [data-out] .slide-frame { opacity: .45; }
+.elegir [data-out] .tiempo i { opacity: .35; }
+.pie-version { display: flex; align-items: center; gap: 10px; min-height: 34px; margin-top: 6px; border-top: 1px solid var(--hoard-linea-suave); padding-top: 6px; }
+@media (max-width: 760px) { .elegir label { grid-template-columns: 15px 64px minmax(0, 1fr) 70px; min-height: 44px; } .elegir .tiempo { display: none; } }
 .salidas { list-style: none; padding: 0; margin: 0; }
 .salidas > li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--hoard-linea-suave); }
 .salidas > li:first-child { border-top: 0; }
@@ -209,6 +224,7 @@ details.panel[open] { padding-bottom: 14px; }
   .lienzo { width: 100cqw; }
   .mesa > .h-flot { position: static; transform: none; margin-top: 8px; max-width: 100%; overflow-x: auto; }
   .notas { flex: 1; min-height: 120px; }
+  .taller > .h-herr { flex-wrap: wrap; padding-block: 6px; }
   .btn-sm, .btn-icon { min-height: 40px; min-width: 40px; }
   details > summary { min-height: 40px; }
   .notas .tirador { display: none; }

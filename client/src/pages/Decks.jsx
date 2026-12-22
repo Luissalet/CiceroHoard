@@ -26,12 +26,12 @@ const WORDS = {
     sections: "Recibir secciones", search: "Buscar por título", board: "Tablero", list: "Lista", view: "Ver como", import: "Traer", none: "Ninguna presentación con «{q}»", clear: "Borrar la búsqueda",
     nothing: "Aquí no hay ninguna", resume: "Retomar por donde iba", open: "Abrir", pin: "Fijar", unpin: "Dejar de fijar", duplicate: "Duplicar", detail: "Ficha", name: "Nombre", state: "Estado",
     approved: "Aprobadas", theme: "Tema", updated: "Cambiada", language: "Idioma", present: "Presentar", delivery: "envío pendiente", deliveries: "envíos pendientes",
-    pinError: "No se ha podido cambiar.", duplicateError: "No se ha podido duplicar la presentación. Inténtalo de nuevo.", noslides: "Sin diapositivas", one: "1 diapositiva", many: "{n} diapositivas", ok: "{n} aprobadas", total: "{n} presentaciones" },
+    pinError: "No se ha podido cambiar.", duplicateError: "No se ha podido duplicar la presentación. Inténtalo de nuevo.", noslides: "Sin diapositivas", one: "1 diapositiva", many: "{n} diapositivas", ok: "{n} aprobadas", total: "{n} presentaciones", version: "Versión de" },
   en: { all: "All", pinned: "Pinned", library: "Library", bring: "Search and bring", slides: "Slides", sources: "Family sources", inbox: "Received deliveries",
     sections: "Receive sections", search: "Search by title", board: "Board", list: "List", view: "See as", import: "Bring", none: "No presentation with “{q}”", clear: "Clear the search",
     nothing: "There are none here", resume: "Resume where it was left", open: "Open", pin: "Pin", unpin: "Unpin", duplicate: "Duplicate", detail: "Details", name: "Name", state: "State",
     approved: "Approved", theme: "Theme", updated: "Changed", language: "Language", present: "Present", delivery: "pending delivery", deliveries: "pending deliveries",
-    pinError: "Could not change it.", duplicateError: "Could not duplicate the presentation. Try again.", noslides: "No slides", one: "1 slide", many: "{n} slides", ok: "{n} approved", total: "{n} presentations" },
+    pinError: "Could not change it.", duplicateError: "Could not duplicate the presentation. Try again.", noslides: "No slides", one: "1 slide", many: "{n} slides", ok: "{n} approved", total: "{n} presentations", version: "Version of" },
 };
 
 function readFilters() {
@@ -191,7 +191,7 @@ function Table({ decks, chosen, onChoose, onOpen, w }) {
   );
 }
 
-function Card({ deck, w, onPin, onDuplicate, busy }) {
+function Card({ deck, original, w, onPin, onDuplicate, busy }) {
   const { t, lang } = useApp();
   const visited = deck.slides > 0 ? lastSlide(deck.id) : null;
   return <>
@@ -207,6 +207,7 @@ function Card({ deck, w, onPin, onDuplicate, busy }) {
           <button type="button" className="h-btn" disabled={busy} onClick={() => onDuplicate(deck.id)}>{w.duplicate}</button>
         </div>
         {deck.pending_deliveries > 0 && <p className="mb-2"><a href={`#/deck/${deck.id}/review?pending=1`}>{deck.pending_deliveries} {deck.pending_deliveries === 1 ? w.delivery : w.deliveries}</a></p>}
+        {original && <p className="mb-1 [overflow-wrap:anywhere]"><span className="help">{w.version}</span> <a href={`#/deck/${original.id}/slides`}>{original.title}</a></p>}
         <dl>
           {[[w.state, t(`status_${deck.status}`)], [w.approved, `${deck.approved} / ${deck.slides}`], [w.language, deck.language === "en" ? t("lang_en") : t("lang_es")], [w.theme, deck.theme], [w.updated, clock(deck.updated_at, lang)]]
             .map(([name, value]) => <div key={name} className="h-dato"><dt>{name}</dt><dd>{value}</dd></div>)}
@@ -313,7 +314,7 @@ export default function Decks({ query }) {
 
   return (
     <Shell side={side} sideLabel={w.library} view={view} onView={setView} inspectorLabel={w.detail}
-      inspector={deck ? <Card deck={deck} w={w} onPin={pin} onDuplicate={duplicate} busy={busy} /> : null}
+      inspector={deck ? <Card deck={deck} original={items.find((d) => d.id === deck.version_of)} w={w} onPin={pin} onDuplicate={duplicate} busy={busy} /> : null}
       status={list.data && <span>{say(w.total, { n: visible.length })}</span>}>
       {body ? (
         <div className="h-rueda hoja-ancha">

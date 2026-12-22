@@ -5,7 +5,7 @@ import { DeckContext } from "../components/deckContext.js";
 import Shell from "../components/Shell.jsx";
 import { useGestures } from "../components/gestures.js";
 import { FamilyRouteError, familyAddress, useFamilyArrival } from "../components/FamilyArrival.jsx";
-import { useProposalEvent, useProposalMarks, useProposals } from "../components/Proposals.jsx";
+import { refreshProposals, useProposalEvent, useProposalMarks, useProposals } from "../components/Proposals.jsx";
 import { Busy, Empty, Ic, Tabs, panelId, tabId } from "../components/ui.jsx";
 import { STATUS_CHIP, approvedCount } from "../format.js";
 import Brief from "./deck/Brief.jsx";
@@ -14,10 +14,11 @@ import Slides from "./deck/Slides.jsx";
 import Review from "./deck/Review.jsx";
 import Theme from "./deck/Theme.jsx";
 import Export from "./deck/Export.jsx";
+import Versions, { countOf, versionWords } from "./deck/Versions.jsx";
 import VisualLab from './deck/VisualLab.jsx';
 import Rehearsal from './deck/Rehearsal.jsx';
 
-const TAB_COMPONENTS = { brief: Brief, outline: Outline, slides: Slides, review: Review, rehearsal: Rehearsal, theme: Theme, export: Export,lab:VisualLab };
+const TAB_COMPONENTS = { brief: Brief, outline: Outline, slides: Slides, review: Review, rehearsal: Rehearsal, theme: Theme, versions: Versions, export: Export,lab:VisualLab };
 const TAB_KEYS = Object.keys(TAB_COMPONENTS);
 
 export default function Deck({ deckId, tab, query }) {
@@ -50,6 +51,15 @@ export default function Deck({ deckId, tab, query }) {
     }
   }, [deckId]);
   useEffect(() => { reload(); }, [reload]);
+  // the versions of this presentation, or what is new in the one it follows; asked again when it is saved and on coming back
+  const [versions, setVersions] = useState(null);
+  const reloadVersions = useCallback(() => { api.versionState(deckId).then(setVersions, () => {}); }, [deckId]);
+  const undecided = proposals?.pending.length || 0;
+  useEffect(() => { reloadVersions(); }, [reloadVersions, deck?.updated_at, undecided]);
+  useEffect(() => {
+    window.addEventListener("focus", reloadVersions);
+    return () => window.removeEventListener("focus", reloadVersions);
+  }, [reloadVersions]);
   useEffect(() => {
     const context = event => {
       if (event.detail.deckId === deckId) event.detail.editor = { unsaved_changes: dirtyRef.current };
@@ -115,8 +125,8 @@ export default function Deck({ deckId, tab, query }) {
 
   const value = useMemo(() => ({
     deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, query, noteGenerator, confirmDiscard,
-    rehearsalOptions, setRehearsalOptions, proposals, leave, saveRef, sideBox, inspectorBox, setView,
-  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions, proposals, leave, sideBox, inspectorBox]);
+    rehearsalOptions, setRehearsalOptions, proposals, leave, saveRef, sideBox, inspectorBox, setView, versions, reloadVersions,
+  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions, proposals, leave, sideBox, inspectorBox, versions, reloadVersions]);
 
   const say = (es, en) => (lang === "en" ? en : es);
   useGestures("deck", {
@@ -125,6 +135,17 @@ export default function Deck({ deckId, tab, query }) {
       { id: "cicero-present", title: t("present_live"), icon: "play", keys: "F5", when: (things) => !things.length || things[0].id === deckId, run: () => present() },
     ] : [],
   });
+  const following = versions?.version_of;
+  const w = versionWords[lang] || versionWords.es;
+  const bringChanges = async () => {
+    if (!await leave()) return;
+    const made = await run(t("busy_loading"), () => api.versionUpdate(deckId, { direction: "from_original" }));
+    if (!made) return;
+    reloadVersions();
+    await refreshProposals(deckId);
+    const first = following?.changed[0]?.slide_id;
+    if (made.proposal) go(`deck/${deckId}/slides${first ? `?slide=${encodeURIComponent(first)}` : ""}`); else notify(w.nothing);
+  };
   const present = async () => { if (await leave()) window.open(`/#/presenter/${encodeURIComponent(deckId)}`, "_blank", "noopener"); };
   const latestPresent = useRef(present);
   latestPresent.current = present;
@@ -151,6 +172,7 @@ export default function Deck({ deckId, tab, query }) {
     { key: "review", label: t("tab_review") },
     { key: "rehearsal", label: t("tab_rehearsal") },
     { key: "theme", label: t("tab_theme") },
+    { key: "versions", label: t("tab_versions"), badge: versions?.versions.length || null },
     { key: "export", label: t("tab_export") },
     { key: "lab", label: t("tab_lab") },
   ];
@@ -185,6 +207,12 @@ export default function Deck({ deckId, tab, query }) {
           <div className="h-aviso" role="status">
             <span className="h-crece">{proposed === 1 ? t("proposal_left_one") : t("proposal_left", { n: proposed })}</span>
             <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => changeTab("slides")}>{t("proposal_see")}</button>
+          </div>
+        )}
+        {following && !following.lost && active !== "versions" && following.waiting === 0 && (following.behind > 0 || following.theme_changed) && (
+          <div className="h-aviso" role="status">
+            <span className="h-crece">{w.bar}: {following.title}{following.behind > 0 && `, ${countOf(w, "behind", following.behind)}`}</span>
+            <button type="button" className="h-btn h-btn-0 h-btn-s" disabled={!!busy} onClick={bringChanges}>{w.bring}</button>
           </div>
         )}
         {error && (
