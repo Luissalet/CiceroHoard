@@ -111,14 +111,14 @@ def test_each_thing_becomes_the_block_that_suits_it(client, svc, hub, deck):
     hub.put("hoard://vitruvius/piece/p", {"as": "mesh", "image": file(picture), "size_mm": [40.0, 25.0, 8.5]}, title="Escuadra", files=[("png", picture)])
     hub.put("hoard://atlas/anchor/q", {"as": "text", "text": "El plazo vence el 3 de marzo.", "quote": True}, title="Contrato")
     hub.put("hoard://saga/note/n", {"as": "text", "text": "- Uno\n- Dos", "format": "markdown"}, title="Lista")
-    hub.put("hoard://saga/character/a", {"as": "facts", "items": [{"label": {"es": "Ojos", "en": "Eyes"}, "value": "verdes"}]}, title="Alba")
+    hub.put("hoard://saga/character/a", {"as": "facts", "items": [{"label": {"es": "Ojos", "en": "Eyes"}, "value": "verdes"}, {"label": {"es": "Oficio", "en": "Trade"}, "value": "cartógrafa"}]}, title="Alba")
     made = {uri: put(client, deck, f"hoard://{uri}", part)["slide"]["blocks"][-1]
             for uri, part in (("tabula/table/v", "rows=1-2"), ("tabula/table/c", "show=bars"), ("vitruvius/piece/p", ""), ("atlas/anchor/q", ""), ("saga/note/n", ""), ("saga/character/a", ""))}
     assert [b["type"] for b in made.values()] == ["table", "chart", "image", "quote", "bullets", "table"]
     assert made["tabula/table/v"]["headers"] == ["Mes", "Ventas"] and made["tabula/table/v"]["rows"] == [["Enero", "1200"], ["Febrero", "1,5"]]
     assert made["tabula/table/c"]["series"][0]["values"] == [3, 4.5, None] and made["tabula/table/c"]["categories"] == ["Enero", "Febrero", "Marzo"]
     assert made["vitruvius/piece/p"]["caption"] == "Escuadra, 40 × 25 × 8,5 mm"
-    assert made["saga/character/a"]["rows"] == [["Ojos", "verdes"]]
+    assert made["saga/character/a"]["headers"] == ["Ojos", "verdes"] and made["saga/character/a"]["rows"] == [["Oficio", "cartógrafa"]]
     assert all(b["embed"]["seen"] and b["embed"]["mode"] == "live" for b in made.values())
 
 
@@ -213,3 +213,14 @@ def test_what_does_not_fit_in_a_slide_is_said(client, svc, hub, deck):
     hub.put("hoard://tabula/table/l", {"as": "table", "columns": [f"c{i}" for i in range(14)], "rows": [[r] * 14 for r in range(200)], "total": 200}, title="Larga")
     block = put(client, deck, "hoard://tabula/table/l")["slide"]["blocks"][-1]
     assert len(block["rows"]) == 30 and len(block["headers"]) == 10 and block["title"] == "Larga (30 de 200 filas, 10 de 14 columnas)"
+
+
+def test_a_deadline_is_its_date_and_a_person_the_portrait_with_what_is_known(client, svc, hub, deck):
+    picture = png()
+    facts = {"as": "facts", "items": [{"label": {"es": "Vence", "en": "Due"}, "value": "3 mar 2027"}, {"label": {"es": "Importe", "en": "Amount"}, "value": "66,90 €"}]}
+    for uri, kind in (("hoard://kafka/deadline/d", "deadline"), ("hoard://saga/person/p", "character")):
+        hub.put(uri, {"as": "image", "src": file(picture)}, facts, title="Garantía", files=[("png", picture)])
+        hub.things[uri]["type"] = kind
+    due, person = (put(client, deck, uri)["slide"]["blocks"][-1] for uri in ("hoard://kafka/deadline/d", "hoard://saga/person/p"))
+    assert due["type"] == "table" and due["headers"] == ["Vence", "3 mar 2027"] and due["rows"] == [["Importe", "66,90 €"]]
+    assert person["type"] == "image" and person["caption"] == "Garantía. Vence: 3 mar 2027, Importe: 66,90 €"

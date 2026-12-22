@@ -20,6 +20,8 @@ from .hoard_link.ids import new_ulid as new_id
 from .models import MAX_BLOCKS
 
 ROWS, COLUMNS, CELL, POINTS, SERIES = 30, 10, 240, 40, 8
+#: things whose card is read in its facts even when it has a picture
+TOLD_IN_FACTS = ("deadline", "task", "expense", "contact", "event", "trip")
 CHARTS = {"bars": "bar", "line": "line", "area": "area", "pie": "pie"}
 #: what a block keeps when what it shows is brought again
 KEPT = ("id", "frame", "build", "effect", "duration_ms", "font_size", "action", "fit", "position")
@@ -58,6 +60,13 @@ def _table(columns: list[Any], rows: list[Any], title: str, lang: str, total: in
     title = _seen_of(title, lang, (min(len(rows), ROWS), max(total, len(rows)), "filas", "rows"), (width, wide, "columnas", "columns"))
     heads = [fam_inlays.both(c, lang) for c in columns] or [""] * width
     return {"type": "table", "headers": _cells(heads, width, lang), "rows": [_cells(r, width, lang) for r in rows[:ROWS]] or [[""] * width], "title": title}
+
+
+def _facts(facts: list[list[str]], title: str, lang: str) -> dict[str, Any]:
+    """What a card says, with its first line as the head of the table."""
+    if len(facts) == 1:
+        return {"type": "text", "text": f"{title}\n{facts[0][0]}: {facts[0][1]}".strip()[:2000]}
+    return _table(facts[0], facts[1:], title, lang)
 
 
 def _picture(svc: Any, deck_id: str, path: Any, title: str, vector: Any = None) -> dict[str, Any]:
@@ -135,14 +144,21 @@ def block_of(svc: Any, deck_id: str, snapshot: dict[str, Any], mark: fam_inlays.
             return {"type": kind, "asset_id": made["asset_id"], "caption": title[:300], "start": float(first.get("from") or 0), **({"end": float(first["to"])} if first.get("to") else {})}
         except Exception:  # noqa: BLE001 - a computer without the media tools: its picture then
             pass
+    facts = [[fam_inlays.both(f.get("label"), lang), fam_inlays.both(f.get("value"), lang)] for b in blocks if b.get("as") == "facts" for f in b.get("items") or []]
+    if facts and str(snapshot.get("type") or "").split("/")[0] in TOLD_IN_FACTS:      # a deadline is its date, not the paper it came in
+        return _facts(facts, title, lang)
     image = next((b for b in blocks if b.get("src") and b.get("as") == "image" or b.get("image") or b.get("poster")), None)
     if image:
         size = image.get("size_mm")
         name = title + (", " + " × ".join(fam_inlays.cell(round(float(v), 1), lang).removesuffix(",0").removesuffix(".0") for v in size) + " mm" if size else "")
+        for label, value in facts:                                                      # and a person is their portrait, with what is known of them
+            if len(name) + len(label) + len(value) > 160:
+                break
+            name += f"{'. ' if name == title else ', '}{label}: {value}" if label else f", {value}"
         return _picture(svc, deck_id, image.get("image") or image.get("poster") or image.get("src"), name, image.get("vector"))
     if "facts" in kinds or "colors" in kinds:
         piece = next(p for p in svc.inlays.pieces(mark, lang=lang) if p["as"] == "table")
-        return _table(["", ""], piece["rows"], title, lang)
+        return _facts(piece["rows"], title, lang)
     words = "\n".join(str(p["text"]) for p in svc.inlays.pieces(mark, lang=lang) if p["as"] == "text") or title
     return {"type": "text", "text": words[:2000]}
 
