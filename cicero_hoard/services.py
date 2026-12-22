@@ -77,6 +77,8 @@ class Services:
         self.data_link_worker = Worker(self)
         from . import proposals
         self.proposals = proposals.build(self)  # what agents want to change, kept apart until the person decides
+        from . import embeds
+        self.inlays = embeds.build(self)  # the things of other apps its slides show
 
     # ---------------- lifecycle ----------------
     def start(self) -> None:

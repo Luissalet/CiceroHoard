@@ -15,7 +15,7 @@ from .api import ROUTERS
 from .api.family_related import router as related_router
 from .api.agent import route_link_health
 from .config import Config
-from .hoard_link import fam_known, fam_open, fam_proposals, family
+from .hoard_link import fam_inlays, fam_known, fam_open, fam_proposals, family
 from .hoard_link.agentkit import format_issues, issues_of
 from .hoard_link.guard import install_guard
 from .hoard_link.service import health_router, install_error_handlers, install_pwa, install_spa
@@ -78,6 +78,8 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     family_materials.install(app)
     # what agents propose to change in a presentation, kept or discarded one by one (/api/family/proposals...)
     fam_proposals.install_fastapi(app, lambda: app.state.services.proposals)
+    # things of other apps shown in a slide: their snapshots, and whether the originals have changed (/api/family/embeds...)
+    fam_inlays.install_fastapi(app, lambda: app.state.services.inlays)
 
     install_pwa(app, name="Cicero's Hoard", short_name="Cicero", theme="#4a1520", background="#2a0c13", cache="cicero-hoard-assets",
                 lang="es", static_dir=STATIC_DIR, version=__version__)

@@ -434,7 +434,7 @@ def test_agent_endpoints_require_the_token(client):
     from cicero_hoard.hoard_link.fam_proposals import COMMON_TOOLS
 
     tools = client.get("/api/agent/tools").json()
-    assert sorted(tool["name"] for tool in tools["tools"]) == sorted([*(tool.name for tool in agent_tools.TOOLS), *COMMON_TOOLS])
+    assert sorted(tool["name"] for tool in tools["tools"]) == sorted([*(tool.name for tool in agent_tools.TOOLS), *COMMON_TOOLS, "embed_check", "embed_make"])
     assert tools["instructions"]
     assert client.post("/api/agent/call", json={"name": "deck_list"}).status_code == 401
     assert client.post("/api/agent/call", json={"name": "deck_list"}, headers={"Authorization": "Bearer wrong"}).status_code == 401

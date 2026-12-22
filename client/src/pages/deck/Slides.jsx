@@ -9,6 +9,7 @@ import SlideFrame from "../../components/SlideFrame.jsx";
 import { Empty, Ic, Menu } from "../../components/ui.jsx";
 import { LAYOUTS } from "../../format.js";
 import SlideEditor from "./SlideEditor.jsx";
+import { useOriginals } from "../../components/Embeds.jsx";
 
 export const selectSlide = (deckId, slideId) => goReplace(`deck/${deckId}/slides${slideId ? `?slide=${encodeURIComponent(slideId)}` : ""}`);
 
@@ -25,6 +26,7 @@ export default function Slides() {
   const arrival = query.has("family") && wanted ? query : null;
   const previewRef = useRef(null);
   useFamilyArrival(previewRef, exactIndex < 0 ? null : arrival, slide?.title || t("untitled"));
+  useOriginals(deckId, slides.some((s) => s.blocks?.some((b) => b.embed)));
   const off = !!busy;
 
   const strip = useRef(null);

@@ -158,3 +158,10 @@ original lo mejorado en la versión. No copies los cambios a mano ni dupliques l
 `deck_phone_remote` abre el mando del móvil. `deck_short_version` prepara la versión de la mitad de tiempo: `hold` y `drop` son lo que diga
 la persona, y `fit` contesta qué cabe en los segundos que quedan. Antes de salir, `deck_preflight` pasa el paquete sin red; arregla lo que
 venga como `stop` y luego `deck_package` hace el archivo, que lleva las notas dentro.
+
+## Enseñar cosas de otras apps
+
+`slide_embed` pone en una diapositiva una cosa de cualquier app a partir de su dirección `hoard://`. `part` elige el trozo (`rows=1-12;cols=Mes,Ventas`,
+`show=bars`, `page=3`, `quote=<palabras exactas>`, `view=35,25`) y `mode`, si sigue al original (`live`) o se queda como está (`fixed`). El bloque es uno normal
+de Cicero, con su origen en `embed`. `embed_check` con `host: "hoard://cicero/deck/<id>"` dice qué originales han cambiado; los que siguen al original dejan una propuesta
+que la persona conserva o descarta. Para un dato que ya está en otra app, incrústalo en vez de copiarlo a mano.

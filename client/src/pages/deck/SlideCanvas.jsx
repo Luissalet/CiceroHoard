@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "../../App.jsx";
 import { Ic } from "../../components/ui.jsx";
 import { clean, joinField, readField, splitField, splits, toDraw, writeField } from "./fields.js";
+import { passGestures } from "../../components/Embeds.jsx";
 
 // The slide, written on the slide. The server draws what is on the screen and not saved yet (the same HTML that ends up in the
 // exports) and says where each text comes from; pressing one puts the caret there, and what is typed goes to the draft.
@@ -135,6 +136,7 @@ export default function SlideCanvas({ deckId, slideId, draft, chosen, onChoose, 
       const block = event.target.closest?.("[data-block]");
       latest.current.onChoose(block ? places.current[Number(block.dataset.block)] : null, {});
     }, true);
+    passGestures(doc, frame.current, () => Boolean(editing.current));
     doc.addEventListener("input", (event) => {
       const now = editing.current;
       if (!now || event.target !== now.el) return;

@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, Response
 
 from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassageBatch, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody, SlidePatch
 from ..family_delivery import Envelope
-from .. import decks
+from .. import decks, embeds
 from ..family_outbox import ArchiveChartChangesBody, ArchiveDossierBody, RepeatSendBody, SendBody, preview_receipt_url
 from ..figure_handoff import ChartExportBody, FigureAddition, FigureReplacement
 from ..section_handoff import ReceivedSectionChoice, SectionAppend, Sections
@@ -263,6 +263,12 @@ def slide_family_chart_archive(request: Request, deck_id: str, slide_id: str, bo
 @router.get("/decks/{deck_id}/slides/{slide_id}/family-figures")
 def slide_family_figures(request: Request, deck_id: str, slide_id: str):
     return tool(request, "slide_family_figures", deck_id=deck_id, slide_id=slide_id)
+
+
+@router.post("/decks/{deck_id}/slides/{slide_id}/embeds")
+def slide_embed_place(request: Request, deck_id: str, slide_id: str, body: embeds.PlaceBody):
+    """Put a thing the page has already brought in the slide, or another part of it in the place of a block."""
+    return embeds.place(services(request), deck_id, slide_id, body.embed, position=body.position, block_id=body.block_id)
 
 
 @router.post("/decks/{deck_id}/slides/{slide_id}/family-figures")

@@ -168,6 +168,7 @@ export const api = {
 
   deckPreviewUrl: (id, theme, stamp) => `${deckBase(id)}/preview.html?th=${e(theme || "")}&v=${e(stamp || "")}`,
   slidePreviewUrl: (id, sid, revision, theme) => `${slideBase(id, sid)}/preview.html?v=${e(revision ?? 0)}&th=${e(theme || "")}`,
+  slideEmbed: (id, sid, body) => request("POST", `${slideBase(id, sid)}/embeds`, { body }),
   // the slide with the waiting changes of a proposal in place; `seen` reloads the frame when they change
   slideProposalUrl: (id, sid, proposal, seen) => `${slideBase(id, sid)}/preview.html?proposal=${e(proposal)}&v=${e(seen)}`,
 

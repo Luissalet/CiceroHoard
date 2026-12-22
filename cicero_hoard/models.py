@@ -58,6 +58,17 @@ class NavigationAction(BaseModel):
         return self
 
 
+class EmbedRef(BaseModel):
+    """The thing of another app a block shows (embeds.py)."""
+    model_config = ConfigDict(extra='ignore')
+    uri: str = Field(..., max_length=2000, pattern=r'^hoard://')
+    part: Optional[str] = Field(None, max_length=4000)
+    mode: Literal['live', 'fixed'] = 'live'
+    revision: Optional[str] = Field(None, max_length=200)
+    seen: Optional[str] = Field(None, max_length=64)
+    title: Optional[str] = Field(None, max_length=300)
+
+
 class _Block(BaseModel):
     model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
     build: Optional[int] = Field(None, ge=0, le=40)
@@ -67,6 +78,7 @@ class _Block(BaseModel):
     frame: Optional[list[float]] = Field(None,min_length=4,max_length=4)
     font_size: Optional[int] = Field(None,ge=14,le=96)
     action: Optional[NavigationAction] = None
+    embed: Optional[EmbedRef] = None
 
     @field_validator('frame')
     @classmethod

@@ -210,7 +210,7 @@ def test_deck_get_summary_is_smaller_than_full(services, deck):
 
 def test_the_catalogue_publishes_the_waiting_time_of_the_slow_tools(client):
     catalog = {t["name"]: t for t in client.get("/api/agent/tools").json()["tools"]}
-    assert {n for n, t in catalog.items() if t.get("x-common") != "proposals"} == {t.name for t in at.TOOLS}
+    assert {n for n, t in catalog.items() if not t.get("x-common")} == {t.name for t in at.TOOLS}
     assert catalog["slides_generate"]["x-timeout-s"] >= 600 and catalog["slide_image"]["x-timeout-s"] >= 600
     assert "x-timeout-s" not in catalog["deck_list"]
     assert all(t["annotations"] is not None for t in catalog.values())

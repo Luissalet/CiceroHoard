@@ -7,7 +7,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from . import APP_ID, __version__
+from . import APP_ID, __version__, embeds
 from . import decks as store
 from . import generate as gen
 from . import images as images_mod
@@ -1249,6 +1249,11 @@ TOOLS: list[Tool] = [
          "Add a slide (blank or with content) after a given slide or at the end. Añadir diapositiva.\n"
          "Sinónimos: nueva slide, insertar diapositiva.\nKeywords: add slide, insert.",
          SlideAddArgs, _ann(False, False, False), run_slide_add),
+    Tool("slide_embed",
+         "Show a thing of another app in a slide, whole or in part. Incrustar una cosa de otra app.\n"
+         "A table becomes a table of the slide, a table with show=bars|line|area|pie a chart, a model a picture from its angle, a passage a quote. It keeps where it comes from: with "
+         "mode=live a changed original arrives as a proposal.\nSinónimos: insertar tabla de Nightingale, poner la pieza, cita viva.\nKeywords: embed, transclude, live table, linked chart.",
+         embeds.EmbedArgs, _ann(False, False, False), embeds.add),
     Tool("slide_delete",
          "Delete a slide and its revisions (needs confirm=true). Borrar diapositiva.\n"
          "Only when the user asks. Sinónimos: quitar slide, eliminar diapositiva.\nKeywords: delete slide, remove.",

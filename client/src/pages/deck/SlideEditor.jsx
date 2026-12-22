@@ -4,7 +4,7 @@ import { api } from "../../api.js";
 import { useApp } from "../../App.jsx";
 import { useDeck, useDirty } from "../../components/deckContext.js";
 import { CopyFamilyAddress } from "../../components/FamilyArrival.jsx";
-import { ProposalList, useProposalEvent } from "../../components/Proposals.jsx";
+import { ProposalList, deckUri, useProposalEvent } from "../../components/Proposals.jsx";
 import { ConfirmButton, Field, Ic, Menu, Section, Tabs, Whole } from "../../components/ui.jsx";
 import { BLOCK_TYPES, LAYOUTS, clock } from "../../format.js";
 import BlockEditor from "./BlockEditor.jsx";
@@ -18,6 +18,7 @@ import LinkedData from './LinkedData.jsx';
 import FamilyReceiptForm, { appendSectionLabels } from './FamilyReceiptForm.jsx';
 import SlideEvidence from './SlideEvidence.jsx';
 import { rememberSlide } from './deckVisit.js';
+import { loadEmbeds, useEmbeds } from '../../components/Embeds.jsx';
 
 const SlideFamilySends = React.lazy(() => import('./SlideFamilySends.jsx'));
 const FamilyFigure = React.lazy(() => import('./FamilyFigure.jsx'));
@@ -331,6 +332,34 @@ export default function SlideEditor({ slide, index, total, deskRef, proposal, on
     setFeedback("");
     return true;
   });
+  // a thing of another app: a new block, another part of it in its place, or the block taken out
+  const embed = async (thing, blockId = "") => {
+    const done = await run(t("busy_saving"), async () => {
+      const saved = dirty ? await saveDraft() : slide;
+      const made = thing ? await api.slideEmbed(deckId, slide.id, { embed: thing, block_id: blockId })
+        : { slide: await api.slideUpdate(deckId, slide.id, { blocks: (saved.blocks || slide.blocks).filter((b) => b.id !== blockId) }) };
+      await reload();
+      return made;
+    });
+    if (done?.block_id) arrived.current = done.block_id;
+    else if (done) setChosen(null);
+  };
+  const arrived = useRef("");
+  useEffect(() => {                                    // chosen as soon as the slide has it
+    const at = arrived.current ? draft.blocks.findIndex((b) => b.id === arrived.current) : -1;
+    if (at < 0) return;
+    arrived.current = "";
+    setChosen(at);
+    setPanel("block");
+  });
+  useEmbeds(deskRef, deckId, { insert: embed, change: (thing, before) => {
+    const put = slide.blocks.findLast((b) => b.embed?.uri === before.uri && b.embed.seen === before.seen);
+    if (put) void embed(thing, put.id);
+  } });
+  const pickEmbed = async () => {
+    const picked = await (await loadEmbeds())?.choose({ host: deckUri(deckId) });
+    if (picked) await embed(picked.embed);
+  };
   const generateImage = () => run(t("busy_image"), async () => {
     if (dirty) await saveInner();
     await api.slideImage(deckId, slide.id, draft.image_prompt.trim());
@@ -407,10 +436,10 @@ export default function SlideEditor({ slide, index, total, deskRef, proposal, on
           {draft.blocks.length === 0 && <p className="help">{t("blocks_empty")}</p>}
           {draft.blocks.length > 0 && !block && <p className="help mb-2">{w.press}</p>}
           {(draft.blocks.length > 1 || !block) && parts}
-          <div className="my-2"><Menu label={t("block_add")} text={t("block_add")} icon="plus" className="h-btn" disabled={off || draft.blocks.length >= 8} items={BLOCK_TYPES.map((type) => ({ label: t(`block_${type}`), run: () => addBlock(type) }))} /></div>
+          <div className="my-2 flex flex-wrap items-start gap-2"><Menu label={t("block_add")} text={t("block_add")} icon="plus" className="h-btn" disabled={off || draft.blocks.length >= 8} items={BLOCK_TYPES.map((type) => ({ label: t(`block_${type}`), run: () => addBlock(type) }))} /><button type="button" className="h-btn" disabled={off || draft.blocks.length >= 8} onClick={pickEmbed}>{t("embed_thing")}</button></div>
           {block && <div key={chosen} className="panel" {...place(`blocks/${block.id || `_${chosen}`}`)}>
             <BlockEditor block={block} index={chosen} count={draft.blocks.length} disabled={off} canvas={draft.layout==='freeform'}
-              onChange={(b) => setBlock(chosen, b)} onMove={(d) => moveBlock(chosen, d)} onRemove={() => removeBlock(chosen)} />
+              onChange={(b) => setBlock(chosen, b)} onMove={(d) => moveBlock(chosen, d)} onRemove={() => removeBlock(chosen)} onEmbed={(thing) => embed(thing, block.id)} />
           </div>}
         </div>
 
