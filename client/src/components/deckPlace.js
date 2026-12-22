@@ -23,7 +23,8 @@ export const deckText = (deck) => inOrder(deck).map((slide) => [slide.title || "
 export function deckLeft(deck, es) {
   const slides = inOrder(deck), approved = approvedCount(deck);
   const empty = slides.filter((slide) => !ALONE.has(slide.layout) && !(slide.blocks || []).length);
-  const left = empty.slice(0, 3).map((slide) => (es ? `Sin contenido: ${slide.title || "una diapositiva"}` : `Nothing on it yet: ${slide.title || "a slide"}`));
+  const left = !empty.length ? [] : empty.length === 1 ? [es ? `Sin contenido: ${empty[0].title || "una diapositiva"}` : `Nothing on it yet: ${empty[0].title || "a slide"}`]
+    : [es ? `${empty.length} diapositivas sin contenido` : `${empty.length} slides with nothing on them yet`];
   if (approved > 0 && approved < slides.length) left.push(es ? `${slides.length - approved} de ${slides.length} diapositivas por aprobar` : `${slides.length - approved} of ${slides.length} slides to approve`);
   return left;
 }
