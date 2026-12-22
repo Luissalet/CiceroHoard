@@ -42,7 +42,7 @@ export default function TakeAway({ onExported }) {
       {f.slide_id && f.position && <a href={`#/deck/${deckId}/slides?slide=${encodeURIComponent(f.slide_id)}`}>{say('slide', { n: f.position })}</a>}</li>)}</ul></div>;
   return <Section title={words.title}>
     <div className="flex flex-wrap items-center gap-2">
-      <a className="btn btn-primary" aria-disabled={empty} href={empty ? undefined : `#/presenter/${deckId}`}>{words.present}</a>
+      <a className="btn" aria-disabled={empty} href={empty ? undefined : `#/presenter/${deckId}`}>{words.present}</a>
       <button type="button" className="btn" disabled={!!busy || empty} onClick={check}>{words.check}</button>
       <button type="button" className="btn" disabled={!!busy || empty} onClick={make}>{words.make}</button>
       <span className="help">{words.spare}</span>

@@ -11,7 +11,7 @@ export default function Shell({ title, bar, tabs, menu = [], side, sideLabel, in
       <header className="h-barra h-arriba">
         {view && <button type="button" className="h-btn h-btn-0 h-btn-i movil" aria-label={t("back")} onClick={() => onView(null)}><Ic d="back" /></button>}
         {!view && side && <button type="button" className="h-btn h-btn-0 h-btn-i movil" aria-label={sideLabel} onClick={() => onView("lateral")}><Ic d="list" /></button>}
-        <a className="marca" href="#/decks"><i className="h-canal" /><b>Cicero</b></a>
+        <a className="marca" href="#/decks" aria-label="Cicero"><i className="h-canal" /><b>Cicero</b></a>
         {title}
         <span className="h-crece" />
         {bar}

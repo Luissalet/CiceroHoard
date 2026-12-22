@@ -65,7 +65,7 @@ input[type="checkbox"]:not([class*="h-"]) {
 input[type="checkbox"]:not([class*="h-"]):checked { background: var(--hoard-acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15' fill='none' stroke='%231d1503' stroke-width='2'%3E%3Cpath d='m3.6 7.8 2.6 2.6 5.2-5.8'/%3E%3C/svg%3E"); box-shadow: none; }
 .chip { display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 6px; border-radius: var(--hoard-r1); font-size: var(--hoard-f0); line-height: 1; font-weight: 500; color: var(--hoard-tinta-2); background: var(--hoard-pasar); box-shadow: inset 0 0 0 1px var(--hoard-linea-suave); white-space: nowrap; }
 .chip-amber { color: var(--hoard-acento-tinta); background: var(--hoard-acento-velo); box-shadow: none; }
-.chip-ok { color: var(--hoard-bien); }
+.chip-ok { color: color-mix(in srgb, var(--hoard-bien) 86%, var(--hoard-tinta)); }
 .chip-danger { color: var(--hoard-peligro-tinta); background: var(--hoard-peligro-velo); box-shadow: none; }
 table.grid { border-collapse: separate; border-spacing: 0; width: 100%; }
 table.grid th { height: 28px; padding: 0 8px; text-align: left; font-weight: 500; font-size: var(--hoard-f1); color: var(--hoard-tinta-3); border-bottom: 1px solid var(--hoard-linea); white-space: nowrap; }
@@ -119,7 +119,9 @@ hoard-proposal { display: block; margin: 8px 8px 0; }
   .pestanas { height: 44px; }
   .nombre { padding-left: 4px !important; border: 0; }
   .marca b { display: none; }
-  .marca { padding: 14px 8px; }
+  .marca { padding: 14px 0; min-width: 36px; justify-content: center; }
+  .h-arriba .h-btn { flex: none; min-width: 36px; }
+  .skip-link { padding: 12px; }
 }
 
 .h-app:has(.taller) { --hoard-izq: 208px; --hoard-der: 352px; }
