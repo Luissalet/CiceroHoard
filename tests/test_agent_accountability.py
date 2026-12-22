@@ -104,7 +104,8 @@ def test_undoing_a_session_restores_the_state_before_it(client):
     with pytest.raises(NotFound):
         view(client, deck_id)                                        # the deck the session created is gone again
     entries = journal(client, session="s1")["entries"]               # each write says that it was undone
-    assert [e["kind"] for e in entries] == ["write"] * 5 and all(e["undone"] for e in entries)
+    writes = [e for e in entries if e["kind"] == "write"]            # the undoing is written down too
+    assert len(writes) == 5 and all(e["undone"] for e in writes) and {e["kind"] for e in entries} <= {"write", "undoing", "undo"}
     assert ok(undo(client, "s1", confirm=True))["undone"] == []        # a second go finds nothing left to do
 
 

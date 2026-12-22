@@ -136,7 +136,10 @@ def test_related_handles_slow_down_error_and_empty_and_uses_the_family_relay(ser
             dialog.get_by_role("button", name=re.compile("Arrancar|Start")).press("Enter")
             page.wait_for_function("!document.querySelector('hoard-related').shadowRoot.querySelector('a').hasAttribute('aria-busy')")
             assert [method for method, _ in opens] == ["GET", "GET", "POST"]
-            assert opens[-1][1] == {"uri": "hoard://links/link/7", "start": True}
+            asked = dict(opens[-1][1])
+            assert asked.pop("origin")["uri"].startswith("hoard://cicero/deck/")      # where to come back to
+            assert asked.pop("mode", "window") == "window"                               # the person is at this computer
+            assert asked == {"uri": "hoard://links/link/7", "start": True}
             page.screenshot(path=tmp_path / f"related-{width}.png")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             states = (

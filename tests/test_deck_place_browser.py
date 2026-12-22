@@ -8,7 +8,9 @@ from cicero_hoard import decks, visual_review
 from conftest import new_deck
 from test_family_related import READY, served  # noqa: F401
 
-PLACE = "window.hoardPlace = { track(uri, options) { window.told = { uri, options, over: false }; return () => { window.told.over = true; }; } };"
+# The real place.js of the shared package writes over what it finds: each look gives the stand-in again.
+PLACE = ("(() => { const track = (uri, options) => { window.told = { uri, options, over: false }; return () => { window.told.over = true; }; };"
+         " Object.defineProperty(window, 'hoardPlace', { get: () => ({ track }), set() {} }); })();")
 
 
 @pytest.mark.parametrize("width", [1440, 390])

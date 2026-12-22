@@ -8,6 +8,7 @@ catch-all:
 * ``GET /api/family/fast.js``: long lists and repeated work (``docs/commons/speed.md``),
 * ``GET /api/family/motion.js``: how things move (``docs/commons/motion.md``); the module above loads it,
 * ``GET /api/family/player.js``: ``<hoard-player>``, long listening with its text, chapters and lock screen (``docs/commons/player.md``),
+* ``GET /api/family/place.js``: where the person left each thing (``docs/commons/coming-back.md``); the gestures load it,
 * ``GET /api/family/theme.css``: ``ui/hoard-theme.css``, and ``GET /api/family/fonts/<file>`` with its fonts,
 * ``GET /api/family/gestures/info``: who the app is and how the addresses of its things look in its own pages
   (``x-family.open`` of the manifest), so the module knows what the page is about,
@@ -36,6 +37,7 @@ from typing import Any, Mapping, Optional, Union
 
 from . import fam_faults as _faults
 from . import family as _family
+from . import modelq as _modelq
 from ._hubclient import _opener
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
@@ -45,21 +47,24 @@ FAST_PATH = "/api/family/fast.js"
 MOTION_PATH = "/api/family/motion.js"
 PLAYER_PATH = "/api/family/player.js"
 THEME_PATH = "/api/family/theme.css"
+PLACE_PATH = "/api/family/place.js"
 INFO_PATH = "/api/family/gestures/info"
 #: Two versions of a thing, one against the other: what changed and ``<hoard-compare>`` (``docs/commons/compare.md``).
 COMPARE_PATHS = {"/api/family/" + name: name for name in (
-    "compare.js", "compare-view.js", "compare-mesh.js", "compare-solid.js",
+    "compare.js", "compare-view.js", "compare-mesh.js", "compare-solid.js", "compare-slides.js", "compare-sound.js", "compare-wave.js", "compare-pages.js", "compare-film.js",
     "embed.js")}                                      # <hoard-embed> and <hoard-embedded>, for the pages that ask for them
+#: Hold and talk (``docs/commons/talk.md``): the window and the part that runs in the audio thread.
+VOICE_PATHS = {"/api/family/voice.js": "voice.js", "/api/family/voice-mic.js": "voice-mic.js", "/api/family/offline.js": "offline.js"}
 FONTS_PATH = "/api/family/fonts/"
 HUB_PATH = "/api/family/hub"
 FONTS = ("radio-canada.woff2", "literata.woff2", "literata-italic.woff2")
 #: What a session guard may let through before the page has its cookie: files that say nothing about the person.
-GESTURES_PUBLIC_PATHS = (SCRIPT_PATH, MOTION_PATH, FAST_PATH, PLAYER_PATH, WORLD_PATH, *COMPARE_PATHS, THEME_PATH, INFO_PATH, *(FONTS_PATH + name for name in FONTS), *_faults.FAULTS_PUBLIC_PATHS)
+GESTURES_PUBLIC_PATHS = (SCRIPT_PATH, MOTION_PATH, FAST_PATH, PLAYER_PATH, WORLD_PATH, PLACE_PATH, *COMPARE_PATHS, *VOICE_PATHS, THEME_PATH, INFO_PATH, _modelq.SCRIPT_PATH, *(FONTS_PATH + name for name in FONTS), *_faults.FAULTS_PUBLIC_PATHS)
 #: The Hub's routes the page may reach through the app.
-GET_ALLOWED = re.compile(r"/api/(apps|open|find|(things|materials|embeds|tray|night|proposals|world|capture|listen)(/.*)?)")
-POST_ALLOWED = re.compile(r"/api/(search|find|find/(picked|which)|open|compare|apps/[^/]+/open|things/refresh|materials/(convert|convert/resume|redo)|tray/.*|night/.*|proposals/.*|capture/.*|world/.*|listen(/.*)?)")
+GET_ALLOWED = re.compile(r"/api/(apps|open|arrival|find|(can|compare|things|materials|embeds|tray|night|proposals|world|places|matters|capture|listen|shortcuts|talk|prose)(/.*)?)")
+POST_ALLOWED = re.compile(r"/api/(can|can/.*|search|find|find/(picked|which)|open|arrival/back|compare|apps/[^/]+/open|things/refresh|materials/(convert|convert/resume|redo)|shortcuts/(run|decide|write)|tray/.*|night/.*|proposals/.*|capture/.*|prose/.*|world/.*|listen(/.*)?|talk/.*|places(/open)?)")
 #: Routes that answer bytes (an image, a sound), where only the status can say that there are none.
-FILES = re.compile(r"/(asset|thumb|material|file|preview\.png)(/|$)")
+FILES = re.compile(r"/(asset|thumb|material|file|preview\.png|later)(/|$)")
 MAX_BODY = 90 * 1024 * 1024
 TAG = b'<script type="module" src="/api/family/gestures.js"></script>'
 _PASS = ("content-type", "content-length", "content-range", "accept-ranges", "content-disposition", "cache-control", "etag", "last-modified")
@@ -248,13 +253,14 @@ def install_fastapi(app: Any, *, app_id: str = "", name: str = "", root: Union[s
         query = request.scope.get("query_string", b"").decode("latin-1")
         headers = {k: v for k, v in (("Range", request.headers.get("range")), ("If-None-Match", request.headers.get("if-none-match")),
                                      ("Accept-Language", request.headers.get("accept-language"))) if v}
+        headers.update(_modelq.passing())
         body = None
         if request.method == "POST":
             if int(request.headers.get("content-length") or 0) > MAX_BODY:
                 return JSONResponse({"ok": False, "code": "too_large"}, status_code=413)
             body = await request.body()
             headers["Content-Type"] = request.headers.get("content-type") or "application/json"
-        slow = path.endswith("/open") or path == "/api/search"
+        slow = path.endswith("/open") or path == "/api/search" or path.startswith("/api/talk/")
         status, got, answer = await asyncio.to_thread(ask_hub, request.method, target + ("?" + query if query else ""), body=body,
                                                       headers=headers, timeout=90.0 if slow else 30.0)
         if answer is None:
@@ -275,18 +281,21 @@ def install_fastapi(app: Any, *, app_id: str = "", name: str = "", root: Union[s
     app.add_route(FAST_PATH, text(fast, "application/javascript"), methods=["GET"], include_in_schema=False)
     app.add_route(MOTION_PATH, text(motion, "application/javascript"), methods=["GET"], include_in_schema=False)
     app.add_route(PLAYER_PATH, text(functools.partial(_read, "player.js"), "application/javascript"), methods=["GET"], include_in_schema=False)
+    app.add_route(PLACE_PATH, text(lambda: _read("place.js"), "application/javascript"), methods=["GET"], include_in_schema=False)
     app.add_route(THEME_PATH, text(theme, "text/css"), methods=["GET"], include_in_schema=False)
     for path in _faults.FAULTS_PUBLIC_PATHS:
         app.add_route(path, text(functools.partial(_read, path.rsplit("/", 1)[1]), "application/javascript"), methods=["GET"], include_in_schema=False)
-    for path, name in COMPARE_PATHS.items():
+    for path, name in {**COMPARE_PATHS, **VOICE_PATHS}.items():
         app.add_route(path, text(functools.partial(_read, name), "application/javascript"), methods=["GET"], include_in_schema=False)
     app.add_route(INFO_PATH, info, methods=["GET"], include_in_schema=False)
     app.add_route(FONTS_PATH + "{name}", fonts, methods=["GET"], include_in_schema=False)
     app.add_route(HUB_PATH + "/{path:path}", hub, methods=["GET", "POST"], include_in_schema=False)
+    app.add_route(_modelq.SCRIPT_PATH, text(functools.partial(_read, "modelq.js"), "application/javascript"), methods=["GET"], include_in_schema=False)
     if isinstance(routes, list) and len(routes) > before:
         ours = routes[before:]
         del routes[before:]
         routes[0:0] = ours
+    _modelq.install(app)
     _faults.install_fastapi(app, app_id=app_id, folder=manifest_folder(root), manifest=manifest)
     if inject:
         app.add_middleware(InjectMiddleware)
@@ -301,7 +310,7 @@ def serve_file(path: str) -> Optional[tuple[bytes, str, str]]:
         return script().encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path == WORLD_PATH:
         return _read("world.js").encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
-    if path in COMPARE_PATHS and (body := _read(COMPARE_PATHS[path])):
+    if (name := {**COMPARE_PATHS, **VOICE_PATHS}.get(path)) and (body := _read(name)):
         return body.encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path == PLAYER_PATH:
         return _read("player.js").encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
@@ -309,8 +318,12 @@ def serve_file(path: str) -> Optional[tuple[bytes, str, str]]:
         return fast().encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path == MOTION_PATH:
         return motion().encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
+    if path == PLACE_PATH:
+        return _read("place.js").encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path == THEME_PATH:
         return theme().encode("utf-8"), "text/css; charset=utf-8", "no-cache"
+    if path == _modelq.SCRIPT_PATH:
+        return _read("modelq.js").encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path in _faults.FAULTS_PUBLIC_PATHS:
         return _read(path.rsplit("/", 1)[1]).encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path.startswith(FONTS_PATH) and (body := font(path[len(FONTS_PATH):])) is not None:
@@ -318,5 +331,5 @@ def serve_file(path: str) -> Optional[tuple[bytes, str, str]]:
     return None
 
 
-__all__ = ["SCRIPT_PATH", "THEME_PATH", "INFO_PATH", "FONTS_PATH", "HUB_PATH", "GESTURES_PUBLIC_PATHS", "install_fastapi",
+__all__ = ["SCRIPT_PATH", "PLACE_PATH", "THEME_PATH", "INFO_PATH", "FONTS_PATH", "HUB_PATH", "GESTURES_PUBLIC_PATHS", "install_fastapi",
            "inject_script", "describe", "find_manifest", "serve_file", "script", "theme", "font", "ask_hub"]
