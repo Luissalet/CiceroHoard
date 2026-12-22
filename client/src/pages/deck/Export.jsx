@@ -10,7 +10,6 @@ import Motion from "./Motion.jsx";
 import PdfHandout from "./PdfHandout.jsx";
 import PdfBooklet from "./PdfBooklet.jsx";
 import ArchiveTextButton from "./ArchiveTextButton.jsx";
-import TakeAway from "./TakeAway.jsx";
 
 export default function Export() {
   const { t, notify, lang } = useApp();
@@ -28,26 +27,27 @@ export default function Export() {
   };
 
   return (
-    <div className="dos">
-      <div className="min-w-0">
-      <TakeAway key={`take-${deckId}`} onExported={list.reload} />
+    <div className="max-w-4xl space-y-4">
+      <TransitionEditor/>
+      <ChromeEditor/>
       <Section title={t("export_title")}>
         {deck.template && <p className="help mb-3">{t("template_export_help", { name: deck.template.name })}</p>}
         {slides.length === 0 && <p className="help mb-2">{t("export_no_slides")}</p>}
         {slides.length > 0 && pending > 0 && <p className="help mb-2">{t("export_pending", { n: pending })}</p>}
         {slides.length > 0 && <p className="help mb-2">{t("export_review_hint")} <a href={`#/deck/${deckId}/review`}>{t("tab_review")}</a></p>}
-        <ul className="salidas">
-          {EXPORT_FORMATS.map((f, i) => (
-            <li key={f}>
-              <div><b className="font-medium">{t(`format_${f}`)}</b><p className="help">{t(`export_${f}_help`)}</p></div>
-              <button type="button" className={i ? "btn" : "btn btn-primary"} disabled={!!busy || slides.length === 0} onClick={() => create(f)}>{t(`export_${f}`)}</button>
-            </li>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {EXPORT_FORMATS.map((f) => (
+            <div key={f} className="rounded-md border p-3" style={{ borderColor: "var(--line)" }}>
+              <button type="button" className="btn btn-primary" disabled={!!busy || slides.length === 0} onClick={() => create(f)}>{t(`export_${f}`)}</button>
+              <p className="help mt-1.5">{t(`export_${f}_help`)}</p>
+            </div>
           ))}
-        </ul>
+        </div>
         <PdfHandout key={deckId} onExported={list.reload} />
         <PdfBooklet key={`booklet-${deckId}`} onExported={list.reload} />
         <ArchiveTextButton disabled={!slides.length} />
       </Section>
+      <Motion />
       <Section title={t("exports_previous")}>
         {list.error && <p className="help">{list.error.message}</p>}
         {!list.error && !list.loading && items.length === 0 && <p className="help">{t("exports_empty")}</p>}
@@ -78,12 +78,6 @@ export default function Export() {
           </div>
         )}
       </Section>
-      </div>
-      <div className="al-lado min-w-0">
-        <ChromeEditor/>
-        <TransitionEditor/>
-        <Motion />
-      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Busy, Ic, useAsync } from '../../components/ui.jsx';
+import { Busy, useAsync } from '../../components/ui.jsx';
 import SlideFrame from '../../components/SlideFrame.jsx';
 
 const labels = {
@@ -31,7 +31,7 @@ export default function DeckQuickPreview({ deckId, slideId, lang }) {
 
   return (
     <section className="mt-3 min-w-0 space-y-2" aria-label={copy.title}>
-      {preview.loading && !slide && <Busy label={copy.loading} />}
+      {preview.loading && <Busy label={copy.loading} />}
       {!preview.loading && preview.error && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="help" role="alert">{copy.error}</p>
@@ -39,21 +39,23 @@ export default function DeckQuickPreview({ deckId, slideId, lang }) {
         </div>
       )}
       {!preview.loading && preview.data && !slide && <p className="help" role="status">{copy.empty}</p>}
-      {slide && !preview.error && (
+      {slide && (
         <>
+          <p className="help [overflow-wrap:anywhere]">
+            {copy.slide} {slide.position}{navigation && (' ' + copy.of + ' ' + navigation.total)}
+            {slide.title && (' · ' + slide.title)}
+          </p>
           <SlideFrame src={preview.data.preview_url} title={slide.title || copy.title} />
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap gap-2">
             {navigation?.total > 1 && <>
-              <button type="button" className="h-btn h-btn-0 h-btn-i" title={copy.previous} aria-label={copy.previous}
+              <button type="button" className="btn btn-sm min-h-11 sm:min-h-0"
                       disabled={preview.loading || !navigation.previous_id}
-                      onClick={() => setTarget(navigation.previous_id)}><Ic d="back" /></button>
-              <span className="help num">{slide.position} {copy.of} {navigation.total}</span>
-              <button type="button" className="h-btn h-btn-0 h-btn-i" title={copy.next} aria-label={copy.next}
+                      onClick={() => setTarget(navigation.previous_id)}>{copy.previous}</button>
+              <button type="button" className="btn btn-sm min-h-11 sm:min-h-0"
                       disabled={preview.loading || !navigation.next_id}
-                      onClick={() => setTarget(navigation.next_id)}><Ic d="next" /></button>
+                      onClick={() => setTarget(navigation.next_id)}>{copy.next}</button>
             </>}
-            <span className="h-crece" />
-            <a className="h-btn h-btn-0 h-btn-s" href={preview.data.editor_url}>{copy.edit}</a>
+            <a className="btn btn-sm min-h-11 sm:min-h-0" href={preview.data.editor_url}>{copy.edit}</a>
           </div>
         </>
       )}

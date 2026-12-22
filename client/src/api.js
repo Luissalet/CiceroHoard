@@ -79,13 +79,6 @@ export const api = {
   importPptx:(file,fields)=>{const form=new FormData();form.append('file',file);for(const [key,value] of Object.entries(fields||{}))if(value)form.append(key,value);return request('POST','/api/import/pptx',{form})},
   liveState:(id,session)=>request('GET',`${deckBase(id)}/live/${e(session)}/state`),
   liveSpeaker:(id,session)=>request('GET',`${deckBase(id)}/live/${e(session)}/speaker`),
-  preflight:(id,run)=>request('POST',`${deckBase(id)}/preflight`,{body:{run}}),
-  packageMake:(id,spare)=>request('POST',`${deckBase(id)}/package`,{body:{spare}}),
-  versions:(id,minutes)=>request('GET',`${deckBase(id)}/versions`,{params:{minutes:minutes??240}}),
-  versionState:id=>request('GET',`${deckBase(id)}/versions`),
-  versionCreate:(id,body)=>request('POST',`${deckBase(id)}/versions`,{body}),
-  versionUpdate:(id,body)=>request('POST',`${deckBase(id)}/versions/update`,{body}),
-  talk:id=>request('GET',`${deckBase(id)}/talk`),
   liveControl:(id,session,body)=>request('POST',`${deckBase(id)}/live/${e(session)}/control`,{body}),
   datasetImport:(id,body)=>request('POST',`${deckBase(id)}/datasets`,{body}),
   datasetUpload:(id,file,options)=>{const form=new FormData();form.append('file',file);for(const [key,value] of Object.entries(options))if(value!==''&&value!=null)form.append(key,value);return request('POST',`${deckBase(id)}/datasets`,{form})},
@@ -115,7 +108,6 @@ export const api = {
 
   slidesGenerate: (id, onlyMissing) => request("POST", `${deckBase(id)}/slides/generate`, { body: { only_missing: !!onlyMissing } }),
   slideAdd: (id, body) => request("POST", `${deckBase(id)}/slides`, { body }),
-  slide: (id, sid) => request("GET", slideBase(id, sid)),
   slideUpdate: (id, sid, body) => request("PATCH", slideBase(id, sid), { body }),
   slideVariants: (id,sid) => request('GET',`${slideBase(id,sid)}/variants`),
   slideDelete: (id, sid) => request("DELETE", slideBase(id, sid)),
@@ -169,9 +161,6 @@ export const api = {
 
   deckPreviewUrl: (id, theme, stamp) => `${deckBase(id)}/preview.html?th=${e(theme || "")}&v=${e(stamp || "")}`,
   slidePreviewUrl: (id, sid, revision, theme) => `${slideBase(id, sid)}/preview.html?v=${e(revision ?? 0)}&th=${e(theme || "")}`,
-  slideEmbed: (id, sid, body) => request("POST", `${slideBase(id, sid)}/embeds`, { body }),
-  // the slide with the waiting changes of a proposal in place; `seen` reloads the frame when they change
-  slideProposalUrl: (id, sid, proposal, seen) => `${slideBase(id, sid)}/preview.html?proposal=${e(proposal)}&v=${e(seen)}`,
 
   settings: () => request("GET", "/api/settings"),
   settingsUpdate: (body) => request("PATCH", "/api/settings", { body }),

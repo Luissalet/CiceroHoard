@@ -6,17 +6,15 @@ export const markdownLabels = {
   es: { title: 'Crear desde Markdown', name: 'Título de la presentación (opcional)', source: 'Texto Markdown',
     help: 'Empieza cada diapositiva con # y su título. Usa ## para el subtítulo, guiones para las listas y <!-- Notas: … --> para las notas.',
     create: 'Crear diapositivas', busy: 'Creando diapositivas…', empty: 'Pega el contenido de alguna diapositiva.',
-    error: 'No se ha podido crear la presentación desde ese texto.',
-    left: (limit, names) => `Una presentación admite ${limit} diapositivas. Se han quedado fuera: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` y ${names.length - 3} secciones más` : ''}.` },
+    error: 'No se ha podido crear la presentación desde ese texto.' },
   en: { title: 'Create from Markdown', name: 'Presentation title (optional)', source: 'Markdown text',
     help: 'Start each slide with # and its title. Use ## for a subtitle, hyphens for lists and <!-- Notes: … --> for notes.',
     create: 'Create slides', busy: 'Creating slides…', empty: 'Paste the content of at least one slide.',
-    error: 'Could not create a presentation from that text.',
-    left: (limit, names) => `A presentation holds ${limit} slides. Left out: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more sections` : ''}.` },
+    error: 'Could not create a presentation from that text.' },
 };
 
 export default function MarkdownImport({ onClose }) {
-  const { lang, t, refresh, notify } = useApp();
+  const { lang, t, refresh } = useApp();
   const copy = markdownLabels[lang] || markdownLabels.es;
   const [title, setTitle] = useState('');
   const [markdown, setMarkdown] = useState('');
@@ -39,7 +37,6 @@ export default function MarkdownImport({ onClose }) {
         return;
       }
       refresh();
-      if (result.left_out) notify(copy.left(result.limit, result.left_out));
       go('deck/' + result.deck_id + '/slides?slide=' + encodeURIComponent(result.slide_ids[0]));
     } catch {
       setError(copy.error);

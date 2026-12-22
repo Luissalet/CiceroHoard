@@ -40,18 +40,18 @@ function BriefForm() {
 
   return (
     <form className="grid gap-3 md:grid-cols-2" onSubmit={save}>
-      <div className="md:col-span-2"><Field label={t("deck_title")}><input className="field" data-proposal-path="title" required maxLength={200} value={form.title} onChange={set("title")} /></Field></div>
+      <div className="md:col-span-2"><Field label={t("deck_title")}><input className="field" required maxLength={200} value={form.title} onChange={set("title")} /></Field></div>
       <div className="md:col-span-2"><Field label={t("deck_brief")} help={t("deck_brief_help")}><textarea className="field" rows={5} value={form.brief} onChange={set("brief")} /></Field><FamilyLinksOf text={form.brief} label={t("family_links_in_brief")} lang={lang} /></div>
-      <Field label={t("deck_audience")}><input className="field" data-proposal-path="audience" value={form.audience} onChange={set("audience")} placeholder={t("deck_audience_ph")} /></Field>
-      <Field label={t("deck_tone")}><input className="field" data-proposal-path="tone" value={form.tone} onChange={set("tone")} placeholder={t("deck_tone_ph")} /></Field>
+      <Field label={t("deck_audience")}><input className="field" value={form.audience} onChange={set("audience")} placeholder={t("deck_audience_ph")} /></Field>
+      <Field label={t("deck_tone")}><input className="field" value={form.tone} onChange={set("tone")} placeholder={t("deck_tone_ph")} /></Field>
       <Field label={t("deck_language")}>
-        <select className="field" data-proposal-path="language" value={form.language} onChange={set("language")}>
+        <select className="field" value={form.language} onChange={set("language")}>
           <option value="es">{t("lang_es")}</option>
           <option value="en">{t("lang_en")}</option>
         </select>
       </Field>
       <Field label={t("deck_slide_count")} help={t("deck_slide_count_help")}>
-        <input className="field num" data-proposal-path="slide_count" type="number" min={3} max={40} required value={form.slide_count} onChange={set("slide_count")} />
+        <input className="field num" type="number" min={3} max={40} required value={form.slide_count} onChange={set("slide_count")} />
       </Field>
       <div className="flex items-center gap-3 md:col-span-2">
         <button className="btn btn-primary" type="submit" disabled={!!busy || !dirty}>{t("save")}</button>
@@ -102,10 +102,11 @@ function SourceRow({ source, onShown, focus }) {
     return done;
   };
   return (
-    <li ref={rowRef} tabIndex={-1} className="py-2" data-source-id={source.id}>
-      <div className="font-medium [overflow-wrap:anywhere]">{source.title}</div>
-      <div className="help num">{t(`kind_${source.kind}`)}, {t("chars", { n: (source.chars ?? 0).toLocaleString(lang === "en" ? "en-GB" : "es-ES") })}</div>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
+    <li ref={rowRef} tabIndex={-1} className="rounded-md border p-2.5" style={{ borderColor: "var(--line)" }} data-source-id={source.id}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{source.title}</span>
+        <span className="chip">{t(`kind_${source.kind}`)}</span>
+        <span className="chip num">{t("chars", { n: (source.chars ?? 0).toLocaleString(lang === "en" ? "en-GB" : "es-ES") })}</span>
         <button type="button" className="btn btn-sm" aria-expanded={open} onClick={toggle} disabled={!!busy || (directed && !arrived && excerpt.loading)}>{open ? t("hide_text") : t("show_text")}</button>
         <CopyFamilyAddress kind="source" id={source.id} locator={mark ? `chars:${focus.from}-${to + offset}` : null} />
         <ConfirmButton t={t} disabled={!!busy} label={t("remove")} confirmLabel={t("source_remove_confirm")} onConfirm={remove} />
@@ -152,24 +153,23 @@ function AddSources() {
   };
 
   return (
-    <div className="mt-3 space-y-2">
+    <div className="grid gap-3 md:grid-cols-2">
       <label
-        className="dropzone relative flex min-h-[64px] cursor-pointer flex-col justify-center rounded-[5px] border border-dashed px-3 py-2"
-        style={{ borderColor: drag ? "var(--hoard-acento)" : "var(--hoard-tinta-off)", background: drag ? "var(--hoard-acento-velo)" : "transparent" }}
-        data-hoard-own-drop-files=""
+        className="dropzone relative flex min-h-[140px] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed p-4 text-center"
+        style={{ borderColor: drag ? "var(--accent)" : "var(--line)", background: drag ? "var(--accent-soft)" : "transparent" }}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); if (!busy) upload(e.dataTransfer.files); }}
       >
-        <span className="font-medium">{t("drop_files")}</span>
+        <span className="font-semibold">{t("drop_files")}</span>
         <span className="help">{t("drop_help")}</span>
         <input type="file" multiple accept={ACCEPT} className="sr-only-live" disabled={!!busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
       </label>
-      <details><summary>{t("add_text")}</summary><form className="space-y-2" onSubmit={addText}>
+      <form className="space-y-2" onSubmit={addText}>
         <Field label={t("source_title")}><input className="field" value={pasteTitle} onChange={(e) => setPasteTitle(e.target.value)} /></Field>
         <Field label={t("source_text")}><textarea className="field" rows={4} required value={pasteText} onChange={(e) => setPasteText(e.target.value)} /></Field>
         <button type="submit" className="btn" disabled={!!busy || !pasteText.trim()}>{t("add_text")}</button>
-      </form></details>
+      </form>
     </div>
   );
 }
@@ -210,33 +210,29 @@ export default function Brief() {
   };
   if (focus && !arrivingSource) return <FamilyRouteError back={`#/deck/${deckId}/brief`} />;
   return (
-    <div className="dos">
-      <div className="min-w-0">
+    <div className="max-w-4xl space-y-4">
       <Section title={t("deck_brief_section")} right={relatedCount > 0 &&
         <button className="btn-link" type="button" onClick={jumpToRelated}>{t("related_count", { n: relatedCount })}</button>}>
         <BriefForm />
       </Section>
-      <Section title={t('data_section')}><DataPanel familySource={displayDataset ? arrivingSource : null} arrival={displayDataset ? focus : null} /></Section>
-      <Section title={t("danger_zone")}>
-        <p className="help mb-2">{t("deck_delete_help")}</p>
-        <ConfirmButton t={t} disabled={!!busy} label={t("deck_delete")} confirmLabel={t("deck_delete_confirm")} onConfirm={() => { if (confirmDiscard()) remove(); }} />
-      </Section>
-      </div>
-      <div className="al-lado min-w-0">
-      <Section title={t("sources_section")}>
+      <Section title={t("sources_section")} right={<span className="help">{t("sources_help")}</span>}>
+        <AddSources />
         {sources.length === 0 ? (
-          <p className="help">{t("sources_empty")}</p>
+          <p className="help mt-3">{t("sources_empty")}</p>
         ) : (
-          <ul className="list-none divide-y divide-[var(--hoard-linea-suave)] p-0">{sources.map((s) => <SourceRow key={s.id} source={s} onShown={onShown}
+          <ul className="mt-3 space-y-2">{sources.map((s) => <SourceRow key={s.id} source={s} onShown={onShown}
             focus={!displayDataset && s === arrivingSource ? focus : null} />)}</ul>
         )}
-        <AddSources />
       </Section>
+      <Section title={t('data_section')}><DataPanel familySource={displayDataset ? arrivingSource : null} arrival={displayDataset ? focus : null} /></Section>
       <div ref={relatedRef} tabIndex={-1} data-related-for={relatedSource ? "source" : "deck"} className="mb-[72px] min-w-0">
         {relatedSource && <p className="help mb-1 [overflow-wrap:anywhere]">{t("related_about_source", { name: relatedSource.title })}</p>}
         <FamilyRelated uri={relatedUri} title={relatedSource?.title || deck.title} lang={lang} onCount={setRelatedCount} />
       </div>
-      </div>
+      <Section title={t("danger_zone")}>
+        <p className="help mb-2">{t("deck_delete_help")}</p>
+        <ConfirmButton t={t} disabled={!!busy} label={t("deck_delete")} confirmLabel={t("deck_delete_confirm")} onConfirm={() => { if (confirmDiscard()) remove(); }} />
+      </Section>
     </div>
   );
 }

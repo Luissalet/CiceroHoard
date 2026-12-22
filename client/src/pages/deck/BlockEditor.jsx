@@ -9,7 +9,6 @@ import {AdvancedChartSettings} from './ChartSettings.jsx';
 import MediaEditor from './MediaEditor.jsx';
 import ActionEditor from './ActionEditor.jsx';
 import AdvancedEditor from './AdvancedEditor.jsx';
-import { EmbedLine } from '../../components/Embeds.jsx';
 
 const MAX_IMAGE = 15 * 1024 * 1024;
 
@@ -127,9 +126,8 @@ function ImageBlock({ block, onChange, disabled }) {
   );
 }
 
-export default function BlockEditor({ block, index, count, onChange, onMove, onRemove, onEmbed, disabled,canvas=false }) {
+export default function BlockEditor({ block, index, count, onChange, onMove, onRemove, disabled,canvas=false }) {
   const { t } = useApp();
-  const { deckId } = useDeck();
   const name = `${t(`block_${block.type}`)} ${index + 1}`;
   let body;
   switch (block.type) {
@@ -183,7 +181,6 @@ export default function BlockEditor({ block, index, count, onChange, onMove, onR
         </span>
       </div>
       {body}
-      {block.embed && block.id && <EmbedLine embed={block.embed} deckId={deckId} onChange={onEmbed} />}
       <Field label={t('object_id')}><input className="field" value={block.id||''} maxLength={80} disabled={disabled} onChange={e=>onChange({...block,id:e.target.value||undefined})}/></Field>
       <MotionEditor block={block} onChange={onChange} disabled={disabled}/>
       <ActionEditor block={block} onChange={onChange} disabled={disabled}/>

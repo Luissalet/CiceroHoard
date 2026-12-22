@@ -1,14 +1,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import App from "./App.jsx";
 import "./hoard-theme.css";
 import "./index.css";
-import App from "./App.jsx";
-
-// the light on the edge of a button follows the pointer
-addEventListener("pointermove", (event) => {
-  const button = event.target.closest?.(".h-btn, .btn");
-  if (button) button.style.setProperty("--x", `${event.clientX - button.getBoundingClientRect().x}px`);
-}, { passive: true });
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
