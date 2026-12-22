@@ -428,11 +428,12 @@ def render_document(deck: dict[str, Any], *, assets: AssetLookup, inline: bool =
     if not sections:
         sections.append(f'<p class="empty">{esc(UI_TEXT.get(lang, UI_TEXT["es"])["empty"])}</p>')
     hud = '<div class="hud" id="hud" aria-live="polite"></div>' if mode == "present" else ""
+    media = MEDIA_SCRIPT.removeprefix("\n<script>\n").removesuffix("</script>\n")
     doc = (f'<!doctype html><html lang="{esc(lang)}"><head><meta charset="utf-8">'
            '<meta name="viewport" content="width=device-width, initial-scale=1">'
            f'<title>{esc(deck["title"])}</title><style>{CSS}</style></head>'
            f'<body class="mode-{mode}" data-mode="{mode}"{linked_attributes(deck,inline)}><main class="deck">{"".join(sections)}</main>{hud}'
-           f'<script>{SCRIPT}{MEDIA_SCRIPT.removeprefix("\n<script>\n").removesuffix("</script>\n")}</script></body></html>')
+           f'<script>{SCRIPT}{media}</script></body></html>')
     return doc.replace('</body>',advanced_runtime(doc)+'</body>'), plans
 
 

@@ -94,7 +94,7 @@ def document(svc,deck,*,slide_id=None,mode='stacked',inline=True):
         from .transitions import attributes
         sections.append(f'<section class="slide" id="s-{esc(s["id"])}" data-index="{index}"{attributes(s)} aria-label="{esc(s["title"])}"><div class="stage" style="{esc(vars)};width:{width}px;height:{height}px"><img class="furniture" alt="" src="data:image/png;base64,{raw}"/>{content}</div></section>')
     style=CSS+f'.furniture{{position:absolute;inset:0;width:100%;height:100%}}.stage{{width:{width}px;height:{height}px}}.slide{{aspect-ratio:{width}/{height}}}'
-    script=SCRIPT.replace('/1280','/'+str(width))
-    result=f'<!doctype html><html lang="{deck["language"]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(deck["title"])}</title><style>{style}</style></head><body class="mode-{mode}" data-mode="{mode}"{linked_attributes(deck,inline)}><main class="deck">'+''.join(sections)+f'</main><script>{script}{MEDIA_SCRIPT.removeprefix("\n<script>\n").removesuffix("</script>\n")}</script></body></html>'
+    script=SCRIPT.replace('/1280','/'+str(width))+MEDIA_SCRIPT.removeprefix('\n<script>\n').removesuffix('</script>\n')
+    result=f'<!doctype html><html lang="{deck["language"]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(deck["title"])}</title><style>{style}</style></head><body class="mode-{mode}" data-mode="{mode}"{linked_attributes(deck,inline)}><main class="deck">'+''.join(sections)+f'</main><script>{script}</script></body></html>'
     from .render import advanced_runtime
     return present_document(result,width,height) if mode=='present' else result.replace('</body>',advanced_runtime(result)+'</body>')
