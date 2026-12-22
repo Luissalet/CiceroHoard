@@ -37,7 +37,7 @@ def _deck_rows(svc: Any, q: fm.Query) -> list[dict[str, Any]]:
         revision = sha256_hex("|".join([r["title"], r["theme"], *(f"{s['id']}.{s['revision']}" for s in own)]))[:16]
         found = bool(words) and all(w in fm._fold(f"{r['title']} {r['brief']} {r['audience']}") for w in words)
         out.append(fm.thing("deck", r["id"], r["title"], updated=r["updated_ts"], created=r["created_ts"], revision=revision,
-                            summary=(count + approved) if own else ("Sin diapositivas" if es else "No slides yet"), **({"matched": True} if found else {})))
+                            summary=(count + approved) if own else ("Sin diapositivas" if es else "No slides yet"), **({"matched": True} if found else {}), **({} if own else {"formats": []})))     # nothing to export yet
     return out
 
 

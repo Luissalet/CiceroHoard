@@ -69,6 +69,14 @@ def test_what_the_manifest_says_comes_out_is_in_the_answer(client, monkeypatch):
         assert Path(fm.pick(answer, entry["gives"][0]["path"])).is_file(), entry["tool"]
 
 
+def test_a_presentation_without_slides_offers_no_format(client):
+    deck = client.post("/api/decks", json={"title": "Por empezar"}).json()
+    row = next(r for r in client.get("/api/family/things").json()["things"] if r["title"] == "Por empezar")
+    assert row["formats"] == [] and deck
+    refused = client.get("/api/family/material", params={"uri": row["uri"], "type": "document/pdf"})
+    assert refused.status_code == 406 and refused.json()["reason"] == "no_format"
+
+
 def test_a_theme_is_a_style(client):
     svc = client.svc
     from cicero_hoard import custom_themes, themes
