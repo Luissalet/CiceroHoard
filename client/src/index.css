@@ -81,7 +81,7 @@ table.grid td { padding: 4px 8px; border-bottom: 1px solid var(--hoard-linea-sua
 .panel { padding: 12px 0; border-top: 1px solid var(--hoard-linea-suave); min-width: 0; }
 .panel h3, .panel h2 { font-size: var(--hoard-f2); }
 .panel:first-child { border-top: 0; }
-details > summary, details > summary.label { display: flex; margin: 0; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; list-style: none; border-radius: var(--hoard-r2); font-weight: 500; }
+details > summary, details > summary.label { font-size: inherit; color: var(--hoard-tinta); display: flex; margin: 0; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; list-style: none; border-radius: var(--hoard-r2); font-weight: 500; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before { content: ""; width: 5px; height: 5px; margin: 0 4px 0 2px; border: solid var(--hoard-tinta-3); border-width: 0 1.4px 1.4px 0; transform: rotate(-45deg); transition: transform var(--hoard-t2) var(--hoard-curva); flex: none; }
 details[open] > summary::before { transform: rotate(45deg); }
@@ -118,7 +118,7 @@ hoard-proposal { display: block; margin: 8px 8px 0; }
   .h-app.con-tabs { grid-template: "b" 48px "p" 44px "c" minmax(0, 1fr) / minmax(0, 1fr); }
   .pestanas { height: 44px; }
   .nombre { padding-left: 4px !important; border: 0; }
-  .marca b { display: none; }
+  .marca:not(:has(+ .h-crece)) b { display: none; }      /* the name gives way to a title, not to nothing */
   .marca { padding: 14px 0; min-width: 36px; justify-content: center; }
   .h-arriba .h-btn { flex: none; min-width: 36px; }
   .skip-link { padding: 12px; }
@@ -179,7 +179,7 @@ hoard-proposal { display: block; margin: 8px 8px 0; }
 .pieza[aria-selected="true"] .slide-frame { box-shadow: 0 0 0 2px var(--hoard-acento); }
 .pieza b { display: block; margin-top: 8px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pieza small { display: flex; gap: 6px; align-items: center; margin-top: 1px; font-size: var(--hoard-f0); color: var(--hoard-tinta-2); }
-.ficha { padding: 0 12px 24px; }
+.ficha { padding: 0 12px 72px; }   /* the last row stays clear of the assistant key */
 .ficha h2 { font-size: var(--hoard-f3); line-height: 21px; overflow-wrap: anywhere; }
 .acciones { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 
