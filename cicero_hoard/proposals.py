@@ -27,6 +27,7 @@ from .hoard_link import fam_proposals
 from .hoard_link.fam_proposals import AFTER, MISSING, place_in
 from .hoard_link.ids import new_ulid as new_id
 from .models import DeckPatch, MAX_SLIDES, SlidePatch
+from .util import jload
 
 DECK_FIELDS = ("title", "brief", "audience", "tone", "language", "slide_count", "theme")
 SLIDE_FIELDS = ("layout", "title", "subtitle", "notes", "image_prompt", "sources")
@@ -111,6 +112,11 @@ def apply(svc: Any, ref: fam_proposals.Ref, value: Any) -> Any:
 
 def _delete(svc: Any, deck_id: str, slide_id: str) -> None:
     store.delete_slide(svc, deck_id, slide_id)
+    left = {r["id"] for r in svc.db.query("SELECT id FROM slides WHERE deck_id = ?", (deck_id,))}
+    for row in svc.db.query("SELECT batch_key, slide_ids FROM slide_batches WHERE deck_id = ?", (deck_id,)):
+        made = jload(row["slide_ids"], [])
+        if slide_id in made and not left.intersection(made):          # nothing of that batch is left: its key can be used again
+            store.delete_batch_receipt(svc, deck_id, row["batch_key"])
 
 
 def _insert(svc: Any, deck_id: str, slide_id: str, value: dict[str, Any], after: Any) -> str:

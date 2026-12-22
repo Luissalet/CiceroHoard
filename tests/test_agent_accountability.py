@@ -103,8 +103,8 @@ def test_undoing_a_session_restores_the_state_before_it(client):
     assert len(done["undone"]) == 5 and not done["conflicts"] and not done["not_undoable"] and done["complete"] is True
     with pytest.raises(NotFound):
         view(client, deck_id)                                        # the deck the session created is gone again
-    kinds = [e["kind"] for e in journal(client, session="s1")["entries"]]
-    assert kinds.count("undo") == 5 and kinds.count("write") == 5
+    entries = journal(client, session="s1")["entries"]               # each write says that it was undone
+    assert [e["kind"] for e in entries] == ["write"] * 5 and all(e["undone"] for e in entries)
     assert ok(undo(client, "s1", confirm=True))["undone"] == []        # a second go finds nothing left to do
 
 
