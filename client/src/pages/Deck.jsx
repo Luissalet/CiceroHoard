@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
 import { DeckContext } from "../components/deckContext.js";
+import { useDeckPlace } from "../components/deckPlace.js";
 import Shell from "../components/Shell.jsx";
 import { useGestures } from "../components/gestures.js";
 import { FamilyRouteError, familyAddress, useFamilyArrival } from "../components/FamilyArrival.jsx";
@@ -113,6 +114,7 @@ export default function Deck({ deckId, tab, query }) {
   }, []);
 
   const active = TAB_KEYS.includes(tab) ? tab : "brief";
+  useDeckPlace({ deckId, deck, tab, active, query, lang });
   useEffect(() => { setView(null); }, [active]);
 
   const confirmDiscard = useCallback(() => !dirtyRef.current || window.confirm(t("discard_confirm")), [t]);
