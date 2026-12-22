@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { api } from "../../api.js";
 import { go, useApp } from "../../App.jsx";
 import { useDeck, useDirty } from "../../components/deckContext.js";
-import { ConfirmButton, Empty, Field, ListEditor } from "../../components/ui.jsx";
+import { ConfirmButton, Empty, ListEditor } from "../../components/ui.jsx";
 import { LAYOUTS } from "../../format.js";
 
 const toDraft = (items) => (items || []).map((it) => ({
@@ -74,30 +74,25 @@ export default function Outline() {
       </div>
       {emptyInput && <p className="help">{t("outline_no_input")}</p>}
       {draft.length === 0 && <Empty>{t("outline_empty")}</Empty>}
-      <ol className="space-y-3">
+      <ol className="guion">
         {draft.map((item, i) => (
-          <li key={i} className="panel">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[14px] font-semibold num">{t("outline_item", { n: i + 1 })}</h2>
-              <span className="inline-flex gap-1">
+          <li key={i}>
+            <b className="num" aria-hidden="true">{i + 1}</b>
+            <div className="min-w-0">
+            <div className="cabeza">
+              <input className="field rotulo" aria-label={`${t("outline_item", { n: i + 1 })}, ${t("slide_title")}`} placeholder={t("slide_title")} value={item.title} onChange={(e) => update(i, { title: e.target.value })} />
+              <select className="field" style={{ width: 168, flex: "none" }} aria-label={t("layout")} value={item.layout_hint} onChange={(e) => update(i, { layout_hint: e.target.value })}>
+                <option value="">{t("layout_auto")}</option>
+                {LAYOUTS.map((l) => <option key={l} value={l}>{t(`layout_${l}`)}</option>)}
+              </select>
                 <button type="button" className="btn btn-icon" disabled={!!busy || i === 0} onClick={() => move(i, -1)} aria-label={`${t("move_up")}: ${t("outline_item", { n: i + 1 })}`}>↑</button>
                 <button type="button" className="btn btn-icon" disabled={!!busy || i === draft.length - 1} onClick={() => move(i, 1)} aria-label={`${t("move_down")}: ${t("outline_item", { n: i + 1 })}`}>↓</button>
                 <button type="button" className="btn btn-icon" disabled={!!busy} onClick={() => setDraft(draft.filter((_, n) => n !== i))} aria-label={`${t("remove")}: ${t("outline_item", { n: i + 1 })}`}>✕</button>
-              </span>
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <Field label={t("slide_title")}><input className="field" value={item.title} onChange={(e) => update(i, { title: e.target.value })} /></Field>
-              <Field label={t("layout")}>
-                <select className="field" value={item.layout_hint} onChange={(e) => update(i, { layout_hint: e.target.value })}>
-                  <option value="">{t("layout_auto")}</option>
-                  {LAYOUTS.map((l) => <option key={l} value={l}>{t(`layout_${l}`)}</option>)}
-                </select>
-              </Field>
-              <div className="md:col-span-2"><Field label={t("outline_purpose")}><textarea className="field" rows={2} value={item.purpose} onChange={(e) => update(i, { purpose: e.target.value })} /></Field></div>
-              <div className="md:col-span-2">
-                <span className="label">{t("outline_points")}</span>
-                <ListEditor t={t} items={item.points} label={t("outline_point")} addLabel={t("add_point")} disabled={!!busy} onChange={(points) => update(i, { points })} />
-              </div>
+            <textarea className="field" rows={1} aria-label={t("outline_purpose")} placeholder={t("outline_purpose")} value={item.purpose} onChange={(e) => update(i, { purpose: e.target.value })} />
+            <div className="mt-1 pl-2">
+              <ListEditor t={t} items={item.points} label={t("outline_point")} addLabel={t("add_point")} disabled={!!busy} onChange={(points) => update(i, { points })} />
+            </div>
             </div>
           </li>
         ))}

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import FamilyLinks from "../components/FamilyLinks.jsx";
+import Shell from "../components/Shell.jsx";
 import SlideFrame from "../components/SlideFrame.jsx";
 import { Empty } from "../components/ui.jsx";
 
@@ -81,23 +82,22 @@ export default function Preview({ deckId, query }) {
     } catch { /* not available */ }
   }
 
-  if (error) return <Empty>{error.code === "network" ? t("network_error") : error.message} <a href="#/decks">{t("back_to_decks")}</a></Empty>;
-  if (!deck) return <div className="help" role="status">{t("loading")}</div>;
-  if (total === 0) return <Empty>{t("slides_empty")} <a href={`#/deck/${deckId}/outline`}>{t("tab_outline")}</a></Empty>;
+  if (error) return <Shell><Empty><b>{error.code === "network" ? t("network_error") : error.message}</b><a className="btn" href="#/decks">{t("back_to_decks")}</a></Empty></Shell>;
+  if (!deck) return <Shell><div className="help p-4" role="status">{t("loading")}</div></Shell>;
+  if (total === 0) return <Shell><Empty><b>{t("slides_empty")}</b><a className="btn" href={`#/deck/${deckId}/outline`}>{t("tab_outline")}</a></Empty></Shell>;
 
   const slide = slides[Math.min(n, total - 1)];
   const idx = slides.indexOf(slide);
   return (
-    <div className="space-y-3">
+    <Shell title={<h1 className="nombre">{deck.title}</h1>} bar={<a href={`#/deck/${deckId}/slides?slide=${encodeURIComponent(slide.id)}`} className="h-btn">{t("preview_back")}</a>}>
+    <div className="h-rueda space-y-3 p-4">
       {deck.template && <p className="help">{t("template_preview_help")}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <a href={`#/deck/${deckId}/slides?slide=${encodeURIComponent(slide.id)}`} className="btn btn-sm">← {t("preview_back")}</a>
-        <h1 className="min-w-0 flex-1 truncate text-[16px] font-semibold">{deck.title}</h1>
-        <span className="inline-flex gap-1" role="group" aria-label={t("preview_mode")}>
-          <button type="button" className={mode === "slides" ? "btn btn-sm btn-active" : "btn btn-sm"} aria-pressed={mode === "slides"} onClick={() => setMode("slides")}>{t("preview_mode_slides")}</button>
-          <button type="button" className={mode === "doc" ? "btn btn-sm btn-active" : "btn btn-sm"} aria-pressed={mode === "doc"} onClick={() => setMode("doc")}>{t("preview_mode_doc")}</button>
-        </span>
-        {mode === "slides" && <button type="button" className="btn btn-sm" onClick={toggleFullscreen}>{fullscreen ? t("preview_exit_fullscreen") : t("preview_fullscreen")}</button>}
+        <div className="h-seg" role="group" aria-label={t("preview_mode")}>
+          <button type="button" aria-pressed={mode === "slides"} onClick={() => setMode("slides")}>{t("preview_mode_slides")}</button>
+          <button type="button" aria-pressed={mode === "doc"} onClick={() => setMode("doc")}>{t("preview_mode_doc")}</button>
+        </div>
+        {mode === "slides" && <button type="button" className="h-btn" onClick={toggleFullscreen}>{fullscreen ? t("preview_exit_fullscreen") : t("preview_fullscreen")}</button>}
       </div>
 
       {mode === "slides" ? (
@@ -123,5 +123,6 @@ export default function Preview({ deckId, query }) {
         </>
       )}
     </div>
+    </Shell>
   );
 }

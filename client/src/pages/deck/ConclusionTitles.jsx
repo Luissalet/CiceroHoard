@@ -49,14 +49,14 @@ export default function ConclusionTitles({ onChanged }) {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[14px] font-semibold">{t("titles_heading")}</h2>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("titles_mode")}>
-          <button type="button" className={`btn btn-sm ${mode === "label" ? "btn-primary" : ""}`} aria-pressed={mode === "label"} disabled={!!busy || mode === "label"} onClick={restoreAll} data-testid="titles-mode-label">{t("titles_mode_label")}</button>
-          <button type="button" className={`btn btn-sm ${mode === "conclusion" ? "btn-primary" : ""}`} aria-pressed={mode === "conclusion"} disabled={!!busy || mode === "conclusion"} onClick={applyAll} data-testid="titles-mode-conclusion">{t("titles_mode_conclusion")}</button>
+          <button type="button" className="btn btn-sm" aria-pressed={mode === "label"} disabled={!!busy || mode === "label"} onClick={restoreAll} data-testid="titles-mode-label">{t("titles_mode_label")}</button>
+          <button type="button" className="btn btn-sm" aria-pressed={mode === "conclusion"} disabled={!!busy || mode === "conclusion"} onClick={applyAll} data-testid="titles-mode-conclusion">{t("titles_mode_conclusion")}</button>
         </div>
       </div>
       <p className="help mb-3">{t("titles_help")}</p>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button type="button" className="btn btn-sm" disabled={!!busy || labels.length === 0} onClick={() => propose(null)} data-testid="titles-propose">{t("titles_propose", { n: labels.length })}</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={!!busy || labels.length === 0} onClick={applyAll} data-testid="titles-apply-all">{t("titles_apply_all")}</button>
+        <button type="button" className="btn btn-sm" disabled={!!busy || labels.length === 0} onClick={applyAll} data-testid="titles-apply-all">{t("titles_apply_all")}</button>
         <button type="button" className="btn btn-sm" disabled={!!busy || applied.length === 0} onClick={restoreAll} data-testid="titles-restore-all">{t("titles_restore_all", { n: applied.length })}</button>
         <span className="help" role="status" data-testid="titles-summary">{t("titles_summary", { l: labels.length, p: proposals.length, a: applied.length })}</span>
       </div>
@@ -92,7 +92,7 @@ export default function ConclusionTitles({ onChanged }) {
                       onChange={(e) => setDrafts((d) => ({ ...d, [s.id]: e.target.value }))} disabled={!!busy} data-testid="titles-proposal" />
                   ) : <span className="help flex-1">{t("titles_no_proposal")}</span>}
                   {info.proposal
-                    ? <button type="button" className="btn btn-sm btn-primary" disabled={!!busy} onClick={() => applyOne(s)} data-testid="titles-apply-one">{t("titles_apply_one")}</button>
+                    ? <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => applyOne(s)} data-testid="titles-apply-one">{t("titles_apply_one")}</button>
                     : <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => propose([s.id])}>{t("titles_propose_one")}</button>}
                   <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => keepLabel(s)} data-testid="titles-keep">{t("titles_keep")}</button>
                 </div>

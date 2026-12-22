@@ -100,6 +100,8 @@ unless they are top-level navigations, and state-changing methods are never acce
 | `GET /api/decks/{id}/check` | | `{issues: [{slide_id, position, kind, severity ("warning"\|"info"), message}]}` |
 | `GET /api/decks/{id}/preview.html` | | the whole deck as one HTML page (stacked slides); CSP `default-src 'none'` |
 | `GET /api/decks/{id}/slides/{slide}/preview.html` | | one slide as an HTML page |
+| `GET /api/decks/{id}/cover.html` | | the first slide, or the title on its theme while there is none |
+| `POST /api/decks/{id}/slides/{slide}/draft.html` | the fields of a slide (`layout`, `title`, `subtitle`, `blocks`…) | the slide as an HTML page with those values in place, saved nowhere. Each text carries `data-edit` with its field (`title`, `items/2`, `rows/0/1`) and each block `data-block` with its place |
 
 `status` is derived: `draft`, `outline`, `review`, `ready`. `language` defaults to the setting `default_language`.
 The message language of `check` follows the deck's language.
@@ -441,6 +443,8 @@ long lists by screen.
 
 `GET /api/family/theme.css` and `GET /api/family/fonts/{name}` serve the family's look, and `GET /api/family/gestures.js` with
 `GET /api/family/gestures/info` the shared gestures (look at a thing with the space bar, drag it, `Ctrl K`).
+
+Other scripts of the family's pages: `GET /api/family/embed.js` (things of other apps inside a document), `GET /api/family/motion.js` (movement), `GET /api/family/player.js` (audio), `GET /api/family/compare-mesh.js` and `GET /api/family/compare-solid.js` (two versions of a model), `GET /api/family/faults.js` and `GET /api/family/faults-watch.js` (errors of the page, kept in this computer under `GET /api/family/faults/{what}`).
 
 Proposals (what an agent wants to change in a presentation, kept apart until the person keeps or discards each change) use the
 shared `hoard_link.fam_proposals`; `cicero_hoard/proposals.py` says how a presentation is read as a document and written.

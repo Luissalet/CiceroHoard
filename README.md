@@ -13,6 +13,8 @@ For outline and slide generation, Cicero reads source documents locally and send
 ## What it does
 
 ### Decks, sources and slides
+- **Write on the slide itself.** Press a title, a bullet, a cell, a figure or the name of a node and type there. Enter opens another bullet, Backspace joins it with the one before and Tab goes to the next text. A chosen block grows, shrinks, moves up or down or goes away from the bar below it; “Place by hand” lets you move and stretch each block on the slide. Ctrl Z undoes, Ctrl S saves, and going to another slide saves by itself. The notes are underneath, with how long they take to say, and slides are put in order by dragging them in the strip.
+- **A library where the slides can be seen.** Each presentation shows its cover, on a board or in a list that can be sorted, with its details beside. Light or dark look.
 - **Decide change by change on what an agent proposes.** An agent works on the presentation without touching it: what it changes is kept apart. In **Slides** you see each change on the slide and beside its field, with what was there, what is new and why, and you keep it or discard it. On the keyboard, J and K move between changes, A keeps, X discards and Z undoes. If you edited that field meanwhile, the change goes out of date and your text stays.
 - **Compare revisions.** See a saved slide beside the current slide and read both sets of speaker notes before restoring a version.
 - **Library.** Search by title, filter by status and resume the last slide you opened on this browser. Pin presentations to keep them first or filter the library to pinned items.

@@ -2,6 +2,7 @@ import React from "react";
 import { api } from "../../api.js";
 import { goReplace, useApp } from "../../App.jsx";
 import { useDeck } from "../../components/deckContext.js";
+import SlideFrame from "../../components/SlideFrame.jsx";
 import { Empty, useAsync } from "../../components/ui.jsx";
 import { approvedCount } from "../../format.js";
 import VisualReview from "./VisualReview.jsx";
@@ -52,19 +53,47 @@ export default function Review() {
   const approveAll = () => applyApproval(true, slides.filter(slide => slide.status !== "approved").map(slide => slide.id));
 
   return (
-    <div className="max-w-4xl space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="dos">
+      <div className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <button type="button" className="btn" disabled={!!busy || check.loading} onClick={check.reload}>{t("review_refresh")}</button>
         <button type="button" className="btn" disabled={!!busy || pending === 0} onClick={approveAll}>{t("approve_all", { n: pending })}</button>
         {!check.loading && !check.error && (
           <span className="help" role="status">{t("review_summary", { w: warnings, i: issues.length - warnings })}</span>
         )}
+        {slides.length > 0 && <span className="help" role="status">{t("slides_approved", { a: slides.length - pending, n: slides.length })}</span>}
       </div>
+      {check.error && <Empty>{check.error.message}</Empty>}
+      {check.loading && !check.data && <div className="help" role="status">{t("loading")}</div>}
+      {!check.loading && !check.error && issues.length === 0 && <Empty><b>{t("review_clean")}</b></Empty>}
+      <ul className="repaso">
+        {groups.map((g) => (
+          <li key={g.key}>
+            {g.slide ? <button type="button" className="block w-full cursor-pointer border-0 bg-transparent p-0" aria-label={`${t("review_go")}: ${g.n}. ${g.title}`}
+              onClick={() => goReplace(`deck/${deckId}/slides?slide=${encodeURIComponent(g.slide.id)}`)}><SlideFrame inert deckId={deckId} slide={g.slide} theme={deck.theme} /></button> : <span />}
+            <div className="min-w-0">
+              <div className="mb-1.5 flex items-start justify-between gap-2">
+                <h2 className="[overflow-wrap:anywhere]">{g.slide ? `${g.n}. ${g.title}` : g.title}</h2>
+                {g.slide && <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => goReplace(`deck/${deckId}/slides?slide=${encodeURIComponent(g.slide.id)}`)}>{t("review_go")}</button>}
+              </div>
+              <ul className="list-none space-y-1.5 p-0">
+                {g.issues.map((issue, n) => issue.source === "design" ? <AuditIssue key={n} issue={issue} /> : (
+                  <li key={n} className="flex items-start gap-2">
+                    <span className={issue.severity === "warning" ? "chip chip-amber" : "chip"}>{t(`severity_${issue.severity}`)}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{issue.message}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
+      </div>
+      <div className="al-lado min-w-0">
       <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
         <PendingFamilySends key={deckId} deckId={deckId} focus={query?.has("pending")} />
       </React.Suspense>
       {slides.length > 0 && <>
-        <p className="help" role="status">{t("slides_approved", { a: slides.length - pending, n: slides.length })}</p>
         <React.Suspense fallback={<p className="help" role="status">{t("loading")}</p>}>
           <DataStatus key={`data-${deckId}`} deckId={deckId} version={deck.updated_at} focus={query?.has("data")} />
           <DeckEvidence deckId={deckId} version={deck.updated_at} />
@@ -74,28 +103,8 @@ export default function Review() {
       </>}
       <ConclusionTitles onChanged={check.reload} />
       <DesignAudit deckId={deckId} audit={audit} setAudit={setFresh} loading={saved.loading} />
-      {check.error && <Empty>{check.error.message}</Empty>}
-      {check.loading && !check.data && <div className="help" role="status">{t("loading")}</div>}
-      {!check.loading && !check.error && issues.length === 0 && <Empty>{t("review_clean")}</Empty>}
-      <ul className="space-y-3">
-        {groups.map((g) => (
-          <li key={g.key} className="panel">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[14px] font-semibold [overflow-wrap:anywhere]">{g.slide ? `${g.n}. ${g.title}` : g.title}</h2>
-              {g.slide && <button type="button" className="btn btn-sm" onClick={() => goReplace(`deck/${deckId}/slides?slide=${encodeURIComponent(g.slide.id)}`)}>{t("review_go")}</button>}
-            </div>
-            <ul className="space-y-1.5">
-              {g.issues.map((issue, n) => issue.source === "design" ? <AuditIssue key={n} issue={issue} /> : (
-                <li key={n} className="flex items-start gap-2 text-[13px]">
-                  <span className={issue.severity === "warning" ? "chip chip-amber" : "chip"}>{t(`severity_${issue.severity}`)}</span>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{issue.message}</span>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
       <VisualReview />
+      </div>
     </div>
   );
 }

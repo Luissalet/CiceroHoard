@@ -95,9 +95,9 @@ export default function FaustusCopilot({ deckId, lang, onChanged }) {
   }, [open, deckId]);
 
   return <>
-    <button className="btn btn-sm cicero-copilot-toggle" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>Faustus</button>
-    {open && <aside className="cicero-copilot" aria-label="Faustus">
-      <header><strong>Faustus · Cicero</strong><button className="btn btn-sm" type="button" onClick={() => setOpen(false)} aria-label={lang === 'es' ? 'Cerrar Faustus' : 'Close Faustus'}>×</button></header>
+    <button className="btn cicero-copilot-toggle" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>Faustus</button>
+    {open && <aside className="cicero-copilot h-suelto" aria-label="Faustus">
+      <header><strong>Faustus</strong><button className="h-btn h-btn-0 h-btn-i" type="button" onClick={() => setOpen(false)} aria-label={lang === 'es' ? 'Cerrar Faustus' : 'Close Faustus'}>×</button></header>
       {error && <p role="alert">{error}</p>}
       <div ref={container} className="cicero-copilot-content" />
     </aside>}

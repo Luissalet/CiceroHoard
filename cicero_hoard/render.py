@@ -183,7 +183,14 @@ def _para_style(p: Para, lang_fonts: dict[str, str]) -> str:
             f"text-align:{p.align};margin:0 0 {_px(p.space_after)}")
 
 
-def box_html(box: Box, theme: dict[str, Any], lang: str, assets: AssetLookup, src: Callable[[str], str]) -> str:
+def _mark(edit: str, hint: bool = False) -> str:
+    return f' data-edit="{esc(edit)}"' + (" data-hint" if hint else "") if edit else ""
+
+
+def box_html(box: Box, theme: dict[str, Any], lang: str, assets: AssetLookup, src: Callable[[str], str], editing: bool = False) -> str:
+    def mark(para: Para) -> str:
+        return _mark(para.edit, para.hint) if editing else ""
+
     geo = f"left:{_px(box.x)};top:{_px(box.y)};width:{_px(box.w)};height:{_px(box.h)}"
     if box.kind=='scene3d':
         from .scene3d import render_data
@@ -222,11 +229,12 @@ def box_html(box: Box, theme: dict[str, Any], lang: str, assets: AssetLookup, sr
         return f'<svg class="b" style="{geo};overflow:visible" viewBox="0 0 {cw} {ch}" aria-hidden="true"><polyline points="{points}" fill="none" stroke="{_hex(theme["colors"]["accent"])}" stroke-width="2"/><polygon points="{tip}" fill="{_hex(theme["colors"]["accent"])}"/></svg>'
     if box.kind=='table':
         rows=[box.data['headers'],*box.data['rows']];head=rows[0]
-        body=''.join(('<tr style="background:var(--surface)" >' if i in (box.data.get('highlight_rows') or []) else '<tr>')+''.join(f'<td>{esc(cell)}</td>' for cell in row)+'</tr>' for i,row in enumerate(rows[1:]))
+        at=(lambda where:_mark(where)) if editing else (lambda where:'')
+        body=''.join(('<tr style="background:var(--surface)" >' if i in (box.data.get('highlight_rows') or []) else '<tr>')+''.join(f'<td{at(f"rows/{i}/{j}")}>{esc(cell)}</td>' for j,cell in enumerate(row))+'</tr>' for i,row in enumerate(rows[1:]))
         size=max(13,min(box.data.get('font_size') or 24,box.h/len(rows)*.46))
         # Cell padding gives way before the rows outgrow their box (a compact table keeps the height the layout gave it).
         pad=max(3,min(12,(box.h/len(rows)-size*1.3)/2))
-        return f'<div class="b" style="{geo}"><table class="visual-table" style="font-size:{size}px;--cell-pad:{pad:.1f}px"><thead><tr>'+''.join(f'<th>{esc(cell)}</th>' for cell in head)+f'</tr></thead><tbody>{body}</tbody></table></div>'
+        return f'<div class="b" style="{geo}"><table class="visual-table" style="font-size:{size}px;--cell-pad:{pad:.1f}px"><thead><tr>'+''.join(f'<th{at(f"headers/{j}")}>{esc(cell)}</th>' for j,cell in enumerate(head))+f'</tr></thead><tbody>{body}</tbody></table></div>'
     if box.kind in ("rect","rule"):
         radius = f";border-radius:{int(theme['radius'])}px" if theme.get("radius") and is_card(box) else ""
         return f'<div class="b" style="{geo};background:var(--{box.fill or "surface"}){radius}"></div>'
@@ -248,12 +256,12 @@ def box_html(box: Box, theme: dict[str, Any], lang: str, assets: AssetLookup, sr
                 items = []
                 while i < len(paras) and paras[i].bullet:
                     q = paras[i]
-                    items.append(f'<li style="{_para_style(q, {})}">{esc(q.text)}</li>')
+                    items.append(f'<li{mark(q)} style="{_para_style(q, {})}">{esc(q.text)}</li>')
                     i += 1
                 inner.append(f'<ul style="margin:0;padding:0 0 0 {_px(p.indent)}">{"".join(items)}</ul>')
             else:
                 tag = "h2" if box.role == "title" else "p"
-                inner.append(f'<{tag} style="{_para_style(p, {})}">{esc(p.text)}</{tag}>')
+                inner.append(f'<{tag}{mark(p)} style="{_para_style(p, {})}">{esc(p.text)}</{tag}>')
                 i += 1
         return f'<div class="b t" data-role="{esc(box.role or "content")}" style="{geo};justify-content:{justify}">{"".join(inner)}</div>'
     return ""
@@ -265,10 +273,10 @@ def _theme_vars(theme: dict[str, Any]) -> str:
 
 
 def slide_section(slide: dict[str, Any], *, deck: dict[str, Any], theme: dict[str, Any], number: int, total: int,
-                  assets: AssetLookup, src: Callable[[str], str], index: int) -> tuple[str, Plan]:
+                  assets: AssetLookup, src: Callable[[str], str], index: int, editing: bool = False) -> tuple[str, Plan]:
     lang = deck.get("language", "es")
-    plan = build_plan(slide, deck_title=deck["title"], theme=theme, number=number, total=total, lang=lang, assets=assets, chrome=deck.get("chrome"))
-    body = "".join(motion_box_html(b,theme,lang,assets,src) for b in plan.boxes)
+    plan = build_plan(slide, deck_title=deck["title"], theme=theme, number=number, total=total, lang=lang, assets=assets, chrome=deck.get("chrome"), editing=editing)
+    body = "".join(motion_box_html(b,theme,lang,assets,src,editing) for b in plan.boxes)
     ui = UI_TEXT.get(lang, UI_TEXT["es"])
     label = f'{ui["slide"]} {number} {ui["of"]} {total}: {slide.get("title") or ""}'
     from .transitions import attributes
@@ -276,8 +284,10 @@ def slide_section(slide: dict[str, Any], *, deck: dict[str, Any], theme: dict[st
             f'<div class="stage" style="{esc(_theme_vars(theme))}">{body}</div></section>'), plan
 
 
-def motion_box_html(box,theme,lang,assets,src):
-    content=box_html(box,theme,lang,assets,src)
+def motion_box_html(box,theme,lang,assets,src,editing=False):
+    content=box_html(box,theme,lang,assets,src,editing)
+    if editing:  # no motion and no links: what is pressed is written or chosen
+        return content.replace('class="b',f'data-block="{box.block}" class="b',1) if box.block is not None else content
     if box.object_id:content=content.replace('class="b',f'data-id="{esc(box.object_id)}" class="b',1)
     if box.action:
         action=box.action
@@ -409,7 +419,7 @@ def _asset_src(assets: AssetLookup, inline: bool) -> Callable[[str], str]:
 
 
 def render_document(deck: dict[str, Any], *, assets: AssetLookup, inline: bool = False, mode: str = "stacked",
-                    only_slide: Optional[str] = None) -> tuple[str, list[Plan]]:
+                    only_slide: Optional[str] = None, editing: bool = False) -> tuple[str, list[Plan]]:
     """A complete HTML document. ``mode``: ``stacked`` (preview), ``present`` (one slide at a time, keyboard) or ``single``."""
     theme = theme_of(deck)
     lang = deck.get("language", "es")
@@ -422,7 +432,7 @@ def render_document(deck: dict[str, Any], *, assets: AssetLookup, inline: bool =
     plans: list[Plan] = []
     for i, slide in enumerate(slides):
         number = deck["slides"].index(slide) + 1 if only_slide is not None else i + 1
-        section, plan = slide_section(slide, deck=deck, theme=theme, number=number, total=total_all, assets=assets, src=src, index=i)
+        section, plan = slide_section(slide, deck=deck, theme=theme, number=number, total=total_all, assets=assets, src=src, index=i, editing=editing)
         sections.append(section)
         plans.append(plan)
     if not sections:

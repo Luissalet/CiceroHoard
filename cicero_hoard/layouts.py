@@ -40,6 +40,8 @@ class Para:
     align: str = "left"
     space_after: float = 0.0
     line: float = BODY_LINE
+    edit: str = ""  # the field of the slide this text comes from ("title"), or of its block ("items/2")
+    hint: bool = False  # nothing is written there yet: drawn only while the slide is being edited
 
 
 @dataclass
@@ -62,6 +64,7 @@ class Box:
     duration_ms: int = 400
     object_id: Optional[str] = None
     action: Optional[dict[str, Any]] = None
+    block: Optional[int] = None  # the block of the slide this box draws
 
 
 def is_card(box: Box) -> bool:
@@ -82,6 +85,8 @@ class Ctx:
     lang: str = "es"
     assets: Callable[[str], Optional[dict[str, Any]]] = lambda _id: None
     overflow_where: list[str] = field(default_factory=list)
+    places: dict[int, int] = field(default_factory=dict)  # id(block) -> its place in the slide
+    editing: bool = False
 
     def font_name(self, key: str) -> str:
         return self.theme["fonts"]["heading" if key == "heading" else "body"]
@@ -214,8 +219,18 @@ def _split_lines(text: str) -> list[str]:
     return [ln.strip() for ln in re.split(r"\n+", text or "") if ln.strip()]
 
 
-def _bullet_paras(items: list[str], size: float, color: str = "text") -> list[Para]:
-    return [Para(t, size, bullet=True, indent=bullet_indent(size), color=color, space_after=round(size * 0.55)) for t in items]
+def _bullet_paras(items: list[str], size: float, color: str = "text", edit: str = "items") -> list[Para]:
+    return [Para(t, size, bullet=True, indent=bullet_indent(size), color=color, space_after=round(size * 0.55), edit=f"{edit}/{i}")
+            for i, t in enumerate(items) if t]
+
+
+HINTS = {"es": {"title": "Título", "text": "Texto", "items": "Punto"}, "en": {"title": "Title", "text": "Text", "items": "Point"}}
+
+
+def _hint(field: str, size: float, ctx: Ctx, **kw: Any) -> list[Para]:
+    """What an empty text shows while the slide is being edited, so that it can be pressed and written."""
+    name = field.split("/")[0]
+    return [Para(HINTS.get(ctx.lang, HINTS["es"])["items" if name in ("left", "right") else name], size, edit=field, hint=True, **kw)] if ctx.editing else []
 
 
 def layout_block(block: dict[str, Any], x: float, y: float, w: float, size: int, ctx: Ctx, *, region_h: float, n_blocks: int) -> tuple[list[Box], float]:
@@ -228,25 +243,25 @@ def layout_block(block: dict[str, Any], x: float, y: float, w: float, size: int,
         # Tables and metrics shrink with the text around them, so a slide that stacks a table, metrics and a sentence fits.
         return layout_visual(block,x,y,w,region_h,ctx,scale=min(1.0,size/BODY_MAX) if n_blocks>1 else 1.0)
     if kind == "bullets":
-        items = [i for i in block.get("items", []) if i]
-        if not items:
+        paras = _bullet_paras(block.get("items", []), size) or _hint("items/0", size, ctx, bullet=True, indent=bullet_indent(size))
+        if not paras:
             return [], 0.0
-        box = _text_box(_bullet_paras(items, size), x, y, w, ctx)
+        box = _text_box(paras, x, y, w, ctx)
         return [box], box.h
     if kind == "text":
         lines = _split_lines(block.get("text", ""))
-        if not lines:
+        paras = [Para(t, size, space_after=round(size * 0.6), edit=f"text/{i}") for i, t in enumerate(lines)] or _hint("text/0", size, ctx)
+        if not paras:
             return [], 0.0
-        paras = [Para(t, size, space_after=round(size * 0.6)) for t in lines]
         box = _text_box(paras, x, y, w, ctx)
         return [box], box.h
     if kind == "quote":
         text = (block.get("text") or "").strip()
         if not text:
             return [], 0.0
-        paras = [Para(f"“{text}”", size * 1.1, italic=True, font="heading", space_after=round(size * 0.5), line=1.25)]
+        paras = [Para(f"“{text}”", size * 1.1, italic=True, font="heading", space_after=round(size * 0.5), line=1.25, edit="text")]
         if block.get("attribution"):
-            paras.append(Para(f"— {block['attribution']}", size * 0.8, color="muted"))
+            paras.append(Para(f"— {block['attribution']}", size * 0.8, color="muted", edit="attribution"))
         inner = _text_box(paras, x + 26, y, w - 26, ctx)
         bar = Box("rect", x, y, 6, inner.h, fill="accent")
         return [bar, inner], inner.h
@@ -255,7 +270,7 @@ def layout_block(block: dict[str, Any], x: float, y: float, w: float, size: int,
         if not info:
             return [], 0.0
         caption = (block.get("caption") or "").strip()
-        cap_paras = [Para(caption, 14, color="muted", align="center")] if caption else []
+        cap_paras = [Para(caption, 14, color="muted", align="center", edit="caption")] if caption else []
         cap_h = paras_height(cap_paras, w, ctx) + (8 if caption else 0)
         max_h = region_h if n_blocks == 1 else min(300, region_h * 0.5)
         max_h = max(60.0, max_h - cap_h)
@@ -274,7 +289,7 @@ def layout_block(block: dict[str, Any], x: float, y: float, w: float, size: int,
         if not data.get('poster_id') and info.get('metadata', {}).get('poster_id'):
             data['poster_id'] = info['metadata']['poster_id']
         caption = block.get('caption') or ''
-        cap = [Para(caption, 16, color='muted')] if caption else []
+        cap = [Para(caption, 16, color='muted', edit='caption')] if caption else []
         cap_h = paras_height(cap, w, ctx) + (8 if cap else 0)
         height = min(100 if kind == 'audio' else w * info['height'] / info['width'], max(60, region_h - cap_h))
         boxes = [Box('media', x, y, w, height, data=data)]
@@ -287,7 +302,7 @@ def layout_block(block: dict[str, Any], x: float, y: float, w: float, size: int,
         boxes: list[Box] = []
         cy = 0.0
         if block.get("title"):
-            t = _text_box([Para(block["title"], 20, bold=True, color="muted", font="heading", line=HEAD_LINE)], x, y, w, ctx)
+            t = _text_box([Para(block["title"], 20, bold=True, color="muted", font="heading", line=HEAD_LINE, edit="title")], x, y, w, ctx)
             boxes.append(t)
             cy = t.h + 10
         avail = region_h - cy
@@ -305,8 +320,8 @@ def layout_block(block: dict[str, Any], x: float, y: float, w: float, size: int,
             paras: list[Para] = []
             title = block.get(f"{side}_title")
             if title:
-                paras.append(Para(title, size * 0.95, bold=True, color="accent", font="heading", space_after=round(size * 0.5), line=HEAD_LINE))
-            paras += _bullet_paras(block.get(side, []), size)
+                paras.append(Para(title, size * 0.95, bold=True, color="accent", font="heading", space_after=round(size * 0.5), line=HEAD_LINE, edit=f"{side}_title"))
+            paras += _bullet_paras(block.get(side, []), size, edit=side) or _hint(f"{side}/0", size, ctx, bullet=True, indent=bullet_indent(size))
             cols.append(paras)
             # A little room over the estimate: browsers round each line box up, and a card must not clip its last line.
             heights.append(paras_height(paras, cw - 2 * pad, ctx) * 1.04)
@@ -338,6 +353,7 @@ def stack(blocks: list[dict[str, Any]], x: float, y: float, w: float, h: float, 
                 if box.effect is None or b.get('effect') == 'none':box.effect=b.get('effect')
                 box.duration_ms=b.get('duration_ms') or 400
                 box.action=b.get('action')
+                box.block=ctx.places.get(id(b))
             if bh > 0:
                 boxes += got
                 cy += bh + GAP
@@ -376,7 +392,7 @@ def stack_size(blocks: list[dict[str, Any]], w: float, h: float, ctx: Ctx, smax:
 
 def title_box(text: str, x: float, y: float, w: float, h: float, ctx: Ctx, *, hi: int, lo: int, anchor: str = "bottom", color: str = "text", where: str = "title", italic: bool = False) -> Box:
     def make(size: int) -> list[Para]:
-        return [Para(text, size, bold=True, color=color, font="heading", line=HEAD_LINE, italic=italic)]
+        return [Para(text, size, bold=True, color=color, font="heading", line=HEAD_LINE, italic=italic, edit="title")]
 
     size, over = fit_size(make, w, h, hi, lo, ctx)
     if over:
@@ -384,14 +400,16 @@ def title_box(text: str, x: float, y: float, w: float, h: float, ctx: Ctx, *, hi
     return Box("text", x, y, w, h, paras=make(size), anchor=anchor, role="title", overflow=over)
 
 
-def plain_box(text: str, x: float, y: float, w: float, h: float, ctx: Ctx, *, hi: int, lo: int, color: str = "muted", anchor: str = "top", bold: bool = False, where: str = "subtitle", font: str = "body", role: str = "") -> Box:
+def plain_box(text: str, x: float, y: float, w: float, h: float, ctx: Ctx, *, hi: int, lo: int, color: str = "muted", anchor: str = "top", bold: bool = False, where: str = "subtitle", font: str = "body", role: str = "", edit: str = "", block: Optional[int] = None) -> Box:
+    edit = edit or (where if where in ("title", "subtitle") else "")
+
     def make(size: int) -> list[Para]:
-        return [Para(text, size, bold=bold, color=color, font=font, line=BODY_LINE if font == "body" else HEAD_LINE)]
+        return [Para(text, size, bold=bold, color=color, font=font, line=BODY_LINE if font == "body" else HEAD_LINE, edit=edit)]
 
     size, over = fit_size(make, w, h, hi, lo, ctx)
     if over:
         ctx.overflow_where.append(where)
-    return Box("text", x, y, w, h, paras=make(size), anchor=anchor, overflow=over, role=role)
+    return Box("text", x, y, w, h, paras=make(size), anchor=anchor, overflow=over, role=role, block=block)
 
 
 def _number_box(text: str) -> Box:
@@ -430,15 +448,26 @@ def _first_blocks_text(blocks: list[dict[str, Any]]) -> str:
     return " · ".join(p for p in parts if p)
 
 
+def _lone_text(blocks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Where the one line of a cover comes from, when it comes from a single text of one line."""
+    if len(blocks) == 1 and blocks[0].get("type") == "text" and len(_split_lines(blocks[0].get("text", ""))) == 1:
+        return {"edit": "text/0", "block": 0}
+    return {}
+
+
 def build_plan(slide: dict[str, Any], *, deck_title: str, theme: dict[str, Any], number: int, total: int,
                lang: str = "es", assets: Optional[Callable[[str], Optional[dict[str, Any]]]] = None,
-               chrome: Optional[dict[str, Any]] = None) -> Plan:
-    ctx = Ctx(theme=theme, lang=lang, assets=assets or (lambda _id: None))
+               chrome: Optional[dict[str, Any]] = None, editing: bool = False) -> Plan:
+    ctx = Ctx(theme=theme, lang=lang, assets=assets or (lambda _id: None), editing=editing)
     layout = slide.get("layout") or "bullets"
     title = (slide.get("title") or "").strip()
     subtitle = (slide.get("subtitle") or "").strip()
     blocks: list[dict[str, Any]] = list(slide.get("blocks") or [])
+    ctx.places = {id(block): place for place, block in enumerate(blocks)}
     boxes: list[Box] = []
+    untitled = editing and not title
+    if untitled:
+        title = HINTS.get(lang, HINTS["es"])["title"]
 
     if layout in ("title", "closing"):
         boxes.append(Box("rect", 0, 0, 22, H, fill="accent"))
@@ -457,7 +486,7 @@ def build_plan(slide: dict[str, Any], *, deck_title: str, theme: dict[str, Any],
             line = _first_blocks_text(blocks)
             if line:
                 boxes.append(Box("rect", 22, 588, W - 22, 132, fill="surface"))
-                boxes.append(plain_box(line, 96, 604, 1088, 100, ctx, hi=22, lo=14, anchor="middle", where="title_line"))
+                boxes.append(plain_box(line, 96, 604, 1088, 100, ctx, hi=22, lo=14, anchor="middle", where="title_line", **_lone_text(blocks)))
         else:
             got, _ = stack(blocks, 96, 420 if subtitle else 380, 1088, 236 if subtitle else 276, ctx, smax=26, smin=15, where="closing")
             boxes += got
@@ -470,7 +499,7 @@ def build_plan(slide: dict[str, Any], *, deck_title: str, theme: dict[str, Any],
             boxes.append(plain_box(subtitle, 132, 366, 1050, 120, ctx, hi=26, lo=16))
         line = _first_blocks_text(blocks)
         if line:
-            boxes.append(plain_box(line, 132, 500, 1050, 80, ctx, hi=20, lo=14, where="section_line"))
+            boxes.append(plain_box(line, 132, 500, 1050, 80, ctx, hi=20, lo=14, where="section_line", **_lone_text(blocks)))
     elif layout == "quote":
         quote = next((b for b in blocks if b.get("type") == "quote" and (b.get("text") or "").strip()), None)
         rest = [b for b in blocks if b is not quote]
@@ -486,7 +515,7 @@ def build_plan(slide: dict[str, Any], *, deck_title: str, theme: dict[str, Any],
             q_h = 520 - 90 - attr_h - (rest_h + 20 if rest else 0)
 
             def make(size: int) -> list[Para]:
-                return [Para(quote["text"].strip(), size, italic=True, font="heading", line=1.25)]
+                return [Para(quote["text"].strip(), size, italic=True, font="heading", line=1.25, edit="text")]
 
             size, over = fit_size(make, 980, q_h, 44, 20, ctx)
             if over:
@@ -495,9 +524,9 @@ def build_plan(slide: dict[str, Any], *, deck_title: str, theme: dict[str, Any],
             group_h = 90 + text_h + (16 + attr_h if has_attr else 0)
             gy = 100 + max(0, (520 - rest_h - (20 if rest else 0) - group_h) / 2)
             boxes.append(Box("text", 84, gy, 120, 110, paras=[Para("\u201c", 150, color="accent", font="heading", line=1.0)]))
-            boxes.append(Box("text", 150, gy + 90, 980, text_h, paras=make(size), overflow=over))
+            boxes.append(Box("text", 150, gy + 90, 980, text_h, paras=make(size), overflow=over, block=ctx.places[id(quote)]))
             if has_attr:
-                boxes.append(plain_box(f"\u2014 {quote['attribution'].strip()}", 150, gy + 90 + text_h + 16, 980, attr_h, ctx, hi=24, lo=14, where="attribution"))
+                boxes.append(plain_box(f"\u2014 {quote['attribution'].strip()}", 150, gy + 90 + text_h + 16, 980, attr_h, ctx, hi=24, lo=14, where="attribution", edit="attribution", block=ctx.places[id(quote)]))
             if rest:
                 got, _ = stack(rest, 150, 640 - rest_h, 980, rest_h, ctx, smax=20, smin=13)
                 boxes += got
@@ -588,5 +617,8 @@ def build_plan(slide: dict[str, Any], *, deck_title: str, theme: dict[str, Any],
         if text:
             boxes.append(_number_box(text))
     boxes += chrome_boxes(layout, number, total, chrome)
+    if untitled:
+        for para in (para for box in boxes for para in box.paras if box.role == "title"):
+            para.hint = True
 
     return Plan(boxes=boxes, overflow=bool(ctx.overflow_where), overflow_where=list(ctx.overflow_where))

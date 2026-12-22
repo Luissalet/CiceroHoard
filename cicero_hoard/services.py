@@ -253,7 +253,8 @@ class Services:
         return {**design_audit.start_vitruvius(self)}
 
     def preview_html(self, deck_id: str, slide_id: Optional[str] = None, mode: str = 'stacked',
-                     layout: Optional[str] = None, *, revision: int | None = None, theme_override: dict | None = None) -> str:
+                     layout: Optional[str] = None, *, revision: int | None = None, theme_override: dict | None = None,
+                     draft: dict | None = None, editing: bool = False) -> str:
         deck = store.deck_view(self, deck_id)
         if theme_override is not None:
             deck.pop("template", None)
@@ -269,6 +270,11 @@ class Services:
                 slide.update({key: snapshot[key] for key in store.SLIDE_FIELDS if key in snapshot})
                 slide["revision"] = revision
                 slide["blocks"] = store._available_blocks(self, deck_id, slide["blocks"])
+        if draft is not None:  # what is on the screen and not saved yet
+            slide = next(item for item in deck["slides"] if item["id"] == slide_id)
+            if "blocks" in draft:
+                draft = {**draft, "blocks": store._available_blocks(self, deck_id, store._norm_blocks(draft["blocks"]))}
+            slide.update(draft)
         deck = hydrate(self, deck)
         if layout:
             from .models import LAYOUTS
@@ -278,11 +284,20 @@ class Services:
         if deck.get('template'):
             from .template_live import document
             return document(self,deck,slide_id=slide_id,mode='single' if slide_id else mode,inline=False)
-        document, _ = render_document(deck, assets=self.assets_lookup(), inline=False, mode="single" if slide_id else "stacked", only_slide=slide_id)
+        document, _ = render_document(deck, assets=self.assets_lookup(), inline=False, mode="single" if slide_id else "stacked", only_slide=slide_id,
+                                      editing=editing and slide_id is not None)
         if mode=='present':
             from .render import present_document
             return present_document(document)
         return document
+
+    def cover_html(self, deck_id: str) -> str:
+        first = self.db.one("SELECT id FROM slides WHERE deck_id = ? ORDER BY position LIMIT 1", (deck_id,))
+        if first:
+            return self.preview_html(deck_id, first["id"])
+        deck = store.deck_view(self, deck_id)
+        deck["slides"] = [{"id": "cover", "layout": "title", "title": deck["title"], "subtitle": deck["audience"], "blocks": []}]
+        return render_document(deck, assets=self.assets_lookup(), mode="single", only_slide="cover")[0]
 
     def check(self, deck_id: str) -> dict[str, Any]:
         deck = store.deck_view(self, deck_id)

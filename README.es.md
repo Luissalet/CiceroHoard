@@ -13,6 +13,8 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 ## Qué hace
 
 ### Presentaciones, fuentes y diapositivas
+- **Escribir en la propia diapositiva.** Pulsa un título, una viñeta, una celda, una cifra o el nombre de un nodo y escribe ahí mismo. Intro abre otra viñeta, Retroceso la une con la anterior y Tabulador pasa al texto siguiente. Un bloque elegido se agranda, se achica, se sube, se baja o se quita desde la barra que sale debajo; «Colocar a mano» deja mover y estirar cada bloque sobre la diapositiva. Ctrl Z deshace, Ctrl S guarda, y al cambiar de diapositiva se guarda solo. Las notas van debajo, con lo que se tarda en decirlas, y las diapositivas se ordenan arrastrándolas en la tira.
+- **Biblioteca con las diapositivas a la vista.** Cada presentación enseña su portada, en tablero o en lista ordenable, con su ficha al lado. Aspecto claro u oscuro.
 - **Decidir cambio a cambio lo que propone un agente.** Un agente trabaja sobre la presentación sin tocarla: lo que cambia queda aparte. En **Diapositivas** ves cada cambio en la diapositiva y junto a su campo, con lo de antes, lo nuevo y el motivo, y lo conservas o lo descartas. Con el teclado, J y K pasan de uno a otro, A conserva, X descarta y Z deshace. Si has editado ese campo mientras tanto, el cambio caduca y tu texto se queda.
 - **Comparar revisiones.** Desde el historial puedes ver una diapositiva guardada junto a la actual y leer las notas de las dos antes de restaurar una versión.
 - **Biblioteca.** Busca por título, filtra por estado y retoma la última diapositiva que abriste en este navegador. Fija las presentaciones para verlas primero o mostrar solo las fijadas.

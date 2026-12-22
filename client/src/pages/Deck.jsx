@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
 import { DeckContext } from "../components/deckContext.js";
-import { CopyFamilyAddress, FamilyRouteError, useFamilyArrival } from "../components/FamilyArrival.jsx";
+import Shell from "../components/Shell.jsx";
+import { useGestures } from "../components/gestures.js";
+import { FamilyRouteError, familyAddress, useFamilyArrival } from "../components/FamilyArrival.jsx";
 import { useProposalEvent, useProposalMarks, useProposals } from "../components/Proposals.jsx";
-import { Busy, Empty, Tabs, panelId, tabId } from "../components/ui.jsx";
-import { STATUS_CHIP } from "../format.js";
+import { Busy, Empty, Ic, Tabs, panelId, tabId } from "../components/ui.jsx";
+import { STATUS_CHIP, approvedCount } from "../format.js";
 import Brief from "./deck/Brief.jsx";
 import Outline from "./deck/Outline.jsx";
 import Slides from "./deck/Slides.jsx";
@@ -28,6 +30,10 @@ export default function Deck({ deckId, tab, query }) {
   const [rehearsalOptions, setRehearsalOptions] = useState(null);
   const busyRef = useRef(null);
   const dirtyRef = useRef(false);
+  const saveRef = useRef(null);                         // how the open editor saves, when it can do it without asking
+  const [view, setView] = useState(null);               // on a phone, the side column that is on screen
+  const [sideBox, setSideBox] = useState(null);
+  const [inspectorBox, setInspectorBox] = useState(null);
   const headingRef = useRef(null);
   const bodyRef = useRef(null);
   const proposals = useProposals(deckId);
@@ -97,21 +103,45 @@ export default function Deck({ deckId, tab, query }) {
   }, []);
 
   const active = TAB_KEYS.includes(tab) ? tab : "brief";
-  useEffect(() => { window.scrollTo(0, 0); }, [active]);
+  useEffect(() => { setView(null); }, [active]);
 
   const confirmDiscard = useCallback(() => !dirtyRef.current || window.confirm(t("discard_confirm")), [t]);
-  const changeTab = (key) => { if (confirmDiscard()) go(`deck/${deckId}/${key}`); };
+  // Leaving a slide keeps what was written on it; a form that cannot be saved as it is asks first.
+  const leave = useCallback(async () => {
+    if (!dirtyRef.current) return true;
+    return saveRef.current ? await saveRef.current() === true : confirmDiscard();
+  }, [confirmDiscard]);
+  const changeTab = async (key) => { if (await leave()) go(`deck/${deckId}/${key}`); };
 
   const value = useMemo(() => ({
     deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, query, noteGenerator, confirmDiscard,
-    rehearsalOptions, setRehearsalOptions, proposals,
-  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions, proposals]);
+    rehearsalOptions, setRehearsalOptions, proposals, leave, saveRef, sideBox, inspectorBox, setView,
+  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions, proposals, leave, sideBox, inspectorBox]);
+
+  const say = (es, en) => (lang === "en" ? en : es);
+  useGestures("deck", {
+    actions: deck ? [
+      ...TAB_KEYS.map((key) => ({ id: `cicero-tab-${key}`, title: t(`tab_${key}`), group: deck.title, icon: "go", when: (things) => !things.length || things[0].id === deckId, run: () => changeTab(key) })),
+      { id: "cicero-present", title: t("present_live"), icon: "play", keys: "F5", when: (things) => !things.length || things[0].id === deckId, run: () => present() },
+    ] : [],
+  });
+  const present = async () => { if (await leave()) window.open(`/#/presenter/${encodeURIComponent(deckId)}`, "_blank", "noopener"); };
+  const latestPresent = useRef(present);
+  latestPresent.current = present;
+  useEffect(() => {
+    const key = (event) => { if (event.key === "F5" && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); void latestPresent.current(); } };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const copyAddress = async () => {
+    try { await navigator.clipboard.writeText(familyAddress("deck", deckId)); notify(t("family_address_copied")); } catch { notify(t("family_copy_error")); }
+  };
 
   const Body = TAB_COMPONENTS[active];
 
-  if (loadError) return query.has("family") ? <FamilyRouteError error={loadError} retry={reload} />
-    : <Empty>{loadError.code === "network" ? t("network_error") : loadError.message} <a href="#/decks">{t("back_to_decks")}</a></Empty>;
-  if (!deck) return <div className="help" role="status">{t("loading")}</div>;
+  if (loadError) return <Shell>{query.has("family") ? <div className="hoja-ancha"><FamilyRouteError error={loadError} retry={reload} /></div>
+    : <Empty><b>{loadError.code === "network" ? t("network_error") : loadError.message}</b><a className="btn" href="#/decks">{t("back_to_decks")}</a></Empty>}</Shell>;
+  if (!deck) return <Shell><div className="help p-4" role="status">{t("loading")}</div></Shell>;
 
   const slides = deck.slides || [];
   const tabs = [
@@ -126,56 +156,50 @@ export default function Deck({ deckId, tab, query }) {
   ];
   const noModel = !deck.model_used && (deck.outline || []).length > 0;
   const proposed = proposals?.pending.length || 0;
+  const whole = active === "slides" && slides.length > 0;      // the slides fill the window; the rest is a page that scrolls
 
   return (
     <DeckContext.Provider value={value}>
-      <div className="space-y-4">
-        <div>
-          <a href="#/decks" className="help">← {t("nav_decks")}</a>
-          <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h1 ref={headingRef} tabIndex={-1} className="text-[22px] font-semibold [overflow-wrap:anywhere]">{deck.title}</h1>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className={STATUS_CHIP[deck.status] || "chip"}>{t(`status_${deck.status}`)}</span>
-                <span className="chip">{deck.language === "en" ? t("lang_en") : t("lang_es")}</span>
-                <span className="chip num">{t("slides_count", { n: slides.length })}</span>
-                {deck.model_used && <span className="chip chip-accent" title={t("model_used_help")}>{t("model_chip", { model: deck.model_used })}</span>}
-                {noModel && <span className="chip chip-amber" title={t("fallback_help")}>{t("fallback_chip")}</span>}
-              </div>
-              {generator && <p className="help mt-1" role="status">{generator.fallback ? t("gen_done_fallback", { what: generator.what }) : t("gen_done_model", { what: generator.what, model: generator.model || "" })}</p>}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <CopyFamilyAddress kind="deck" id={deckId} />
-              <a
-              className="btn"
-              href={slides.length ? `#/preview/${deckId}` : undefined}
-              aria-disabled={slides.length ? undefined : "true"}
-              onClick={(e) => { if (!slides.length || !confirmDiscard()) e.preventDefault(); }}
-            >
-              {t("preview_deck")}
-              </a>
-            </div>
-          </div>
-        </div>
-        <Tabs tabs={tabs} active={active} onChange={changeTab} label={t("deck_sections")} />
+      <Shell view={view} onView={setView}
+        title={<h1 ref={headingRef} tabIndex={-1} className="nombre" title={deck.title} data-hoard-thing={familyAddress("deck", deckId)} data-hoard-type="deck">{deck.title}</h1>}
+        tabs={<Tabs className="h-tabs pestanas" tabs={tabs} active={active} onChange={changeTab} label={t("deck_sections")} />}
+        bar={<>
+          <button type="button" className="h-btn h-btn-0 no-movil" disabled={!slides.length} onClick={async () => { if (await leave()) go(`preview/${deckId}`); }}>{t("preview_deck")}</button>
+          <button type="button" className="h-btn" disabled={!slides.length} onClick={present}><Ic d="play" />{t("present_live")}</button>
+        </>}
+        menu={[
+          { label: t("preview_deck"), disabled: !slides.length, run: async () => { if (await leave()) go(`preview/${deckId}`); } },
+          { label: t("family_copy_address"), run: copyAddress },
+        ]}
+        side={whole ? <div ref={setSideBox} className="contents" /> : null} sideLabel={t("slides_strip")}
+        inspector={whole ? <div ref={setInspectorBox} className="contents" /> : null} inspectorLabel={say("Diapositiva", "Slide")}
+        status={<>
+          <span className={STATUS_CHIP[deck.status] || "chip"}>{t(`status_${deck.status}`)}</span>
+          <span>{t("slides_approved", { a: approvedCount(deck), n: slides.length })}</span>
+          <span>{deck.language === "en" ? t("lang_en") : t("lang_es")}</span>
+          {deck.model_used && <span title={t("model_used_help")}>{t("model_chip", { model: deck.model_used })}</span>}
+          {noModel && <span title={t("fallback_help")}>{t("fallback_chip")}</span>}
+          {generator && <span role="status">{generator.fallback ? t("gen_done_fallback", { what: generator.what }) : t("gen_done_model", { what: generator.what, model: generator.model || "" })}</span>}
+        </>}>
         {proposed > 0 && active !== "slides" && (
-          <p className="flex flex-wrap items-center gap-3 text-[13px]" role="status">
-            {proposed === 1 ? t("proposal_left_one") : t("proposal_left", { n: proposed })}
-            <button type="button" className="btn btn-sm" onClick={() => changeTab("slides")}>{t("proposal_see")}</button>
-          </p>
-        )}
-        {deck.template && active !== "theme" && active !== "export" && <p className="help">{t("template_preview_help")}</p>}
-        <Busy label={busy} />
-        {error && (
-          <div className="flex items-start justify-between gap-3 rounded-md border p-3 text-[13px]" style={{ background: "var(--danger-bg)", borderColor: "#e5534b66" }} role="alert">
-            <span>{error.message}</span>
-            <button type="button" className="btn-link shrink-0" onClick={() => setError(null)}>{t("dismiss")}</button>
+          <div className="h-aviso" role="status">
+            <span className="h-crece">{proposed === 1 ? t("proposal_left_one") : t("proposal_left", { n: proposed })}</span>
+            <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => changeTab("slides")}>{t("proposal_see")}</button>
           </div>
         )}
-        <div ref={bodyRef} role="tabpanel" id={panelId(active)} aria-labelledby={tabId(active)} tabIndex={-1} className="pt-1 outline-none">
+        {error && (
+          <div className="h-aviso" style={{ background: "var(--hoard-peligro-velo)" }} role="alert">
+            <span className="h-crece">{error.message}</span>
+            <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => setError(null)}>{t("dismiss")}</button>
+          </div>
+        )}
+        <div ref={bodyRef} role="tabpanel" id={panelId(active)} aria-labelledby={tabId(active)} tabIndex={-1}
+          className={whole ? "taller" : "h-rueda hoja-ancha"}>
+          {!whole && deck.template && active !== "theme" && active !== "export" && <p className="help mb-2">{t("template_preview_help")}</p>}
+          {!whole && <Busy label={busy} />}
           <Body />
         </div>
-      </div>
+      </Shell>
     </DeckContext.Provider>
   );
 }

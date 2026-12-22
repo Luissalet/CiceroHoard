@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassageBatch, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody
+from ..models import DeckCreate, DeckDuplicate, DeckPatch, DeckStatus, FamilyDeck, FamilyDeckAddress, FamilyDeckPassages, FamilyLinkBody, FamilyPassageBatch, MarkdownDeckBody, SlideApprovalBatch, SlideCopyBody, SlideFamilyPassage, SlideMoveBody, SlidePatch
 from ..family_delivery import Envelope
 from .. import decks
 from ..family_outbox import ArchiveChartChangesBody, ArchiveDossierBody, RepeatSendBody, SendBody, preview_receipt_url
@@ -336,6 +336,12 @@ def decks_check(request: Request, deck_id: str):
     return services(request).check(deck_id)
 
 
+@router.get("/decks/{deck_id}/cover.html", response_class=HTMLResponse)
+def deck_cover(request: Request, deck_id: str):
+    """The first slide, or the title on its theme while there is none: what the library shows of each presentation."""
+    return HTMLResponse(services(request).cover_html(deck_id), headers=PREVIEW_HEADERS)
+
+
 @router.get("/decks/{deck_id}/preview.html", response_class=HTMLResponse)
 def deck_preview(request: Request, deck_id: str, mode: str = 'stacked'):
     if mode not in ('stacked','present'):raise ValueError('Unknown presentation mode')
@@ -343,13 +349,20 @@ def deck_preview(request: Request, deck_id: str, mode: str = 'stacked'):
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/preview.html", response_class=HTMLResponse)
-def slide_preview(request: Request, deck_id: str, slide_id: str, proposal: str | None = None):
+def slide_preview(request: Request, deck_id: str, slide_id: str, proposal: str | None = None, edit: bool = False):
     svc = services(request)
     if proposal:  # how it would look with the changes that wait
         document = svc.proposals.within(proposal, lambda branch: branch.preview_html(deck_id, slide_id))
     else:
-        document = svc.preview_html(deck_id, slide_id)
+        document = svc.preview_html(deck_id, slide_id, editing=edit)
     return HTMLResponse(document, headers=PREVIEW_HEADERS)
+
+
+@router.post("/decks/{deck_id}/slides/{slide_id}/draft.html", response_class=HTMLResponse)
+def slide_draft(request: Request, deck_id: str, slide_id: str, body: SlidePatch):
+    """The slide as it would look with what is written and not saved. Its texts say which field they come from."""
+    draft = body.model_dump(exclude_none=True, exclude={"expected_revision"})
+    return HTMLResponse(services(request).preview_html(deck_id, slide_id, draft=draft, editing=True), headers=PREVIEW_HEADERS)
 
 
 @router.get("/decks/{deck_id}/slides/{slide_id}/revisions/{revision}/compare")

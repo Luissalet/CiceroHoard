@@ -33,7 +33,7 @@ export default function Settings() {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <h1 className="text-[22px] font-semibold">{t("nav_settings")}</h1>
+
       <form onSubmit={save} className="space-y-4">
         <Section title={t("settings_model")}>
           <p className="help mb-2">{t("settings_model_help")}</p>

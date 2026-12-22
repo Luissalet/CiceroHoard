@@ -69,7 +69,7 @@ export default function DesignAudit({ deckId, audit, setAudit, loading }) {
       <a className="btn btn-sm" href={audit.studio_url} target="_blank" rel="noreferrer">{t("audit_open")}</a>)}>
       <p className="help mb-3">{t("audit_help")}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn btn-primary" disabled={state.busy} onClick={() => runAudit(false)} data-action="design-audit">
+        <button type="button" className="btn" disabled={state.busy} onClick={() => runAudit(false)} data-action="design-audit">
           {state.busy ? t("audit_running") : t("audit_run")}
         </button>
         {audit && (

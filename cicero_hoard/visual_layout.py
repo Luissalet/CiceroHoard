@@ -14,7 +14,7 @@ def layout_visual(block,x,y,w,h,ctx,scale=1.0):
     if block.get('title'):
         untitled={k:v for k,v in block.items() if k!='title'}
         boxes,used=layout_visual(untitled,x,y+48,w,max(1,h-48),ctx,scale)
-        return [Box('text',x,y,w,40,paras=[Para(block['title'],26,bold=True)],object_id='heading'),*boxes],used+48
+        return [Box('text',x,y,w,40,paras=[Para(block['title'],26,bold=True,edit='title')],object_id='heading'),*boxes],used+48
     kind=block['type']
     if kind=='timeline':
         items=block['items'];count=len(items);cw=w/count;boxes=[]
@@ -27,10 +27,10 @@ def layout_visual(block,x,y,w,h,ctx,scale=1.0):
             ink='accent' if item.get('emphasis') else 'accent2'
             boxes.append(Box('marker',center-8,axis,16,16,fill=ink,build=stage,effect='fade'))
             if item.get('date'):
-                boxes.append(Box('text',left+10,axis-45,cw-20,34,paras=[Para(item['date'],20,bold=True,color=ink,align='center')],build=stage))
+                boxes.append(Box('text',left+10,axis-45,cw-20,34,paras=[Para(item['date'],20,bold=True,color=ink,align='center',edit=f'items/{i}/date')],build=stage))
             def make(size):
-                paras=[Para(item['label'],size,bold=True,font='heading',align='center',space_after=12)]
-                if item.get('detail'):paras.append(Para(item['detail'],max(14,size*.78),color='muted',align='center'))
+                paras=[Para(item['label'],size,bold=True,font='heading',align='center',space_after=12,edit=f'items/{i}/label')]
+                if item.get('detail'):paras.append(Para(item['detail'],max(14,size*.78),color='muted',align='center',edit=f'items/{i}/detail'))
                 return paras
             size,overflow=fit_size(make,cw-20,max(1,h-(axis-y)-40),block.get('font_size') or 26,16,ctx)
             if overflow:ctx.overflow_where.append('timeline milestone: '+item['label'])
@@ -73,12 +73,12 @@ def layout_visual(block,x,y,w,h,ctx,scale=1.0):
             left=x+(i%columns)*cellw;top=y+(i//columns)*(cellh+(gap*2 if rows>1 else 0))
             build=item.get('build',block.get('build'))
             color='accent' if item.get('emphasis') else 'text'
-            boxes.append(Box('text',left,top,inner,hv,paras=[Para(str(item['value']),vs,bold=True,color=color,font='heading',line=1.25)],build=build))
+            boxes.append(Box('text',left,top,inner,hv,paras=[Para(str(item['value']),vs,bold=True,color=color,font='heading',line=1.25,edit=f'items/{i}/value')],build=build))
             cy=top+hv
             if label:
-                boxes.append(Box('text',left,cy+gap,inner,hl,paras=[Para(label,ls,bold=True,line=1.3)],build=build));cy+=gap+hl
+                boxes.append(Box('text',left,cy+gap,inner,hl,paras=[Para(label,ls,bold=True,line=1.3,edit=f'items/{i}/label')],build=build));cy+=gap+hl
             if item.get('detail'):
-                boxes.append(Box('text',left,cy+gap,inner,hd,paras=[Para(item['detail'],ds,color='muted',line=1.3)],build=build))
+                boxes.append(Box('text',left,cy+gap,inner,hd,paras=[Para(item['detail'],ds,color='muted',line=1.3,edit=f'items/{i}/detail')],build=build))
         return boxes,cellh*rows+(gap*2*(rows-1))
     layout=graph_layout(block,w,h);boxes=[];scale=layout['scale']
     nodes={node['id']:node for node in layout['nodes']}
@@ -93,14 +93,16 @@ def layout_visual(block,x,y,w,h,ctx,scale=1.0):
         if edge.get('label') and edge.get('label_frame'):
             lx,ly,lw,lh=edge['label_frame']
             boxes.append(Box('text',x+lx,y+ly,lw,lh,paras=[Para(edge['label'],18*scale,color='muted',align='center')],build=build,effect='fade',object_id=edge_id+'-label'))
+    order={node['id']:place for place,node in enumerate(block['nodes'])}
     for i,node in enumerate(layout['nodes']):
+        place=order.get(node['id'],i)
         build=node.get('build',i+1) if staged else block.get('build')
         left=x+node['x'];top=y+node['y'];nw=node['width'];nh=node['height']
         boxes.append(Box('node',left,top,nw,nh,fill='surface' if node.get('emphasis') else 'background',data=node,build=build,effect='fade',object_id='node-'+node['id']))
         pad=16*scale
         def text_at(size):
-            label=Para(node['label'],size,bold=True,font='heading',line=1.15,align='center',space_after=10*scale if node.get('detail') else 0)
-            return [label,Para(node['detail'],size*18/26,color='muted',align='center',line=1.2)] if node.get('detail') else [label]
+            label=Para(node['label'],size,bold=True,font='heading',line=1.15,align='center',space_after=10*scale if node.get('detail') else 0,edit=f'nodes/{place}/label')
+            return [label,Para(node['detail'],size*18/26,color='muted',align='center',line=1.2,edit=f'nodes/{place}/detail')] if node.get('detail') else [label]
         size,overflow=fit_size(text_at,nw-2*pad,nh-2*pad,block.get('font_size') or max(12,round(26*min(1.0,layout.get('vscale',scale)))),max(10,round(16*scale)),ctx)
         text=text_at(size)
         if overflow:ctx.overflow_where.append('diagram node: '+node['id'])
