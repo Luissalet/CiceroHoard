@@ -46,10 +46,18 @@ def _cells(row: list[Any], width: int, lang: str) -> list[str]:
     return [c if len(c) <= CELL else c[:CELL - 1] + "…" for c in cells + [""] * (width - len(cells))]
 
 
-def _table(columns: list[Any], rows: list[Any], title: str, lang: str) -> dict[str, Any]:
-    width = min(COLUMNS, max(len(columns), max((len(r) for r in rows), default=1)))
+def _seen_of(title: str, lang: str, *counts: tuple[int, int, str, str]) -> str:
+    """What does not fit in a slide is said beside the name: ``Ventas (30 de 200 filas)``."""
+    left = [f"{shown} {'of' if lang == 'en' else 'de'} {total} {en if lang == 'en' else es}" for shown, total, es, en in counts if total > shown]
+    return f"{title[:150]} ({', '.join(left)})".strip() if left else title[:200]
+
+
+def _table(columns: list[Any], rows: list[Any], title: str, lang: str, total: int = 0) -> dict[str, Any]:
+    wide = max(len(columns), max((len(r) for r in rows), default=1))
+    width = min(COLUMNS, wide)
+    title = _seen_of(title, lang, (min(len(rows), ROWS), max(total, len(rows)), "filas", "rows"), (width, wide, "columnas", "columns"))
     heads = [fam_inlays.both(c, lang) for c in columns] or [""] * width
-    return {"type": "table", "headers": _cells(heads, width, lang), "rows": [_cells(r, width, lang) for r in rows[:ROWS]] or [[""] * width], "title": title[:200]}
+    return {"type": "table", "headers": _cells(heads, width, lang), "rows": [_cells(r, width, lang) for r in rows[:ROWS]] or [[""] * width], "title": title}
 
 
 def _picture(svc: Any, deck_id: str, path: Any, title: str, vector: Any = None) -> dict[str, Any]:
@@ -96,14 +104,15 @@ def block_of(svc: Any, deck_id: str, snapshot: dict[str, Any], mark: fam_inlays.
     first = blocks[0] if blocks else {}
     kind = first.get("as")
     if kind == "table":
-        return _table(first.get("columns") or [], first.get("rows") or [], title, lang)
+        return _table(first.get("columns") or [], first.get("rows") or [], title, lang, int(first.get("total") or 0))
     if kind == "chart":
         series = [s for s in first.get("series") or [] if any(v is not None for v in s["values"])][:SERIES]
-        points = [str(p)[:80] or "-" for p in first.get("points") or []][:POINTS]
+        every = first.get("points") or []
+        points = [str(p)[:80] or "-" for p in every[:POINTS]]
         if series and points and (first.get("chart") != "pie" or all((v or 0) >= 0 for v in series[0]["values"])):
             if first["chart"] == "pie":
                 series = series[:1]
-            return {"type": "chart", "chart": CHARTS.get(first["chart"], "bar"), "title": title[:200], "categories": points,
+            return {"type": "chart", "chart": CHARTS.get(first["chart"], "bar"), "title": _seen_of(title, lang, (len(points), len(every), "puntos", "points")), "categories": points,
                     "series": [{"name": str(s["name"])[:80] or title[:80] or "1", "values": s["values"][:len(points)]} for s in series]}
         return _picture(svc, deck_id, first["image"], title, first.get("vector"))
     if kind == "text" and len(blocks) == 1:

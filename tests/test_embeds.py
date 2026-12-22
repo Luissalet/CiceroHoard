@@ -207,3 +207,9 @@ def test_a_note_in_markdown_is_words_in_the_slide_and_not_signs(client, svc, hub
     assert first["type"] == "bullets" and first["items"] == ["El color de la cubierta.", "El peso del papel."]
     second = put(client, deck, "hoard://saga/note/m")["slide"]["blocks"][-1]
     assert second["type"] == "text" and second["text"] == "Acta\nSe aprueba el presupuesto.\n• Uno"
+
+
+def test_what_does_not_fit_in_a_slide_is_said(client, svc, hub, deck):
+    hub.put("hoard://tabula/table/l", {"as": "table", "columns": [f"c{i}" for i in range(14)], "rows": [[r] * 14 for r in range(200)], "total": 200}, title="Larga")
+    block = put(client, deck, "hoard://tabula/table/l")["slide"]["blocks"][-1]
+    assert len(block["rows"]) == 30 and len(block["headers"]) == 10 and block["title"] == "Larga (30 de 200 filas, 10 de 14 columnas)"
