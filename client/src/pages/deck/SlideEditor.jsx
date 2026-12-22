@@ -123,9 +123,11 @@ function Revisions({ slide }) {
 
 const WORDS = {
   es: { block: "Bloque", slide: "Diapositiva", data: "Datos", family: "Familia", history: "Historial", parts: "Bloques de la diapositiva", press: "Pulsa algo de la diapositiva para cambiarlo.",
+    others: "Esta diapositiva ha cambiado en otra ventana. Se ha guardado lo tuyo; lo otro está en Historial, revisión {n}.",
     undo: "Deshacer", redo: "Rehacer", saved: "Guardado", smaller: "Texto más pequeño", larger: "Texto más grande", up: "Subir", down: "Bajar", remove: "Quitar", free: "Colocar a mano", time: "{t} al decirlo", noTime: "sin notas",
     before: "Llevar antes", after: "Llevar después", fresh: "Ajustar el tamaño solo", canvas: "Diapositiva {n} de {total}: {title}", resize: "Arrastra para cambiar el alto de las notas" },
   en: { block: "Block", slide: "Slide", data: "Data", family: "Family", history: "History", parts: "Blocks of the slide", press: "Press something on the slide to change it.",
+    others: "This slide was changed in another window. Yours is saved; theirs is in History, revision {n}.",
     undo: "Undo", redo: "Redo", saved: "Saved", smaller: "Smaller text", larger: "Larger text", up: "Move up", down: "Move down", remove: "Take out", free: "Place by hand", time: "{t} to say", noTime: "no notes",
     before: "Move before", after: "Move after", fresh: "Fit the size by itself", canvas: "Slide {n} of {total}: {title}", resize: "Drag to change the height of the notes" },
 };
@@ -263,7 +265,16 @@ export default function SlideEditor({ slide, index, total, deskRef, proposal, on
     const body = patchBody();
     if (!Object.keys(body).length) { setSaved(initial); return slide; }           // only an empty line was opened and closed
     sent.current = JSON.stringify(now.current);
-    try { return await api.slideUpdate(deckId, slide.id, body); } catch (e) { sent.current = null; throw e; }
+    try {
+      return await api.slideUpdate(deckId, slide.id, body).catch(async (e) => {
+        // Another window or an agent wrote on this slide meanwhile: what was written here goes on top, and theirs is in the history.
+        if (e.code !== "conflict") throw e;
+        const got = await api.slide(deckId, slide.id), latest = got.slide || got, theirs = tidy(toDraft(latest));
+        const saved = await api.slideUpdate(deckId, slide.id, { ...body, expected_revision: latest.revision });
+        if (Object.keys(body).some((key) => key in initial && JSON.stringify(theirs[key]) !== JSON.stringify(initial[key]))) notify(w.others.replace("{n}", latest.revision));
+        return saved;
+      });
+    } catch (e) { sent.current = null; throw e; }
   };
   const saveInner = async () => { await saveDraft(); await reload(); };
   const save = async () => (!dirty ? true : await run(t("busy_saving"), async () => { await saveInner(); return true; }) === true);

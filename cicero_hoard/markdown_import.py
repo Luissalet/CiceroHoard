@@ -130,6 +130,20 @@ def _parts(lines):
     return out
 
 
+def _chunks(text, size=6000):
+    """The text in pieces of ``size`` at most, cut at a paragraph, a sentence or a space."""
+    out = []
+    while len(text) > size:
+        at = next((k + len(mark) for mark in ("\n\n", ". ", " ") if (k := text.rfind(mark, size // 2, size - 2)) > 0), size)
+        out.append(text[:at].strip())
+        text = text[at:].strip()
+    return [*out, text] if text or not out else out
+
+
+def _short(sentence):
+    return sentence if len(sentence) <= LONG_POINT else sentence[:LONG_POINT].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
 def _split(text):
     return [s.strip() for s in re.split(r"(?<=[.!?…])\s+(?=[«“\"¿¡A-ZÁÉÍÓÚÑ0-9])", text) if s.strip()]
 
@@ -150,7 +164,7 @@ def _from_document(title, before, sections, asked, language):
                 continue
             if kind == "text" and len(value[0]) > LONG_TEXT:          # a long paragraph is said; its sentences are the points
                 notes.append(value[0])
-                sentences = [s if len(s) <= LONG_POINT else s[:LONG_POINT].rsplit(" ", 1)[0].rstrip(",;:") + "…" for s in _split(value[0])]
+                sentences = [_short(s) for s in _split(value[0])]
                 kind, value = "points", [sentences[:POINTS * 2]]
             if kind == "points":
                 points = []
@@ -173,9 +187,13 @@ def _from_document(title, before, sections, asked, language):
                 shown += [[{"type": "table", "headers": heads, "rows": rows[start:start + ROWS]}] for start in range(0, len(rows), ROWS)]
                 room = POINTS
             elif kind == "quote":
+                if len(value[0]) > 600:
+                    notes.append(value[0])
                 shown.append([{"type": "quote", "text": value[0][:600]}])
                 room = POINTS
             elif kind in ("text", "code"):
+                if len(value[0]) > MAX_TEXT_CHARS:
+                    notes.append(value[0])
                 block = {"type": "text", "text": value[0][:MAX_TEXT_CHARS]}
                 if shown and room + 2 <= POINTS and not any(b["type"] in ("table", "quote") for b in shown[-1]):
                     shown[-1].append(block)
@@ -185,11 +203,16 @@ def _from_document(title, before, sections, asked, language):
                     room = 2
         if not shown and not notes:
             continue
-        for n, blocks in enumerate(shown or [[]], 1):
+        shown = shown or [[]]
+        spoken = _chunks("\n\n".join(notes))
+        while len(shown) < len(spoken):                              # a long section goes on in as many slides as what is said needs
+            told = spoken[len(shown)]
+            shown.append([{"type": "bullets", "items": [_short(s)[:MAX_ITEM_CHARS] for s in _split(told)[:POINTS] or [told]]}])
+        for n, blocks in enumerate(shown, 1):
             only = {b["type"] for b in blocks}
             slides.append({"title": heading[:190] + more(n), "subtitle": None, "layout": "table" if only == {"table"} else "quote" if only == {"quote"} else "bullets",
-                           "notes": "\n\n".join(notes)[:6000] if n == 1 else "", "blocks": blocks})
-    return slides[:MAX_SLIDES]
+                           "notes": spoken[n - 1] if n <= len(spoken) else "", "blocks": blocks})
+    return slides
 
 
 def create(svc, markdown, title="", language=None):
@@ -197,6 +220,8 @@ def create(svc, markdown, title="", language=None):
     markdown = markdown.replace("\r\n", "\n")
     document = _document(markdown)
     slides = _from_document(*document, title.strip(), language) if document else []
+    left_out = list(dict.fromkeys(re.sub(r" \(\d+\)$", "", slide["title"]) for slide in slides[MAX_SLIDES:]))
+    slides = slides[:MAX_SLIDES]
     fallback = "Diapositiva" if language == "es" else "Slide"
     for number, (heading, text, notes) in enumerate(() if document else _sections(markdown), start=1):
         subtitle = _SUBTITLE.match(text)
@@ -222,4 +247,5 @@ def create(svc, markdown, title="", language=None):
         deck_id = decks.create_deck(svc, draft, announce=False)["id"]
         result = decks.add_slide_batch(svc, deck_id, "markdown-import", slides)
     decks.emit_created(svc, deck_id, draft.title)
-    return {"deck_id": deck_id, "slide_ids": result["receipt"]["slide_ids"], "title": draft.title}
+    return {"deck_id": deck_id, "slide_ids": result["receipt"]["slide_ids"], "title": draft.title,
+            **({"left_out": left_out, "limit": MAX_SLIDES} if left_out else {})}

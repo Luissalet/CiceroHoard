@@ -115,6 +115,7 @@ export const api = {
 
   slidesGenerate: (id, onlyMissing) => request("POST", `${deckBase(id)}/slides/generate`, { body: { only_missing: !!onlyMissing } }),
   slideAdd: (id, body) => request("POST", `${deckBase(id)}/slides`, { body }),
+  slide: (id, sid) => request("GET", slideBase(id, sid)),
   slideUpdate: (id, sid, body) => request("PATCH", slideBase(id, sid), { body }),
   slideVariants: (id,sid) => request('GET',`${slideBase(id,sid)}/variants`),
   slideDelete: (id, sid) => request("DELETE", slideBase(id, sid)),

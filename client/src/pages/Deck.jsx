@@ -118,10 +118,11 @@ export default function Deck({ deckId, tab, query }) {
   useEffect(() => { setView(null); }, [active]);
 
   const confirmDiscard = useCallback(() => !dirtyRef.current || window.confirm(t("discard_confirm")), [t]);
-  // Leaving a slide keeps what was written on it; a form that cannot be saved as it is asks first.
+  // Leaving a slide keeps what was written on it; what cannot be saved (a form, a slide that is gone, no server) asks first.
   const leave = useCallback(async () => {
     if (!dirtyRef.current) return true;
-    return saveRef.current ? await saveRef.current() === true : confirmDiscard();
+    if (busyRef.current) return false;
+    return saveRef.current && await saveRef.current() === true || confirmDiscard();
   }, [confirmDiscard]);
   const changeTab = async (key) => { if (await leave()) go(`deck/${deckId}/${key}`); };
 

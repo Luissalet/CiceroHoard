@@ -65,3 +65,16 @@ def test_a_long_text_without_a_title_and_with_code_keeps_everything(client):
     assert [s["title"] for s in slides] == ["Guía", "Uso", "Uso (2)", "Pasos"] and "# no es un titulo" in slides[1]["blocks"][0]["text"]
     assert slides[2]["blocks"][0] == {"type": "quote", "text": "Una cita larga.", "attribution": None} or slides[2]["blocks"][0]["text"] == "Una cita larga."
     assert slides[3]["blocks"][0]["items"] == ["Abrir", "Cerrar"]
+
+
+def test_a_long_section_is_told_whole_in_the_notes(client):
+    long = " ".join(f"Frase número {n} de una sección que no se acaba." for n in range(500))
+    slides = slides_of(client, create(client.svc, f"# T\n\n## Larga\n\n{long}\n\n## Otra\n\n- a\n", "")["deck_id"])
+    told = " ".join(s["notes"] for s in slides if s["title"].startswith("Larga"))
+    assert all(len(s["notes"]) <= 6000 for s in slides) and all(f"Frase número {n} " in told for n in range(500))
+    assert slides[-1]["title"] == "Otra"
+
+
+def test_what_does_not_fit_in_a_presentation_is_said(client):
+    made = create(client.svc, "# T\n\n" + "\n\n".join(f"## Parte {n}\n\n- punto" for n in range(50)), "")
+    assert len(made["slide_ids"]) == made["limit"] == 40 and made["left_out"] == [f"Parte {n}" for n in range(39, 50)]

@@ -108,6 +108,36 @@ def test_leaving_a_slide_keeps_what_was_written(page):
     assert decks.get_slide(svc, deck, second)["notes"] == "A few words to say"
 
 
+def test_a_slide_changed_in_another_window_keeps_both(page):
+    from playwright.sync_api import expect
+
+    svc, base, tab = page
+    deck, (first, _second), canvas = _open(svc, base, tab, {"title": "One", "notes": "Before"}, {"title": "Two"})
+    canvas.locator('[data-edit="title"]').click()
+    tab.keyboard.press("Control+a")
+    tab.keyboard.type("Mine")
+    decks.patch_slide(svc, deck, first, {"title": "Theirs", "notes": "Theirs too"})
+    tab.keyboard.press("Control+s")
+    expect(tab.get_by_text("This slide was changed in another window")).to_be_visible()
+    slide = decks.get_slide(svc, deck, first)
+    assert slide["title"] == "Mine" and slide["notes"] == "Theirs too"
+    assert len(decks.list_revisions(svc, deck, first)["items"]) == 3
+
+
+def test_a_slide_that_is_gone_lets_the_person_leave(page):
+    svc, base, tab = page
+    deck, (first, _second), canvas = _open(svc, base, tab, {"title": "One"}, {"title": "Two"})
+    canvas.locator('[data-edit="title"]').click()
+    tab.keyboard.press("Control+a")
+    tab.keyboard.type("Mine")
+    decks.delete_slide(svc, deck, first)
+    asked = []
+    tab.on("dialog", lambda dialog: (asked.append(dialog.message), dialog.accept()))
+    tab.get_by_role("tab", name="Theme").click()
+    tab.wait_for_url("**/theme")
+    assert asked
+
+
 def test_a_block_is_placed_by_hand(page):
     from playwright.sync_api import expect
 
