@@ -421,6 +421,10 @@ deck as it is. `raw=1` answers the bytes. What Cicero takes from other apps is i
 `POST /api/family/known` asks the central memory what it already knows about the thing on screen, `POST /api/family/known/note` keeps a
 note and `POST /api/family/known/settle` settles two values that disagree; `GET /api/family/known.js` is the page's script.
 
+`GET /api/family/compare.js` and `GET /api/family/compare-view.js` serve the side by side comparison of two versions of a thing,
+`GET /api/family/world.js` what a character or a place is at each moment of a story, and `GET /api/family/fast.js` the painting of
+long lists by screen.
+
 `GET /api/family/theme.css` and `GET /api/family/fonts/{name}` serve the family's look, and `GET /api/family/gestures.js` with
 `GET /api/family/gestures/info` the shared gestures (look at a thing with the space bar, drag it, `Ctrl K`).
 
