@@ -59,6 +59,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
         svc = getattr(app.state, "services", None)  # None until the lifespan has built the services
         extra = {"dataDirConfigured": config.data_dir_configured, "counts": svc.counts() if svc else {}}
         if svc is not None:
+            extra["busy"] = svc.presentations.busy()  # a talk in progress must not find the app put to sleep
             extra["knowledge"] = svc.knowledge_summary()  # memory only: the hub's central memory panel reads it here
         return extra
 

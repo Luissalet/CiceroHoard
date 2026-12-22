@@ -67,7 +67,14 @@ async function scene(el){
   const path=b.auto_frame?fittedPath(world,camera,authored,el.clientWidth/Math.max(1,el.clientHeight)):authored;
   const initial=path[0];camera.position.fromArray(initial.position);camera.lookAt(...(initial.target||[0,0,0]));
   const controls=new OrbitControls(camera,canvas);controls.enabled=b.orbit!==false;controls.enableDamping=true;controls.target.fromArray(initial.target||[0,0,0]);
-  let touched=false;controls.addEventListener('start',()=>{touched=true;});
+  let touched=false,holding=false,rest=null;controls.addEventListener('start',()=>{touched=holding=true;clearTimeout(rest);});
+  // it keeps turning a little after the hand lets go
+  controls.addEventListener('end',()=>{rest=setTimeout(()=>{holding=false;tellCamera(true);},900);});
+  // In a live talk the figure turns the same in every window: this one says where the camera is, the others follow.
+  const tellCamera=final=>el.dispatchEvent(new CustomEvent('scene-camera',{bubbles:true,detail:{position:camera.position.toArray(),target:controls.target.toArray(),final}}));
+  controls.addEventListener('change',()=>{if(holding)tellCamera(false);});
+  el.addEventListener('scene-set',event=>{if(holding)return;touched=true;camera.position.fromArray(event.detail.position);controls.target.fromArray(event.detail.target);controls.update();});
+  if(el.sceneCamera)el.dispatchEvent(new CustomEvent('scene-set',{detail:el.sceneCamera}));
   const resize=()=>{const w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   const observer=new ResizeObserver(resize);observer.observe(el);resize();let lastFrame=performance.now(),elapsed=0;
   function draw(){

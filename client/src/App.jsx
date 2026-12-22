@@ -104,7 +104,7 @@ export default function App() {
   else if (route.page === "settings") body = <Settings />;
   else body = <Decks />;
 
-  if(route.page==='presenter'&&route.id)return <AppContext.Provider value={value}><Presenter key={route.id} deckId={route.id}/><Toast message={toast} onClose={()=>setToast(null)}/></AppContext.Provider>;
+  if(route.page==='presenter'&&route.id)return <AppContext.Provider value={value}><Presenter key={route.id} deckId={route.id} query={route.query}/><Toast message={toast} onClose={()=>setToast(null)}/></AppContext.Provider>;
 
   return (
     <AppContext.Provider value={value}>

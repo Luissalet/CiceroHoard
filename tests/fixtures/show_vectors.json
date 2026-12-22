@@ -1,0 +1,36 @@
+{
+  "slides": [{"id": "a", "title": "A", "steps": 0}, {"id": "b", "title": "B", "steps": 2}, {"id": "c", "title": "C", "steps": 0}, {"id": "d", "title": "D", "steps": 1}],
+  "short": ["a", "d"],
+  "plan": {"seconds": {"a": 10, "b": 40, "c": 30, "d": 20}, "order": ["a", "d", "b", "c"]},
+  "steps": [
+    {"at": 100, "command": {"action": "next"}, "want": {"slide": "b", "step": -1, "elapsed": 0}},
+    {"at": 101, "command": {"action": "resume"}, "want": {"elapsed": 0, "marks": [[0, "b", -1]]}},
+    {"at": 111, "command": {"action": "next"}, "want": {"slide": "b", "step": 0, "elapsed": 10, "dwell": {"b": 10}}},
+    {"at": 113, "command": {"action": "next"}, "want": {"slide": "b", "step": 1}},
+    {"at": 121, "command": {"action": "next"}, "want": {"slide": "c", "step": -1, "dwell": {"b": 20, "c": 0}, "marks": [[0, "b", -1], [10, "b", 0], [12, "b", 1], [20, "c", -1]]}},
+    {"at": 126, "command": {"action": "pause"}, "want": {"elapsed": 25, "dwell": {"b": 20, "c": 5}}},
+    {"at": 200, "command": {"action": "previous"}, "want": {"slide": "b", "step": 1, "elapsed": 25, "dwell": {"b": 20, "c": 5}}},
+    {"at": 200, "command": {"action": "route", "route": "short"}, "want": {"route": "short", "short": ["a", "d"], "slide": "b"}},
+    {"at": 201, "command": {"action": "next"}, "want": {"slide": "d", "step": -1}},
+    {"at": 202, "command": {"action": "next"}, "want": {"slide": "d", "step": 0}},
+    {"at": 203, "command": {"action": "next"}, "want": {"slide": "d", "step": 0}},
+    {"at": 204, "command": {"action": "branch", "slide_id": "c"}, "want": {"slide": "c", "depth": 1}},
+    {"at": 205, "command": {"action": "previous"}, "want": {"slide": "a", "step": -1}},
+    {"at": 206, "command": {"action": "return"}, "want": {"slide": "d", "step": 0, "depth": 0}},
+    {"at": 207, "command": {"action": "ink", "stroke": {"id": "s1", "points": [0.1, 0.1, 0.2, 0.2], "color": "#e5484d", "width": 0.004, "marker": false}}, "want": {"ink": {"d": ["s1"]}}},
+    {"at": 207, "command": {"action": "ink", "slide_id": "a", "stroke": {"id": "s2", "points": [0.1, 0.1], "color": "#e5484d", "width": 0.004, "marker": false}}, "want": {"ink": {"d": ["s1"], "a": ["s2"]}}},
+    {"at": 208, "command": {"action": "ink_undo"}, "want": {"ink": {"a": ["s2"]}}},
+    {"at": 208, "command": {"action": "ink_clear", "slide_id": "a"}, "want": {"ink": {}}},
+    {"at": 209, "command": {"action": "route", "route": "short", "slides": ["c", "a"]}, "want": {"short": ["a", "c"]}},
+    {"at": 209, "command": {"action": "route", "route": "full"}, "want": {"route": "full", "short": ["a", "c"]}},
+    {"at": 210, "command": {"action": "blackout"}, "want": {"blackout": true}},
+    {"at": 211, "command": {"action": "blackout", "blackout": false}, "want": {"blackout": false}},
+    {"at": 212, "command": {"action": "reset"}, "want": {"elapsed": 0, "dwell": {}, "marks": []}}
+  ],
+  "fits": [
+    {"from": 0, "seconds": 65, "want": ["b", "d"]},
+    {"from": 0, "seconds": 55, "want": ["c", "d"]},
+    {"from": 0, "seconds": 5, "held": ["d"], "want": ["d"]},
+    {"from": 1, "seconds": 500, "dropped": ["c"], "want": ["d"]}
+  ]
+}

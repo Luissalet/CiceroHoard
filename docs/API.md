@@ -347,6 +347,20 @@ uncached formulas produce missing values and warnings, not invented results.
 `GET /api/decks/{deck_id}/live/{session_id}/audience.html`: synchronized local playback.
 
 The presenter UI is `/#/presenter/{deck_id}`. Share the audience window, not the console.
+- `GET /api/decks/{deck_id}/live/{session_id}/events`: server-sent events with every change: `state`, `pointer`, `phone`, `replaced`.
+- `GET /api/decks/{deck_id}/live/{session_id}/slides.html`: the slides as still pages, without notes, for the presenter's thumbnails.
+- `POST /api/decks/{deck_id}/live/{session_id}/pointer`: `{x, y}` as fractions of the slide, or nulls to hide it. Not kept.
+- `POST /api/decks/{deck_id}/live/{session_id}/media`: `deck_media_control` arguments except deck ID.
+- `POST /api/decks/{deck_id}/live-adopt`: the presenter page's place, clock and marks after a cut; it starts a session when there is none.
+- `GET /api/decks/{deck_id}/talk`: `deck_talk`: notes, seconds per slide, short version and prepared questions.
+- `GET /api/decks/{deck_id}/short` and `POST /api/decks/{deck_id}/short`: `deck_short_version`.
+- `GET /api/decks/{deck_id}/phone`, `POST /api/decks/{deck_id}/phone` `{address?}` and `DELETE /api/decks/{deck_id}/phone`: the phone remote.
+- `POST /api/decks/{deck_id}/preflight` `{run?, links?}`: `deck_preflight`. `POST /api/decks/{deck_id}/package` `{spare?}`: `deck_package`.
+
+`deck_live_start` with `restart` and `keep` takes the slide edits and keeps the place, the clock and the marks. The control actions
+also include `route` (`full` or `short`), `ink`, `ink_undo`, `ink_clear` and `scene`. The remote listens on a second port
+(the app's port plus 1000, or the next free one) only while it is open, answers private addresses only and serves that one talk.
+
 Tools `deck_live_state` and `deck_live_control` use the deck's current local session.
 Navigation uses zero-based slide indices and normalized fragment groups (`-1` before any stage).
 The clock starts paused and tracks elapsed time across pause/resume. Commands include `next`, `previous`,

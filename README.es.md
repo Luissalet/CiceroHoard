@@ -62,7 +62,10 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - **Datos y versiones.** Los gráficos, las tablas y las cifras clave siguen a la tabla de la que salen. Al actualizar solo cambian los visuales afectados y se conserva lo editado a mano: títulos, colores, filas renombradas u ocultas y valores escritos, con el valor de la tabla al lado. Desde Revisión se puede crear una versión nueva con las cifras de hoy mientras la que ya se enseñó queda congelada, ver cada celda que ha cambiado y encontrar los títulos, textos y notas que aún citan la cifra anterior. Cada cifra de una diapositiva abre la versión exacta de sus filas.
 - **Guion del orador.** Edita las notas de varias diapositivas en Ensayo con el tiempo estimado de lectura. Al guardar se actualiza el plan de tiempos. Envía el guion con sus tiempos al archivo documental de la familia y abre la ficha desde Ensayo.
 - Importa CSV, TSV y XLSX como conjuntos inmutables, fíltralos, agrúpalos y ordénalos de forma reproducible, asócialos a gráficos y tablas y enlázalos a fuentes locales o URL, hojas de cálculo, consultas SQL o un gráfico o tabla de Nightingale que se refrescan como instantáneas; una fuente de Nightingale guarda en el origen de la instantánea su conjunto de datos, versión, consulta y huella.
-- Presentación en directo con URL separadas para presentador y público, pasos, pantalla en negro, cronómetro y encuestas al público. La vista del público omite las notas del orador. El editor permite editar diapositivas en colaboración y ver quién está presente.
+- **Presentar.** La diapositiva a pantalla completa en un monitor y, en el otro, las notas en letra grande, lo que viene, el tiempo de cada diapositiva y cuánto sobra o falta al final. Puntero, lápiz, rotulador y lupa sobre la diapositiva, pantalla en negro, vídeo y figuras 3D que giran igual en las dos pantallas, e ir a cualquier diapositiva por número o por palabra sin que el público lo vea. Si Cicero se cierra a mitad de charla, la presentación sigue desde esa ventana. Una corrección de última hora entra sin perder el sitio ni el reloj. Las encuestas y las URL separadas para presentador y público siguen disponibles.
+- **El móvil como mando.** Un código QR abre en el móvil, por la red local, las notas, el reloj, lo que viene y la diapositiva para señalar con el dedo.
+- **Versión corta.** Cicero ordena las diapositivas por lo que perdería la charla sin ellas y prepara la versión de la mitad de tiempo: quita diapositivas, no achica la letra. Se activa en mitad de la charla, también con lo que cabe en el tiempo que queda.
+- **Colaboración.** El editor permite editar diapositivas a la vez y ver quién está presente.
 - Planificación de ensayos con tiempo a partir de las notas del orador y ensayos medidos desde la consola del presentador, comparados con el plan.
 - Defectos de diapositiva devueltos por un ensayo de objeciones: cada diapositiva con la objeción que no aguantó, la respuesta esperada y la evidencia. Los abiertos aparecen en la comprobación de la presentación y se cierran cuando el siguiente veredicto del ensayo ya no los trae; los que el ensayo no pudo juzgar siguen abiertos.
 
@@ -77,6 +80,8 @@ Para generar el esquema y las diapositivas, Cicero lee los documentos fuente en 
 - PPTX con cuadros de texto reales, notas del orador y gráficos nativos editables (16:9 o el tamaño de la plantilla).
 - PDF, una página por diapositiva, renderizado por un navegador Chromium local para los diseños incluidos o por un motor local de diapositivas de oficina para las plantillas adjuntas.
 - Un único HTML autónomo con navegación con las teclas de flecha (sin notas del orador).
+- **Paquete para llevar.** Un archivo que se abre en el navegador de cualquier ordenador, sin red ni instalación, con la vista de presentador, las notas y la versión corta dentro. Con mucho vídeo, o con copia en PDF y PPTX, sale en un zip. Lleva las notas.
+- **Comprobar antes de salir.** Pasa todas las diapositivas del paquete con la red cortada y dice qué se notaría en la sala: vídeos que no se reproducen, imágenes que faltan, texto que no cabe, letra pequeña, tipografías ausentes, enlaces, cifras sin fuente y tiempo de más.
 - Markdown, con las diapositivas separadas por `---`.
 
 ## Uso responsable
@@ -161,6 +166,7 @@ La exportación a PDF con los diseños incluidos y la revisión en navegador usa
 - Datos: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`, `deck_data_status`, `deck_data_renew`, `deck_data_texts_update`.
 - Directo y colaboración: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
 - Ensayo y exportación: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_archive_script`, `deck_rehearsal_runs`, `deck_export`, `deck_export_handout`, `deck_booklet_preview`, `deck_export_booklet`, `deck_handout_designcraft`.
+- El día de la charla: `deck_talk`, `deck_short_version`, `deck_preflight`, `deck_package`, `deck_phone_remote`.
 - Defectos de un ensayo: `deck_defects_receive`, `deck_defects`.
 - Apps Craft: `craft_discover`, `craft_call`, `vector_figure_create`.
 

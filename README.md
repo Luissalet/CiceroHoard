@@ -62,7 +62,10 @@ For outline and slide generation, Cicero reads source documents locally and send
 - **Data and versions.** Charts, tables and key figures follow the table they come from. A refresh changes only the affected visuals and keeps what was edited by hand: titles, colours, renamed or hidden rows and typed values, with the table's own value next to them. Review can make a new version of the presentation with today's figures while the one already shown stays frozen, lists every cell that moved and finds the titles, texts and notes that still quote the old figure. Each figure on a slide opens the exact saved version of its rows.
 - **Speaker script.** Edit the notes of several slides from Rehearsal, with a reading time estimate for each. Saving updates the timing plan. Send the timed speaker script directly to the family document archive and open its record from Rehearsal.
 - Import CSV, TSV and XLSX as immutable datasets, filter, group and sort them reproducibly, map them to charts and tables, and link them to local or URL sources, spreadsheets, SQL queries or a Nightingale chart or table that refresh as snapshots; a Nightingale source keeps its dataset, version, query and fingerprint in the snapshot's origin.
-- Live presentation with separate presenter and audience URLs, stages, blackout, timer and audience polls. The audience view omits speaker notes. The editor supports collaborative slide editing and presence.
+- **Presenting.** The slide full screen on one monitor and, on the other, the notes in large letters, what comes next, the time of each slide and how much is left over or missing at the end. Pointer, pen, marker and magnifier on the slide, black screen, video and 3D figures that turn the same on both screens, and any slide by number or word without the audience seeing the search. If Cicero closes in the middle of a talk, the talk goes on from that window. A last-minute correction comes in without losing the place or the clock. Polls and the separate presenter and audience URLs are still there.
+- **The phone as a remote.** A QR code opens on the phone, over the local network, the notes, the clock, what comes next and the slide to point at with a finger.
+- **Short version.** Cicero orders the slides by what the talk would lose without them and prepares the version for half the time: it takes slides out and never shrinks the text. It can be switched on in the middle of the talk, also with what fits in the time left.
+- **Collaboration.** The editor lets several people edit slides at once and shows who is there.
 - Timed rehearsal planning from the speaker notes, and measured rehearsals from the presenter console compared with the plan.
 - Slide defects sent back by an objection rehearsal: each slide with the objection it did not withstand, its expected answer and evidence. Open defects show in the deck check and close when the next rehearsal verdict no longer has them; one the rehearsal could not judge stays open.
 
@@ -77,6 +80,8 @@ For outline and slide generation, Cicero reads source documents locally and send
 - PPTX with real text boxes, speaker notes and native editable charts (16:9 or the template's size).
 - PDF, one page per slide, rendered by a local Chromium browser for built-in layouts or a local office slide engine for attached templates.
 - One self-contained HTML file with arrow-key navigation (no speaker notes).
+- **Package to take with you.** One file that opens in any computer's browser, with no network and nothing to install, with the presenter's page, the notes and the short version inside. With a lot of video, or with PDF and PPTX copies, it is a zip. It carries the notes.
+- **Check before leaving.** Plays every slide of the package with the network off and says what the audience would notice: video that does not play, missing pictures, text that does not fit, small letters, missing fonts, links, figures without a source and time over the limit.
 - Markdown, with slides separated by `---`.
 
 ## Responsible use
@@ -161,6 +166,7 @@ Built-in PDF export and browser-based visual review use Playwright with Chromium
 - Data: `dataset_import`, `dataset_get`, `dataset_transform`, `dataset_visual`, `dataset_link`, `dataset_links`, `dataset_link_control`, `dataset_bind`, `dataset_connect`, `deck_data_status`, `deck_data_renew`, `deck_data_texts_update`.
 - Live and collaboration: `deck_live_start`, `deck_live_state`, `deck_live_control`, `deck_poll`, `slide_collaborate`.
 - Rehearsal and export: `deck_rehearsal`, `deck_rehearsal_notes`, `deck_archive_script`, `deck_rehearsal_runs`, `deck_export`, `deck_export_handout`, `deck_booklet_preview`, `deck_export_booklet`, `deck_handout_designcraft`.
+- The day of the talk: `deck_talk`, `deck_short_version`, `deck_preflight`, `deck_package`, `deck_phone_remote`.
 - Defects from a rehearsal: `deck_defects_receive`, `deck_defects`.
 - Craft apps: `craft_discover`, `craft_call`, `vector_figure_create`.
 

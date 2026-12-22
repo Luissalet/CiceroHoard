@@ -206,6 +206,9 @@ def delete_deck(svc: Any, deck_id: str, confirm: bool) -> dict[str, Any]:
         conn.execute("DELETE FROM settings WHERE key = ?", ("titles:" + deck_id,))
         conn.execute("DELETE FROM settings WHERE key = ?", ("defects:" + deck_id,))
         conn.execute("DELETE FROM settings WHERE key = ?", ("data_version:" + deck_id,))
+        for key in ("rehearsal_runs", "short", "questions", "talk_target", "preflight"):
+            conn.execute("DELETE FROM settings WHERE key = ?", (f"{key}:{deck_id}",))
+    shutil.rmtree(svc.config.data_dir / "rehearsals" / deck_id, ignore_errors=True)
     for a in assets:
         (svc.config.assets_dir / f"{a['id']}.{a['ext']}").unlink(missing_ok=True)
         if a["ext"] == "svg":
@@ -847,10 +850,10 @@ def asset_info(svc: Any, asset_id: str) -> Optional[dict[str, Any]]:
 
 # ---------------- exports ----------------
 
-def add_export(svc: Any, deck_id: str, fmt: str, data: bytes, title: str) -> dict[str, Any]:
+def add_export(svc: Any, deck_id: str, fmt: str, data: bytes, title: str, *, ext: str = "") -> dict[str, Any]:
     _deck_row(svc, deck_id)
     export_id = new_id()
-    filename = f"{slugify(title)}.{fmt}"
+    filename = f"{slugify(title)}.{ext or fmt}"
     folder = svc.config.exports_dir / export_id
     folder.mkdir(parents=True, exist_ok=True)
     write_bytes_atomic(folder / filename, data, fsync=False)

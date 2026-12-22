@@ -98,7 +98,7 @@ def test_bundled_runtime_has_no_structural_closing_tags(services):
     assert preview.count('</body>')==1
     room=start(services,StartArgs(deck_id=d['id']))
     audience=audience_document(services,d['id'],room['session_id'])
-    assert audience.count('const contentVersion=')==1
+    assert audience.count('id="show-config"')==1
     assert audience.count('</body>')==1
 
 

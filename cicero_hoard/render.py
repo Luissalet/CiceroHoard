@@ -467,10 +467,7 @@ def present_document(document: str,width=1280,height=720) -> str:
     async function routeAction(action){{
       const origin=deck.getIndices();
       if(deck.isOverview())deck.toggleOverview(false);
-      if(document.body.dataset.sessionControl){{
-        const response=await fetch(document.body.dataset.sessionControl,{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(action.kind==='slide'?{{action:'branch',slide_id:action.slide_id}}:{{action:action.kind}})}});
-        if(!response.ok)throw Error((await response.json()).error||'Navigation failed');return;
-      }}
+      if(window.showCommand){{await window.showCommand(action.kind==='slide'?{{action:'branch',slide_id:action.slide_id}}:{{action:action.kind}});return;}}
       if(action.kind==='return'){{const previous=routeHistory.pop();if(previous)deck.slide(previous.h,previous.v,previous.f);return;}}
       if(action.kind==='next'){{deck.next();return;}}if(action.kind==='previous'){{deck.prev();return;}}
       const target=document.getElementById('s-'+action.slide_id);

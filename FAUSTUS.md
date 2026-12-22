@@ -142,3 +142,11 @@ Al comparar o restaurar una revisión de una diapositiva, la procedencia acompa�
 `reuse_family_section` toma una sección del recibo original y la añade a la presentación indicada con sus citas, figuras, proyecto y ámbito. Repetir la acción para el mismo recibo, sección y destino devuelve la misma entrega.
 
 `append_family_passages` añade a una presentación existente los pasajes seleccionados como diapositivas editables con sus citas. Devuelve los identificadores de las diapositivas en el orden seleccionado. Repetir una petición con el mismo `batch_key` recupera el resultado. Al volver del resultado en la misma pestaña, el buscador recupera la consulta, las fuentes seleccionadas y el destino.
+
+## El día de la charla
+
+`deck_talk` lee lo que ve el presentador: notas, segundos por diapositiva y versión corta. `deck_live_start` abre la sesión y
+`deck_live_control` la lleva: `next`, `goto`, `blackout`, `route` con `route: "short"` para seguir la versión corta, `ink` para marcar.
+`deck_phone_remote` abre el mando del móvil. `deck_short_version` prepara la versión de la mitad de tiempo: `hold` y `drop` son lo que diga
+la persona, y `fit` contesta qué cabe en los segundos que quedan. Antes de salir, `deck_preflight` pasa el paquete sin red; arregla lo que
+venga como `stop` y luego `deck_package` hace el archivo, que lleva las notas dentro.

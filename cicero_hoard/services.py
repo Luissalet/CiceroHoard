@@ -65,6 +65,8 @@ class Services:
         self._visual_measure_fn = None  # tests replace the browser measurement
         from .presentation import Sessions
         self.presentations=Sessions(clock_fn)
+        from .remote import Remote
+        self.remote = Remote(self)  # the phone's pages: closed until somebody presenting asks for them
         from .data_links import Worker
         self.data_link_lock = threading.RLock()
         self.family_send_lock = threading.RLock()
@@ -82,6 +84,7 @@ class Services:
 
     def stop(self) -> None:
         self.proposals.close()
+        self.remote.close()
         self.shadow.close()
         self.data_link_worker.stop()
         self._close_link()

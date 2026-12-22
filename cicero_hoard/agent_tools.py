@@ -1550,6 +1550,10 @@ TOOLS.extend([
          defects.ListArgs, _ann(True, False, True), defects.listing, capped=False),
 ])
 
+from . import show_tools
+AGENT_INSTRUCTIONS += show_tools.INSTRUCTIONS
+TOOLS.extend(show_tools.TOOLS)
+
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 
 

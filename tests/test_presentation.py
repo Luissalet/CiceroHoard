@@ -11,7 +11,7 @@ from conftest import new_deck
 def test_pending_media_play_cannot_resume_after_navigation_or_pause():
  node=shutil.which('node')
  if not node:pytest.skip('Node.js is required to exercise the audience JavaScript runtime.')
- result=subprocess.run([node,str(Path(__file__).with_name('playback_race.cjs')),live.__file__],capture_output=True,text=True,timeout=30)
+ result=subprocess.run([node,str(Path(__file__).with_name('playback_race.mjs'))],capture_output=True,text=True,timeout=30)
  assert result.returncode==0,result.stdout+result.stderr
 
 def talk(svc):
@@ -60,16 +60,9 @@ def test_live_routes_separate_notes_and_reject_changed_session(client):
  assert response.status_code==200 and 'PRIVATE-NOTES' not in response.text
  assert "connect-src 'self'" in response.headers['content-security-policy'] and path+'/speaker' not in response.text
  assert 'PRIVATE-NOTES' not in client.get(path+'/state').text
- assert "deck.on('fragmentshown'" not in response.text and "keyboard:false" in response.text
- assert 'PRIVATE-NOTES' in client.get(path+'/speaker').text
- assert "activate.addEventListener('click'" in response.text
- assert "if(attempt===mediaAttempt)clearMediaNotice()" in response.text
- assert "error.name==='NotAllowedError'" in response.text
- assert "mediaNotice.style.display='block'" in response.text
- assert "pendingMedia&&deck.getCurrentSlide().contains(pendingMedia)" in response.text
- assert "if(previousSlide!==deck.getCurrentSlide())clearMediaNotice()" in response.text
- assert "attempt!==mediaAttempt" in response.text and "error.name==='AbortError'" in response.text
- assert "media.pause();clearMediaNotice()" in response.text
+ config=json.loads(response.text.split('id="show-config">')[1].split('</script>')[0])
+ assert config=={'base':path,'content_version':1,'monitor':False} and 'show-glass' in response.text
+ assert 'PRIVATE-NOTES' not in client.get(path+'/slides.html').text
  assert client.post(path+'/control',json={'action':'blackout','blackout':True}).json()['blackout']
  decks.patch_slide(client.svc,deck['id'],first['id'],{'title':'Changed'})
  assert client.get(path+'/state').status_code==409

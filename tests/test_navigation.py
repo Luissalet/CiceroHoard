@@ -82,7 +82,7 @@ def test_routes_and_live_html_use_authoritative_navigation(client):
     assert result.status_code==200 and client.get(base+'/navigation').json()['links'][1]['valid']
     room=client.post(base+'/live',json={}).json()
     page=client.get(room['audience_path']).text
-    assert 'data-session-control=' in page and room['session_id']+'/control' in page
+    assert 'id="show-config"' in page and room['session_id'] in page and 'showCommand' in page
     assert 'PRIVATE' not in page
 
 def test_template_native_actions_keep_destination_and_branding(services,tmp_path):

@@ -10,6 +10,7 @@ import Motion from "./Motion.jsx";
 import PdfHandout from "./PdfHandout.jsx";
 import PdfBooklet from "./PdfBooklet.jsx";
 import ArchiveTextButton from "./ArchiveTextButton.jsx";
+import TakeAway from "./TakeAway.jsx";
 
 export default function Export() {
   const { t, notify, lang } = useApp();
@@ -28,6 +29,7 @@ export default function Export() {
 
   return (
     <div className="max-w-4xl space-y-4">
+      <TakeAway key={`take-${deckId}`} onExported={list.reload} />
       <TransitionEditor/>
       <ChromeEditor/>
       <Section title={t("export_title")}>

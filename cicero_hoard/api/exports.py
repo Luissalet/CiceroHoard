@@ -19,6 +19,7 @@ MEDIA_TYPES = {
     "md": "text/markdown; charset=utf-8",
     "designcraft": "application/vnd.designcraft+zip",
     "png": "image/png",
+    "zip": "application/zip",
 }
 
 
@@ -59,7 +60,11 @@ def export_file(request: Request, export_id: str):
     headers = {"X-Content-Type-Options": "nosniff"}
     if view["format"] == "html":
         headers["Content-Security-Policy"] = "sandbox"  # a downloaded page opened in the browser must not reach the app's origin
-    return FileResponse(path, media_type=MEDIA_TYPES.get(view["format"], "application/octet-stream"), filename=view["filename"], headers=headers)
+    kind = "zip" if path.suffix == ".zip" else view["format"]
+    if kind == "show":  # a talk in one page: handed over as a file, never opened inside the app
+        kind = "html"
+        headers["Content-Security-Policy"] = "sandbox"
+    return FileResponse(path, media_type=MEDIA_TYPES.get(kind, "application/octet-stream"), filename=view["filename"], headers=headers)
 
 
 @router.get("/animations/catalogue")
