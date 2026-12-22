@@ -6,6 +6,8 @@ catch-all:
 * ``GET /api/family/gestures.js``: Space (a large look at what is selected), Ctrl K (do something with it) and the
   tray, plus ``<hoard-preview>``; its text is ``ui/gestures.js``,
 * ``GET /api/family/fast.js``: long lists and repeated work (``docs/commons/speed.md``),
+* ``GET /api/family/motion.js``: how things move (``docs/commons/motion.md``); the module above loads it,
+* ``GET /api/family/player.js``: ``<hoard-player>``, long listening with its text, chapters and lock screen (``docs/commons/player.md``),
 * ``GET /api/family/theme.css``: ``ui/hoard-theme.css``, and ``GET /api/family/fonts/<file>`` with its fonts,
 * ``GET /api/family/gestures/info``: who the app is and how the addresses of its things look in its own pages
   (``x-family.open`` of the manifest), so the module knows what the page is about,
@@ -32,6 +34,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Mapping, Optional, Union
 
+from . import fam_faults as _faults
 from . import family as _family
 from ._hubclient import _opener
 
@@ -39,18 +42,22 @@ UI_DIR = Path(__file__).resolve().parent / "ui"
 SCRIPT_PATH = "/api/family/gestures.js"
 WORLD_PATH = "/api/family/world.js"
 FAST_PATH = "/api/family/fast.js"
+MOTION_PATH = "/api/family/motion.js"
+PLAYER_PATH = "/api/family/player.js"
 THEME_PATH = "/api/family/theme.css"
 INFO_PATH = "/api/family/gestures/info"
 #: Two versions of a thing, one against the other: what changed and ``<hoard-compare>`` (``docs/commons/compare.md``).
-COMPARE_PATHS = {"/api/family/compare.js": "compare.js", "/api/family/compare-view.js": "compare-view.js"}
+COMPARE_PATHS = {"/api/family/" + name: name for name in (
+    "compare.js", "compare-view.js", "compare-mesh.js", "compare-solid.js",
+    "embed.js")}                                      # <hoard-embed> and <hoard-embedded>, for the pages that ask for them
 FONTS_PATH = "/api/family/fonts/"
 HUB_PATH = "/api/family/hub"
 FONTS = ("radio-canada.woff2", "literata.woff2", "literata-italic.woff2")
 #: What a session guard may let through before the page has its cookie: files that say nothing about the person.
-GESTURES_PUBLIC_PATHS = (SCRIPT_PATH, FAST_PATH, WORLD_PATH, *COMPARE_PATHS, THEME_PATH, INFO_PATH, *(FONTS_PATH + name for name in FONTS))
+GESTURES_PUBLIC_PATHS = (SCRIPT_PATH, MOTION_PATH, FAST_PATH, PLAYER_PATH, WORLD_PATH, *COMPARE_PATHS, THEME_PATH, INFO_PATH, *(FONTS_PATH + name for name in FONTS), *_faults.FAULTS_PUBLIC_PATHS)
 #: The Hub's routes the page may reach through the app.
-GET_ALLOWED = re.compile(r"/api/(apps|open|find|(things|materials|tray|night|proposals|world|capture)(/.*)?)")
-POST_ALLOWED = re.compile(r"/api/(search|find|find/(picked|which)|open|compare|apps/[^/]+/open|things/refresh|materials/(convert|convert/resume|redo)|tray/.*|night/.*|proposals/.*|capture/.*|world/.*)")
+GET_ALLOWED = re.compile(r"/api/(apps|open|find|(things|materials|embeds|tray|night|proposals|world|capture|listen)(/.*)?)")
+POST_ALLOWED = re.compile(r"/api/(search|find|find/(picked|which)|open|compare|apps/[^/]+/open|things/refresh|materials/(convert|convert/resume|redo)|tray/.*|night/.*|proposals/.*|capture/.*|world/.*|listen(/.*)?)")
 #: Routes that answer bytes (an image, a sound), where only the status can say that there are none.
 FILES = re.compile(r"/(asset|thumb|material|file|preview\.png)(/|$)")
 MAX_BODY = 90 * 1024 * 1024
@@ -72,6 +79,11 @@ def fast() -> str:
     return _read("fast.js")
 
 
+def motion() -> str:
+    """How things move: what travels, what melts, what is pressed (``docs/commons/motion.md``)."""
+    return _read("motion.js")
+
+
 def _read(name: str) -> str:
     try:
         return (UI_DIR / name).read_text(encoding="utf-8")
@@ -91,6 +103,12 @@ def font(name: str) -> Optional[bytes]:
         return (UI_DIR / "fonts" / name).read_bytes()
     except OSError:
         return None
+
+
+def manifest_folder(start: Union[str, "os.PathLike[str]", None]) -> Path:
+    """The folder of :func:`find_manifest`; ``start`` itself without one."""
+    here = Path(start or ".").resolve()
+    return next((folder for folder in (here, *list(here.parents)[:5]) if (folder / "faustus-plugin.json").is_file()), here)
 
 
 def find_manifest(start: Union[str, "os.PathLike[str]", None]) -> dict[str, Any]:
@@ -117,7 +135,10 @@ def describe(manifest: Mapping[str, Any], app_id: str = "", name: str = "", *, t
 
 
 def inject_script(html: bytes) -> bytes:
-    """``html`` with the module before ``</body>`` (or at the end); unchanged when a page already loads it."""
+    """``html`` with the watcher of faults first in its head and the module before ``</body>`` (or at the end); a page
+    that already loads one of them keeps it where it is."""
+    if _faults.enabled():
+        html = _faults.inject_watch(html)
     if b"/api/family/gestures.js" in html:
         return html
     at = html.lower().rfind(b"</body>")
@@ -252,7 +273,11 @@ def install_fastapi(app: Any, *, app_id: str = "", name: str = "", root: Union[s
     app.add_route(SCRIPT_PATH, text(script, "application/javascript"), methods=["GET"], include_in_schema=False)
     app.add_route(WORLD_PATH, text(lambda: _read("world.js"), "application/javascript"), methods=["GET"], include_in_schema=False)
     app.add_route(FAST_PATH, text(fast, "application/javascript"), methods=["GET"], include_in_schema=False)
+    app.add_route(MOTION_PATH, text(motion, "application/javascript"), methods=["GET"], include_in_schema=False)
+    app.add_route(PLAYER_PATH, text(functools.partial(_read, "player.js"), "application/javascript"), methods=["GET"], include_in_schema=False)
     app.add_route(THEME_PATH, text(theme, "text/css"), methods=["GET"], include_in_schema=False)
+    for path in _faults.FAULTS_PUBLIC_PATHS:
+        app.add_route(path, text(functools.partial(_read, path.rsplit("/", 1)[1]), "application/javascript"), methods=["GET"], include_in_schema=False)
     for path, name in COMPARE_PATHS.items():
         app.add_route(path, text(functools.partial(_read, name), "application/javascript"), methods=["GET"], include_in_schema=False)
     app.add_route(INFO_PATH, info, methods=["GET"], include_in_schema=False)
@@ -262,6 +287,7 @@ def install_fastapi(app: Any, *, app_id: str = "", name: str = "", root: Union[s
         ours = routes[before:]
         del routes[before:]
         routes[0:0] = ours
+    _faults.install_fastapi(app, app_id=app_id, folder=manifest_folder(root), manifest=manifest)
     if inject:
         app.add_middleware(InjectMiddleware)
         app.user_middleware.append(app.user_middleware.pop(0))      # inside compression: it must see the HTML itself
@@ -277,10 +303,16 @@ def serve_file(path: str) -> Optional[tuple[bytes, str, str]]:
         return _read("world.js").encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path in COMPARE_PATHS and (body := _read(COMPARE_PATHS[path])):
         return body.encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
+    if path == PLAYER_PATH:
+        return _read("player.js").encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path == FAST_PATH:
         return fast().encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
+    if path == MOTION_PATH:
+        return motion().encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path == THEME_PATH:
         return theme().encode("utf-8"), "text/css; charset=utf-8", "no-cache"
+    if path in _faults.FAULTS_PUBLIC_PATHS:
+        return _read(path.rsplit("/", 1)[1]).encode("utf-8"), "application/javascript; charset=utf-8", "no-cache"
     if path.startswith(FONTS_PATH) and (body := font(path[len(FONTS_PATH):])) is not None:
         return body, "font/woff2", "public, max-age=2592000"
     return None
