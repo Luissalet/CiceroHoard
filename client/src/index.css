@@ -227,6 +227,8 @@ hoard-proposal { display: block; margin: 8px 8px 0; }
   .mesa > .h-flot { position: static; transform: none; margin-top: 8px; max-width: 100%; overflow-x: auto; }
   .notas { flex: 1; min-height: 120px; }
   .taller > .h-herr { flex-wrap: wrap; padding-block: 6px; }
+  .taller > .h-herr > .h-sel { flex: 1 1 96px; }      /* the layout gives way before the menu falls to a row of its own */
+  .taller > .h-herr > .h-crece { display: none; }
   .btn-sm, .btn-icon { min-height: 40px; min-width: 40px; }
   details > summary { min-height: 40px; }
   .notas .tirador { display: none; }
