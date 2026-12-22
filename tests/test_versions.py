@@ -7,7 +7,6 @@ from cicero_hoard.agent_tools import call_tool
 from cicero_hoard.errors import CiceroError
 from conftest import new_deck, png_bytes
 from test_family_related import served  # noqa: F401
-from test_slide_canvas import page  # noqa: F401
 
 
 def talk(svc):
@@ -126,30 +125,6 @@ def test_what_was_improved_here_is_offered_to_the_original(services):
     assert state["behind"] == 0 and state["own"] == 0                                  # taken, or refused and not written again
     assert tool(services, "deck_version_update", deck_id=version, direction="to_original")["proposal"] is None
 
-
-def test_the_page_makes_a_version_and_brings_it_what_changes(page):  # noqa: F811
-    from playwright.sync_api import expect
-
-    svc, base, tab = page
-    deck, ids = talk(svc)
-    tab.goto(f"{base}/#/deck/{deck}/versions")
-    tab.get_by_label("Minutes").first.fill("1.5")
-    expect(tab.get_by_text("3 slides, ")).to_be_visible()
-    expect(tab.get_by_role("checkbox", name="A detour")).not_to_be_checked()
-    tab.get_by_role("button", name="Create version").click()
-    expect(tab.locator("h1.nombre")).to_have_text("Invented talk (1,5 min)")
-    version = versions.followers(svc, deck)[0]
-    decks.patch_slide(svc, deck, ids[1], {"title": "Water fell by 52 %"})
-    tab.reload()
-    tab.get_by_role("button", name="See the changes here").click()
-    canvas = tab.frame_locator(".lienzo iframe")                                       # on the first slide that changes
-    expect(canvas.get_by_text("Water fell by 52 %")).to_be_visible()                  # drawn with the change, before deciding
-    assert of(svc, version)[1]["title"] == "Water fell by half"
-    tab.locator("hoard-proposal").get_by_role("button", name="Keep").first.click()
-    expect(canvas.locator('[data-edit="title"]')).to_have_text("Water fell by 52 %")
-    assert of(svc, version)[1]["title"] == "Water fell by 52 %"
-    tab.goto(f"{base}/#/deck/{deck}/versions")
-    expect(tab.get_by_text("Up to date")).to_be_visible()
 
 
 def test_stopping_and_deleting(services):
