@@ -448,6 +448,8 @@ long lists by screen.
 
 Also from the shared package: `GET /api/family/model/waits` (what this app has waiting for the model), `POST /api/family/model/cancel` (take back something that waits), `GET /api/family/place.js` (where each thing was left, to go on there), `GET /api/family/compare-slides.js` (the slides of two presentations side by side), `GET /api/family/compare-sound.js` (two sounds side by side), `GET /api/family/compare-wave.js` (two waves side by side), `GET /api/family/compare-pages.js` (the pages of two documents side by side), `GET /api/family/compare-film.js` (two films side by side), `GET /api/family/voice.js` (speaking to the family), `GET /api/family/voice-mic.js` (the microphone), `GET /api/family/offline.js` (what can still be read without a network), `GET /api/family/modelq.js` (what waits for the model, with its place and a way to take it back).
 
+Also from the shared package: `POST /api/family/embeds`.
+
 Other scripts of the family's pages: `GET /api/family/embed.js` (things of other apps inside a document), `GET /api/family/motion.js` (movement), `GET /api/family/player.js` (audio), `GET /api/family/compare-mesh.js` and `GET /api/family/compare-solid.js` (two versions of a model), `GET /api/family/faults.js` and `GET /api/family/faults-watch.js` (errors of the page, kept in this computer under `GET /api/family/faults/{what}`).
 
 Proposals (what an agent wants to change in a presentation, kept apart until the person keeps or discards each change) use the
