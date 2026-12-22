@@ -63,7 +63,7 @@ Cuando una tabla cambia después de enseñar la presentación, `deck_data_renew`
 `deck_from_family_address` lee un documento del archivo o recupera el texto que sirve la memoria para la dirección indicada. Crea una presentación con ese texto como primera fuente y conserva la dirección de origen.
 
 
-`deck_from_markdown` convierte un borrador Markdown en diapositivas editables y devuelve la presentación y los identificadores para abrirlas. Usa `#` para los títulos, `##` para los subtítulos y `<!-- Notas: … -->` para las notas del orador.
+`deck_from_markdown` convierte un borrador Markdown en diapositivas editables y devuelve la presentación y los identificadores para abrirlas. Usa `#` para los títulos, `##` para los subtítulos y `<!-- Notas: … -->` para las notas del orador. Un documento con un solo título y varios apartados `##` (un acta, un informe) se reparte solo: portada, unas pocas ideas por diapositiva, tablas como tablas y el párrafo entero en las notas; no hace falta rehacerlo antes con `#`.
 
 
 `slides_move` mueve una selección ordenada dentro de su presentación. Indica `before_id` para colocarla antes de otra diapositiva o deja ese campo vacío para añadirla al final. Las diapositivas conservan sus identificadores y enlaces.
