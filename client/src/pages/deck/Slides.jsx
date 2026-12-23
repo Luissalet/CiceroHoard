@@ -46,6 +46,42 @@ export default function Slides() {
       return true;
     });
   };
+  // Drag a thumbnail to another place, or Alt+arrows on the focused one.
+  const [drop, setDrop] = useState(null);
+  const place = async (id, at) => {
+    const order = slides.map((s) => s.id).filter((one) => one !== id);
+    order.splice(at, 0, id);
+    if (order.every((one, i) => one === slides[i].id) || off || !(await leave())) return;
+    await run(t("busy_saving"), async () => {
+      const res = await api.slidesReorder(deckId, order);
+      setDeck(res.deck || res);
+      return true;
+    });
+  };
+  const over = (event, id) => {
+    if (!event.dataTransfer.types.includes("application/x-cicero-slide")) return;
+    event.preventDefault();
+    const r = event.currentTarget.getBoundingClientRect();
+    const across = getComputedStyle(event.currentTarget.parentElement).flexDirection === "row";
+    const side = (across ? event.clientX < r.left + r.width / 2 : event.clientY < r.top + r.height / 2) ? "before" : "after";
+    if (drop?.id !== id || drop.side !== side) setDrop({ id, side });
+  };
+  const dropped = (event) => {
+    const id = event.dataTransfer.getData("application/x-cicero-slide");
+    if (!id || !drop) return;
+    event.preventDefault();
+    const at = slides.filter((s) => s.id !== id).findIndex((s) => s.id === drop.id);
+    setDrop(null);
+    if (at >= 0) void place(id, at + (drop.side === "after" ? 1 : 0));
+  };
+  const onStrip = (event, i) => {
+    const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (!d || !event.altKey) return;
+    event.preventDefault();
+    const list = event.currentTarget.closest("ol");
+    const id = slides[i].id;
+    void place(id, Math.max(0, Math.min(slides.length - 1, i + d))).then(() => requestAnimationFrame(() => list?.querySelector(`[data-thumb="${CSS.escape(id)}"] .thumb-hit`)?.focus()));
+  };
   const add = async () => {
     if (!(await leave())) return;
     const created = await run(t("busy_adding"), async () => {
@@ -97,13 +133,15 @@ export default function Slides() {
       <nav aria-label={t("slides_strip")} className="slides-nav">
         <ol className="thumb-strip">
           {slides.map((s, i) => (
-            <li key={s.id} className="thumb">
+            <li key={s.id} className="thumb" data-thumb={s.id} draggable={!off} data-drop={drop?.id === s.id ? drop.side : undefined}
+              onDragStart={(e) => { e.dataTransfer.setData("application/x-cicero-slide", s.id); e.dataTransfer.effectAllowed = "move"; }}
+              onDragOver={(e) => over(e, s.id)} onDrop={dropped} onDragEnd={() => setDrop(null)}>
               <SlideFrame inert deckId={deckId} slide={s} theme={deck.theme} />
               <div className="thumb-meta" aria-hidden="true">
                 <span className="thumb-title"><span className="num">{i + 1}</span> · {s.title || t("untitled")}</span>
                 <span className={s.status === "approved" ? "chip chip-ok" : "chip"}>{approvedLabel(s)}</span>
               </div>
-              <button type="button" className="thumb-hit" aria-current={s.id === slide.id ? "true" : undefined} aria-label={t("slide_go", { n: i + 1, title: s.title || t("untitled"), status: approvedLabel(s) })} onClick={() => select(s.id)} />
+              <button type="button" className="thumb-hit" aria-current={s.id === slide.id ? "true" : undefined} aria-label={t("slide_go", { n: i + 1, title: s.title || t("untitled"), status: approvedLabel(s) })} onClick={() => select(s.id)} onKeyDown={(e) => onStrip(e, i)} />
             </li>
           ))}
         </ol>

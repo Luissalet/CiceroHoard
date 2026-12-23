@@ -126,6 +126,19 @@ export default function Deck({ deckId, tab, query }) {
   }, [t]);
   const changeTab = async (key) => { if (await leave()) go(`deck/${deckId}/${key}`); };
 
+  // F5 opens the presenter console in its own window, as in other slide editors.
+  const slideCount = deck?.slides?.length || 0;
+  useEffect(() => {
+    if (!slideCount) return;
+    const key = async (event) => {
+      if (event.key !== "F5" || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (await leave()) window.open(`/#/presenter/${encodeURIComponent(deckId)}`, "_blank", "noopener");
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [deckId, slideCount, leave]);
+
   const value = useMemo(() => ({
     deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, saveRef, leave, query, noteGenerator, confirmDiscard,
     rehearsalOptions, setRehearsalOptions, proposals, versions, reloadVersions,
