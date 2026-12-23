@@ -7,12 +7,16 @@ import SlideFrame from "../../components/SlideFrame.jsx";
 import { Empty } from "../../components/ui.jsx";
 import { LAYOUTS } from "../../format.js";
 import SlideEditor from "./SlideEditor.jsx";
+import { useOriginals } from "../../components/Embeds.jsx";
+import { slideOf } from "../../components/Proposals.jsx";
 
 export const selectSlide = (deckId, slideId) => goReplace(`deck/${deckId}/slides${slideId ? `?slide=${encodeURIComponent(slideId)}` : ""}`);
 
 export default function Slides() {
-  const { t } = useApp();
-  const { deckId, deck, setDeck, reload, run, busy, query, confirmDiscard, noteGenerator } = useDeck();
+  const { t, lang } = useApp();
+  const { deckId, deck, setDeck, reload, run, busy, query, confirmDiscard, noteGenerator, proposals } = useDeck();
+  const [stage, setStage] = useState(null);
+  const [withChanges, setWithChanges] = useState(false);
   const [newLayout, setNewLayout] = useState("bullets");
   const slides = (deck.slides || []).slice().sort((a, b) => a.position - b.position);
   const wanted = query.get("slide");
@@ -23,6 +27,11 @@ export default function Slides() {
   const previewRef = useRef(null);
   useFamilyArrival(previewRef, exactIndex < 0 ? null : arrival, slide?.title || t("untitled"));
   const off = !!busy;
+  useOriginals(deckId, slides.some((s) => (s.blocks || []).some((b) => b.embed && b.embed.mode !== "fixed")), proposals.reload);
+  // the changes that wait for this slide: it can be seen with them in place before deciding
+  const waiting = slide ? proposals.pending.filter((c) => slideOf(c) === slide.id && c.op === "set") : [];
+  const proposed = withChanges && waiting.length > 0;
+  const views = lang === "en" ? { saved: "Saved", changed: "With the changes" } : { saved: "Guardada", changed: "Con los cambios" };
 
   const select = (id) => { if (slide && id !== slide.id && confirmDiscard()) selectSlide(deckId, id); };
 
@@ -110,8 +119,14 @@ export default function Slides() {
             <button type="button" className="btn btn-sm" disabled={off || index === slides.length - 1} onClick={() => move(1)}>↓ {t("move_after")}</button>
           </span>
         </div>
-        <SlideFrame deckId={deckId} slide={slide} theme={deck.theme} title={t("slide_preview_title", { n: index + 1, title: slide.title || t("untitled") })} />
-        <p className="help">{t("preview_saved_note")}</p>
+        {waiting.length > 0 && <div className="flex flex-wrap gap-2">
+          <button type="button" className={proposed ? "btn btn-sm" : "btn btn-sm btn-active"} aria-pressed={!proposed} onClick={() => setWithChanges(false)}>{views.saved}</button>
+          <button type="button" className={proposed ? "btn btn-sm btn-active" : "btn btn-sm"} aria-pressed={proposed} onClick={() => setWithChanges(true)}>{views.changed}</button>
+        </div>}
+        {(deck.template || proposed) && <SlideFrame deckId={deckId} slide={slide} theme={deck.theme} title={t("slide_preview_title", { n: index + 1, title: slide.title || t("untitled") })}
+          src={proposed ? api.slideProposalUrl(deckId, slide.id, waiting[0].proposal, waiting.length) : undefined} />}
+        {!deck.template && <div ref={setStage} hidden={proposed} />}
+        {deck.template && <p className="help">{t("preview_saved_note")}</p>}
         <div className="flex flex-wrap items-end gap-2">
           <label className="block">
             <span className="label">{t("layout")}</span>
@@ -124,7 +139,7 @@ export default function Slides() {
       </div>
 
       <div className="slides-editor min-w-0">
-        <SlideEditor key={`${slide.id}:${slide.revision}`} slide={slide} onDeleted={afterDelete} onDuplicated={(id) => selectSlide(deckId, id)} />
+        <SlideEditor key={`${slide.id}:${slide.revision}`} slide={slide} stage={stage} onDeleted={afterDelete} onDuplicated={(id) => selectSlide(deckId, id)} />
       </div>
     </div>
   );

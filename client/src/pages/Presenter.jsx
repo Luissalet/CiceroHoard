@@ -1,13 +1,14 @@
 import React,{useEffect,useState} from 'react';
-import {ArrowLeft,ChevronLeft,ChevronRight,ExternalLink,Pause,Play,RotateCcw,MonitorOff,VolumeX,Volume2,Save} from 'lucide-react';
+import {ArrowLeft,ChevronLeft,ChevronRight,ExternalLink,Pause,Play,RotateCcw,MonitorOff,VolumeX,Volume2,Save,Smartphone} from 'lucide-react';
 import {api} from '../api.js';
 import {useApp} from '../App.jsx';
 import FamilyLinks from '../components/FamilyLinks.jsx';
 import './presenter.css';
+import PhoneRemote from '../components/PhoneRemote.jsx';
 
 const time=(seconds)=>{const s=Math.max(0,Math.floor(Math.abs(seconds)));return `${seconds<0?'-':''}${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
-export default function Presenter({deckId}){
- const {t,notify}=useApp();const [room,setRoom]=useState(null),[notes,setNotes]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+export default function Presenter({deckId,query}){
+ const {t,lang,notify}=useApp();const [phone,setPhone]=useState(query?.get('panel')==='phone');const [room,setRoom]=useState(null),[notes,setNotes]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [mediaIndex,setMediaIndex]=useState(0),[seek,setSeek]=useState(''),[volume,setVolume]=useState(1);
  useEffect(()=>{setMediaIndex(0);setSeek('')},[room?.slide_index]);
  useEffect(()=>{
@@ -32,16 +33,19 @@ export default function Presenter({deckId}){
  return <main className="presenter" id="main" tabIndex={-1}>
    <header className="presenter-toolbar"><a className="btn btn-icon" href={`#/deck/${deckId}/slides`} title={t('back')} aria-label={t('back')}><ArrowLeft size={20}/></a><h1>{t('presenter_console')}</h1>
      {room&&<a className="btn" href={room.audience_path} target="_blank" rel="noreferrer"><ExternalLink size={16}/>{t('audience')}</a>}
+     {room&&<button type="button" className={`btn ${phone?'btn-active':''}`} aria-pressed={phone} onClick={()=>setPhone(v=>!v)}><Smartphone size={16}/>{lang==='en'?'Phone':'Móvil'}</button>}
      <button className="btn btn-icon" type="button" title={t('restart_session')} aria-label={t('restart_session')} disabled={busy} onClick={restart}><RotateCcw size={18}/></button>
    </header>
    {error&&<p role="alert" className="presenter-error">{error}</p>}
    {!room&&!error&&<p role="status">{t('loading')}</p>}
    {room&&<>
-    <div className="presenter-controls"><div className="flex items-center gap-2">{button(ChevronLeft,t('previous'),'previous')}
+    {phone&&<PhoneRemote deckId={deckId} onClose={()=>setPhone(false)}/>}
+    <div className="presenter-controls"><div className="flex flex-wrap items-center gap-2">{button(ChevronLeft,t('previous'),'previous')}
       <select className="field presenter-jump" aria-label={t('slide_title')} value={room.slide_index} disabled={busy} onChange={e=>command('goto',{slide_index:Number(e.target.value)})}>
         {room.slides.map((s,i)=><option key={s.id} value={i}>{i+1}. {s.title}{i>=room.main_slide_count?` (${t('support_slides')})`:''}</option>)}
       </select>{button(ChevronRight,t('next'),'next')}
       <span className="num presenter-stage">{room.fragment_index+1}/{current.steps}</span>
+      {room.short?.length>0&&<button type="button" className={`btn ${room.route==='short'?'btn-active':''}`} aria-pressed={room.route==='short'} disabled={busy} onClick={()=>command('route',{route:room.route==='short'?'full':'short'})}>{lang==='en'?'Short version':'Versión corta'}</button>}
       <button type="button" className={`btn btn-icon ${room.blackout?'btn-active':''}`} title={t('blackout')} aria-label={t('blackout')} aria-pressed={room.blackout} disabled={busy} onClick={()=>command('blackout',{blackout:!room.blackout})}><MonitorOff size={20}/></button>
     </div><div className="presenter-clock"><output className={room.remaining_seconds<0?'overtime':''} aria-label={t('remaining')}>{time(room.remaining_seconds)}</output>
       <span className="num">{time(room.elapsed_seconds)}</span>

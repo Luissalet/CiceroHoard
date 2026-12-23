@@ -117,6 +117,13 @@ table.grid td { padding: 6px 8px; border-bottom: 1px solid #2a2039; vertical-ali
 .slide-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
 .slide-frame-inert iframe { pointer-events: none; }
 
+/* The slide written on itself: the outline of the chosen block and, in a free composition, its two handles. */
+.lienzo { position: relative; }
+.marco { position: absolute; border: 1.5px solid var(--accent); border-radius: 4px; pointer-events: none; }
+.marco b, .marco i { position: absolute; pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--accent); color: var(--hoard-accent-ink); }
+.marco b { left: -2px; top: -20px; width: 20px; height: 18px; cursor: move; }
+.marco i { right: -7px; bottom: -7px; width: 13px; height: 13px; cursor: nwse-resize; }
+
 .thumb-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
 .thumb { position: relative; flex: none; width: 168px; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
 .thumb:has(.thumb-hit[aria-current="true"]) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

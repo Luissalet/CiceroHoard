@@ -6,10 +6,12 @@ async function request(method, path, { params, body, form } = {}) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, value);
   }
   const init = { method };
+  const family = url.pathname.startsWith("/api/family/") ? { "X-Hoard-Request": "1" } : {};
+  init.headers = family;
   if (form) {
     init.body = form; // multipart: the browser sets the boundary
   } else if (body !== undefined) {
-    init.headers = { "Content-Type": "application/json" };
+    init.headers = { ...family, "Content-Type": "application/json" };
     init.body = JSON.stringify(body);
   }
   let response;
@@ -79,6 +81,24 @@ export const api = {
   importPptx:(file,fields)=>{const form=new FormData();form.append('file',file);for(const [key,value] of Object.entries(fields||{}))if(value)form.append(key,value);return request('POST','/api/import/pptx',{form})},
   liveState:(id,session)=>request('GET',`${deckBase(id)}/live/${e(session)}/state`),
   liveSpeaker:(id,session)=>request('GET',`${deckBase(id)}/live/${e(session)}/speaker`),
+  preflight:(id,run)=>request('POST',`${deckBase(id)}/preflight`,{body:{run}}),
+  packageMake:(id,spare)=>request('POST',`${deckBase(id)}/package`,{body:{spare}}),
+  versions:(id,minutes)=>request('GET',`${deckBase(id)}/versions`,{params:minutes==null?{}:{minutes}}),
+  versionCreate:(id,body)=>request('POST',`${deckBase(id)}/versions`,{body}),
+  versionUpdate:(id,body)=>request('POST',`${deckBase(id)}/versions/update`,{body}),
+  phone:id=>request('GET',`${deckBase(id)}/phone`),
+  phoneOpen:(id,address)=>request('POST',`${deckBase(id)}/phone`,{body:{address:address||''}}),
+  phoneClose:id=>request('DELETE',`${deckBase(id)}/phone`),
+  slide:(id,sid)=>request('GET',`${deckBase(id)}/slides/${e(sid)}`),
+  proposals:uri=>request('GET','/api/family/proposals',{params:{uri}}),
+  proposal:pid=>request('GET',`/api/family/proposals/${e(pid)}`),
+  proposalAct:(pid,verb,body)=>request('POST',`/api/family/proposals/${e(pid)}/${verb}`,{body}),
+  slideProposalUrl:(id,sid,proposal,seen)=>`${deckBase(id)}/slides/${e(sid)}/preview.html?proposal=${e(proposal)}&v=${e(seen)}`,
+  embedThings:q=>request('GET','/api/family/hub/api/things',{params:{q,limit:24}}),
+  embedLook:(uri,host)=>request('GET','/api/family/hub/api/embeds/take',{params:{uri,host}}),
+  embedMake:body=>request('POST','/api/family/embeds',{body}),
+  embedCheck:body=>request('POST','/api/family/embeds/check',{body}),
+  slideEmbed:(id,sid,body)=>request('POST',`${deckBase(id)}/slides/${e(sid)}/embeds`,{body}),
   liveControl:(id,session,body)=>request('POST',`${deckBase(id)}/live/${e(session)}/control`,{body}),
   datasetImport:(id,body)=>request('POST',`${deckBase(id)}/datasets`,{body}),
   datasetUpload:(id,file,options)=>{const form=new FormData();form.append('file',file);for(const [key,value] of Object.entries(options))if(value!==''&&value!=null)form.append(key,value);return request('POST',`${deckBase(id)}/datasets`,{form})},

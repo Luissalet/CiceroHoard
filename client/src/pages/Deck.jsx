@@ -12,13 +12,15 @@ import Review from "./deck/Review.jsx";
 import Theme from "./deck/Theme.jsx";
 import Export from "./deck/Export.jsx";
 import VisualLab from './deck/VisualLab.jsx';
+import Versions, { countOf, versionWords } from './deck/Versions.jsx';
+import ProposalPanel, { slideOf, useProposals } from '../components/Proposals.jsx';
 import Rehearsal from './deck/Rehearsal.jsx';
 
-const TAB_COMPONENTS = { brief: Brief, outline: Outline, slides: Slides, review: Review, rehearsal: Rehearsal, theme: Theme, export: Export,lab:VisualLab };
+const TAB_COMPONENTS = { brief: Brief, outline: Outline, slides: Slides, review: Review, rehearsal: Rehearsal, theme: Theme, versions: Versions, export: Export,lab:VisualLab };
 const TAB_KEYS = Object.keys(TAB_COMPONENTS);
 
 export default function Deck({ deckId, tab, query }) {
-  const { t, notify, refresh } = useApp();
+  const { t, lang, notify, refresh } = useApp();
   const [deck, setDeck] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -90,18 +92,53 @@ export default function Deck({ deckId, tab, query }) {
     return () => window.removeEventListener("beforeunload", onBefore);
   }, []);
 
+  // what an assistant proposes; ?proposal= brings the person to it, decided or not
+  const wanted = query.get("proposal");
+  const proposals = useProposals(deckId, wanted);
+  const proposalsRef = useRef(null);
+  const reached = useRef("");
+  useEffect(() => {
+    if (!wanted || reached.current === wanted || !proposalsRef.current || !deck) return;
+    reached.current = wanted;
+    proposalsRef.current.scrollIntoView({ block: "start" });
+    proposalsRef.current.focus({ preventScroll: true });
+  });
+  // the versions of this presentation, or what is new in the one it follows; asked again when it is saved and on coming back
+  const [versions, setVersions] = useState(null);
+  const reloadVersions = useCallback(() => { api.versions(deckId).then(setVersions, () => {}); }, [deckId]);
+  const undecided = proposals.pending.length;
+  useEffect(() => { reloadVersions(); }, [reloadVersions, deck?.updated_at, undecided]);
+  useEffect(() => {
+    window.addEventListener("focus", reloadVersions);
+    return () => window.removeEventListener("focus", reloadVersions);
+  }, [reloadVersions]);
+
   const active = TAB_KEYS.includes(tab) ? tab : "brief";
-  useEffect(() => { window.scrollTo(0, 0); }, [active]);
+  useEffect(() => { if (!wanted) window.scrollTo(0, 0); }, [active]);
 
   const confirmDiscard = useCallback(() => !dirtyRef.current || window.confirm(t("discard_confirm")), [t]);
   const changeTab = (key) => { if (confirmDiscard()) go(`deck/${deckId}/${key}`); };
 
   const value = useMemo(() => ({
     deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, query, noteGenerator, confirmDiscard,
-    rehearsalOptions, setRehearsalOptions,
-  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions]);
+    rehearsalOptions, setRehearsalOptions, proposals, versions, reloadVersions,
+  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions, proposals, versions, reloadVersions]);
 
   const Body = TAB_COMPONENTS[active];
+  const following = versions?.version_of;
+  const w = versionWords[lang] || versionWords.es;
+  const bringChanges = () => {
+    if (!confirmDiscard()) return;
+    void run(t("loading"), async () => {
+      const made = await api.versionUpdate(deckId, { direction: "from_original" });
+      reloadVersions();
+      await proposals.reload();
+      if (made.proposal) go(`deck/${deckId}/slides?proposal=${made.proposal.id}`); else notify(w.nothing);
+      return true;
+    });
+  };
+  const seeChange = (change) => { if (confirmDiscard()) go(`deck/${deckId}/slides?slide=${encodeURIComponent(slideOf(change))}${wanted ? `&proposal=${wanted}` : ""}`); };
+  const applied = async () => { if (!dirtyRef.current) await reload(); else notify(t("copilot_saved_changes")); reloadVersions(); refresh(); };
 
   if (loadError) return query.has("family") ? <FamilyRouteError error={loadError} retry={reload} />
     : <Empty>{loadError.code === "network" ? t("network_error") : loadError.message} <a href="#/decks">{t("back_to_decks")}</a></Empty>;
@@ -115,6 +152,7 @@ export default function Deck({ deckId, tab, query }) {
     { key: "review", label: t("tab_review") },
     { key: "rehearsal", label: t("tab_rehearsal") },
     { key: "theme", label: t("tab_theme") },
+    { key: "versions", label: w.tab, badge: versions?.versions?.length || null },
     { key: "export", label: t("tab_export") },
     { key: "lab", label: t("tab_lab") },
   ];
@@ -159,6 +197,13 @@ export default function Deck({ deckId, tab, query }) {
             <button type="button" className="btn-link shrink-0" onClick={() => setError(null)}>{t("dismiss")}</button>
           </div>
         )}
+        {following && !following.lost && active !== "versions" && following.waiting === 0 && (following.behind > 0 || following.theme_changed) && (
+          <div className="panel flex flex-wrap items-center gap-2" role="status">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{w.bar}: {following.title}{following.behind > 0 && `, ${countOf(w, "behind", following.behind)}`}</span>
+            <button type="button" className="btn btn-sm" disabled={!!busy} onClick={bringChanges}>{w.bring}</button>
+          </div>
+        )}
+        <ProposalPanel deckId={deckId} proposals={proposals} onSee={seeChange} onApplied={applied} sectionRef={proposalsRef} />
         <div role="tabpanel" id={panelId(active)} aria-labelledby={tabId(active)} tabIndex={-1} className="pt-1 outline-none">
           <Body />
         </div>

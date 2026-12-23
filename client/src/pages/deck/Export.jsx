@@ -9,6 +9,7 @@ import ChromeEditor from './ChromeEditor.jsx';
 import Motion from "./Motion.jsx";
 import PdfHandout from "./PdfHandout.jsx";
 import PdfBooklet from "./PdfBooklet.jsx";
+import TakeAway from './TakeAway.jsx';
 import ArchiveTextButton from "./ArchiveTextButton.jsx";
 
 export default function Export() {
@@ -47,6 +48,7 @@ export default function Export() {
         <PdfBooklet key={`booklet-${deckId}`} onExported={list.reload} />
         <ArchiveTextButton disabled={!slides.length} />
       </Section>
+      <TakeAway onExported={list.reload} />
       <Motion />
       <Section title={t("exports_previous")}>
         {list.error && <p className="help">{list.error.message}</p>}

@@ -4,6 +4,8 @@ import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
 import { Busy, Empty, Field, useAsync } from "../components/ui.jsx";
 import { STATUS_CHIP, clock } from "../format.js";
+import Cover from "../components/Cover.jsx";
+import { versionWords } from "./deck/Versions.jsx";
 import FamilyActions from "./deck/FamilyActions.jsx";
 import FamilyInbox from "./deck/FamilyInbox.jsx";
 import FamilyReceiptForm, { sectionLabels } from "./deck/FamilyReceiptForm.jsx";
@@ -238,8 +240,10 @@ export default function Decks() {
         {visible.map((d) => {
           const visited = d.slides > 0 ? lastSlide(d.id) : null;
           const previewOpen = previewDeckId === d.id;
+          const original = d.version_of ? items.find((x) => x.id === d.version_of) : null;
           return <article key={d.id} className="card flex min-w-0 flex-col">
             <a className="block grow" href={`#/deck/${d.id}/${d.slides > 0 ? "slides" : "brief"}`}>
+              <Cover key={d.updated_at} src={`/api/decks/${encodeURIComponent(d.id)}/cover.html?v=${encodeURIComponent(d.updated_at)}`} />
               <div className="flex items-start justify-between gap-2">
                 <h2 className="min-w-0 text-[15px] font-semibold [overflow-wrap:anywhere]">{d.title}</h2>
                 <span className={STATUS_CHIP[d.status] || "chip"}>{t(`status_${d.status}`)}</span>
@@ -251,6 +255,7 @@ export default function Decks() {
               </div>
               <div className="help mt-2 text-right">{t("updated")}: {clock(d.updated_at, lang)}</div>
             </a>
+            {original && <p className="mt-1 text-[12px] [overflow-wrap:anywhere]"><span className="help">{(versionWords[lang] || versionWords.es).versionOf}</span> <a href={`#/deck/${original.id}/slides`}>{original.title}</a></p>}
             <div className="mt-2 flex flex-wrap gap-2">
               {d.pending_deliveries > 0 && <a className="btn btn-sm min-h-11 sm:min-h-0" href={`#/deck/${d.id}/review?pending=1`}>
                 {d.pending_deliveries} {d.pending_deliveries === 1 ? libraryText.delivery : libraryText.deliveries}

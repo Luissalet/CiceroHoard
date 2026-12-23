@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../../api.js";
 import { useApp } from "../../App.jsx";
 import { useDeck, useDirty } from "../../components/deckContext.js";
@@ -14,6 +15,9 @@ import LinkedData from './LinkedData.jsx';
 import FamilyReceiptForm, { appendSectionLabels } from './FamilyReceiptForm.jsx';
 import SlideEvidence from './SlideEvidence.jsx';
 import { rememberSlide } from './deckVisit.js';
+import SlideCanvas from './SlideCanvas.jsx';
+import { tidy } from './fields.js';
+import EmbedPicker, { EmbedLine } from '../../components/Embeds.jsx';
 
 const SlideFamilySends = React.lazy(() => import('./SlideFamilySends.jsx'));
 const FamilyFigure = React.lazy(() => import('./FamilyFigure.jsx'));
@@ -116,9 +120,19 @@ function Revisions({ slide }) {
   );
 }
 
-export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
-  const { t, notify } = useApp();
+const CANVAS_WORDS = {
+  es: { press: "Pulsa cualquier texto de la diapositiva para escribirlo ahí.", free: "Colocar a mano", smaller: "Texto más pequeño", larger: "Texto más grande", auto: "Ajustar el tamaño solo",
+    up: "Subir", down: "Bajar", remove: "Quitar bloque", fields: "Sus campos", label: "Diapositiva, para escribir en ella" },
+  en: { press: "Press any text on the slide to write it there.", free: "Place by hand", smaller: "Smaller text", larger: "Larger text", auto: "Fit the size by itself",
+    up: "Move up", down: "Move down", remove: "Take out the block", fields: "Its fields", label: "Slide, to write on it" },
+};
+
+export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
+  const { t, lang, notify } = useApp();
   const { deckId, deck, reload, run, busy, noteGenerator, query } = useDeck();
+  const cw = CANVAS_WORDS[lang] || CANVAS_WORDS.es;
+  const canvas = useRef(null);
+  const [chosen, setChosen] = useState(null);
   const initialKey = JSON.stringify(toDraft(slide));
   const initial = useMemo(() => JSON.parse(initialKey), [initialKey]);
   const [draft, setDraft] = useState(initial);
@@ -132,13 +146,13 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const [variants,setVariants]=useState(null);
   useEffect(() => setDraft(initial), [initial]);
   useEffect(() => rememberSlide(deckId, slide.id), [deckId, slide.id]);
-  const dirty = JSON.stringify(draft) !== initialKey;
+  const dirty = JSON.stringify(tidy(draft)) !== initialKey;
   useDirty(dirty);
   useEffect(() => {
     const context = event => {
       if (event.detail.deckId === deckId) event.detail.slideEditor = {
         slide_id: slide.id, saved_revision: slide.revision, unsaved_changes: dirty,
-        ...(dirty ? { draft: structuredClone(draft) } : {}),
+        ...(dirty ? { draft: tidy(draft) } : {}),
       };
     };
     window.addEventListener('cicero:context-request', context);
@@ -152,16 +166,27 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const setBlock = (i, block) => setDraft(current => ({ ...current, blocks: current.blocks.map((b, n) => (n === i ? block : b)) }));
   const moveBlock = (i, d) => {
     const j = i + d;
+    if (!draft.blocks[j]) return;
     const blocks = draft.blocks.slice();
     [blocks[i], blocks[j]] = [blocks[j], blocks[i]];
     setDraft({ ...draft, blocks });
+    if (chosen === i) setChosen(j);
   };
+  const block = chosen !== null ? draft.blocks[chosen] : null;
+  const removeBlock = (i) => { setDraft(current => ({ ...current, blocks: current.blocks.filter((_, n) => n !== i) })); setChosen(null); };
+  const size = (by) => setBlock(chosen, { ...block, font_size: by === 0 ? undefined : Math.min(96, Math.max(14, (block.font_size || 28) + by)) });
+  const placeByHand = () => {
+    const frames = canvas.current.frames();
+    setDraft((d) => ({ ...d, layout: "freeform", blocks: d.blocks.map((b, i) => ({ ...b, frame: frames[i] })) }));
+    if (chosen === null && draft.blocks.length) setChosen(0);
+  };
+  const showFields = () => { const node = blockEditors.current[chosen]; node?.scrollIntoView({ block: "center" }); node?.focus({ preventScroll: true }); };
 
   const patchBody = () => {
-    const patch = {};
+    const patch = {}, own = tidy(draft);
     for (const key of Object.keys(initial)) {
-      if (JSON.stringify(draft[key]) !== JSON.stringify(initial[key])) {
-        patch[key] = key === 'blocks' ? draft.blocks.map((b, i) => blockToApi(b, t, i + 1)) : draft[key];
+      if (JSON.stringify(own[key]) !== JSON.stringify(initial[key])) {
+        patch[key] = key === 'blocks' ? own.blocks.map((b, i) => blockToApi(b, t, i + 1)) : own[key];
       }
     }
     // Notes-only saves do not resend stale visuals from a live data feed.
@@ -210,7 +235,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
   const save = () => run(t("busy_saving"), async () => { await saveInner(); notify(t("saved")); return true; });
   const duplicate = async () => {
     const created = await run(t("busy_adding"), async () => {
-      const res = await api.slideAdd(deckId, duplicateSlideBody(slide.id, draft, t));
+      const res = await api.slideAdd(deckId, duplicateSlideBody(slide.id, tidy(draft), t));
       await reload();
       return res.slide || res;
     });
@@ -243,8 +268,58 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
     if (done) onDeleted();
   };
 
+  // A thing of another app: a new block, the same block brought again, or the block cut loose from it.
+  const embed = (thing, blockId = "") => run(t("busy_saving"), async () => {
+    if (dirty) await saveDraft();
+    await api.slideEmbed(deckId, slide.id, { embed: thing, block_id: blockId });
+    await reload();
+    return true;
+  });
+  const bringAgain = (b) => run(t("busy_saving"), async () => {
+    if (dirty) await saveDraft();
+    const made = await api.embedMake({ uri: b.embed.uri, part: b.embed.part || "", mode: b.embed.mode || "live", host: `hoard://cicero/deck/${deckId}`, title: b.embed.title || "" });
+    await api.slideEmbed(deckId, slide.id, { embed: made.embed, block_id: b.id });
+    await reload();
+    return true;
+  });
+
+  // Keys while something of the slide is chosen and nothing is being typed.
+  const keys = (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); if (dirty) void save(); return; }
+    if (event.key === "Delete" && chosen !== null) { event.preventDefault(); removeBlock(chosen); }
+    else if (event.key === "Escape") setChosen(null);
+  };
+  const onCanvas = !!stage && !deck.template;
+  const sheet = onCanvas && createPortal(<div className="space-y-2">
+    <SlideCanvas deckId={deckId} slideId={slide.id} draft={draft} chosen={chosen} handle={canvas} onChoose={(at) => setChosen(at)} onDraft={setDraft} onKey={keys} label={cw.label} />
+    <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={block ? t(`block_${block.type}`) : cw.label}>
+      {block ? <>
+        <span className="text-[12px] font-semibold">{t(`block_${block.type}`)} {chosen + 1}</span>
+        {!["image", "video", "audio", "scene3d", "poll"].includes(block.type) && <>
+          <button type="button" className="btn btn-sm" title={cw.smaller} aria-label={cw.smaller} disabled={off} onClick={() => size(-2)}>A−</button>
+          <button type="button" className="btn btn-sm" title={cw.larger} aria-label={cw.larger} disabled={off} onClick={() => size(2)}>A+</button>
+          {block.font_size && <button type="button" className="btn btn-sm" title={cw.auto} disabled={off} onClick={() => size(0)}>{block.font_size} px</button>}
+        </>}
+        {draft.blocks.length > 1 && draft.layout !== "freeform" && <>
+          <button type="button" className="btn btn-sm" title={cw.up} aria-label={cw.up} disabled={off || chosen === 0} onClick={() => moveBlock(chosen, -1)}>↑</button>
+          <button type="button" className="btn btn-sm" title={cw.down} aria-label={cw.down} disabled={off || chosen === draft.blocks.length - 1} onClick={() => moveBlock(chosen, 1)}>↓</button>
+        </>}
+        <button type="button" className="btn btn-sm" disabled={off} onClick={showFields}>{cw.fields}</button>
+        <button type="button" className="btn btn-sm" disabled={off} onClick={() => removeBlock(chosen)}>{cw.remove}</button>
+      </> : <span className="help">{cw.press}</span>}
+      <span className="ml-auto flex flex-wrap gap-2">
+        {draft.layout !== "freeform" && draft.blocks.length > 0 && <button type="button" className="btn btn-sm" disabled={off} onClick={placeByHand}>{cw.free}</button>}
+        {dirty && <>
+          <button type="button" className="btn btn-sm btn-primary" disabled={off} onClick={save}>{t("save")}</button>
+          <button type="button" className="btn btn-sm" disabled={off} onClick={() => { setDraft(initial); setChosen(null); }}>{t("discard")}</button>
+        </>}
+      </span>
+    </div>
+  </div>, stage);
+
   return (
     <div className="space-y-3">
+      {sheet}
       <div className="flex flex-wrap items-center gap-2">
         <a className="btn" href={`/#/presenter/${encodeURIComponent(deckId)}`} target="_blank" rel="noreferrer"><Play size={16}/>{t('present_live')}</a>
         <button type="button" className="btn btn-primary" disabled={off || !dirty} onClick={save}>{t("save")}</button>
@@ -283,7 +358,10 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
         <div className="space-y-2.5">
           {draft.blocks.length === 0 && <p className="help">{t("blocks_empty")}</p>}
           {draft.blocks.map((block, i) => (
-            <div key={i} tabIndex={-1} ref={node => { blockEditors.current[i] = node; }}>
+            <div key={i} tabIndex={-1} ref={node => { blockEditors.current[i] = node; }} onFocusCapture={() => setChosen(i)}
+              style={chosen === i ? { outline: "1.5px solid var(--accent)", outlineOffset: 2, borderRadius: 8 } : undefined}>
+              {block.embed && block.id && <EmbedLine embed={block.embed} disabled={off} onUpdate={() => bringAgain(block)}
+                onUnlink={() => setBlock(i, { ...block, embed: undefined })} />}
               <BlockEditor
                 block={block}
                 index={i}
@@ -292,7 +370,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
                 canvas={draft.layout==='freeform'}
                 onChange={(b) => setBlock(i, b)}
                 onMove={(d) => moveBlock(i, d)}
-                onRemove={() => setDraft({ ...draft, blocks: draft.blocks.filter((_, n) => n !== i) })}
+                onRemove={() => removeBlock(i)}
               />
             </div>
           ))}
@@ -303,6 +381,7 @@ export default function SlideEditor({ slide, onDeleted, onDuplicated }) {
               </select>
             </Field>
             <button type="button" className="btn" disabled={off} onClick={() => setDraft({ ...draft, blocks: [...draft.blocks, newBlock(blockType, t)] })}>+ {t("block_add")}</button>
+            <EmbedPicker deckId={deckId} disabled={off || draft.blocks.length >= 8} onPick={embed} />
           </div>
         </div>
       </Section>
