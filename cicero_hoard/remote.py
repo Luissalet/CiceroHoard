@@ -100,7 +100,7 @@ def page(lang: str) -> str:
     style = (folder / "show.css").read_text(encoding="utf-8")
     title = "Mando" if lang == "es" else "Remote"
     return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            f'<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#212120">'
+            f'<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c1515">'
             f'<title>{title}</title><style>{style}</style></head><body class="h"><div id="remote"></div><script>{script}</script></body></html>')
 
 

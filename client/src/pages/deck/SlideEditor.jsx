@@ -17,6 +17,8 @@ import SlideEvidence from './SlideEvidence.jsx';
 import { rememberSlide } from './deckVisit.js';
 import SlideCanvas from './SlideCanvas.jsx';
 import { tidy } from './fields.js';
+import { useDraft } from './useDraft.js';
+import { Redo2, Undo2 } from 'lucide-react';
 import EmbedPicker, { EmbedLine } from '../../components/Embeds.jsx';
 
 const SlideFamilySends = React.lazy(() => import('./SlideFamilySends.jsx'));
@@ -135,7 +137,7 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
   const [chosen, setChosen] = useState(null);
   const initialKey = JSON.stringify(toDraft(slide));
   const initial = useMemo(() => JSON.parse(initialKey), [initialKey]);
-  const [draft, setDraft] = useState(initial);
+  const { draft, setDraft, reset, undo, redo, canUndo, canRedo } = useDraft(initial);
   const titleField = useRef(null);
   const blockEditors = useRef([]);
   const [feedback, setFeedback] = useState("");
@@ -144,10 +146,14 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
   const onChartArchive = () => setChartReceipts(current => current + 1);
   const [blockType, setBlockType] = useState("bullets");
   const [variants,setVariants]=useState(null);
-  useEffect(() => setDraft(initial), [initial]);
+  useEffect(() => reset(initial), [initial, reset]);
   useEffect(() => rememberSlide(deckId, slide.id), [deckId, slide.id]);
   const dirty = JSON.stringify(tidy(draft)) !== initialKey;
-  useDirty(dirty);
+  // Leaving the slide keeps what was written: asked by whoever moves (save), or on the way out by any other door.
+  const written = useRef("");
+  const out = useRef(null);
+  useDirty(dirty, () => out.current.save());
+  useEffect(() => () => { out.current.go(); }, []);
   useEffect(() => {
     const context = event => {
       if (event.detail.deckId === deckId) event.detail.slideEditor = {
@@ -193,7 +199,12 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
     if (['blocks', 'sources', 'layout', 'title'].some(key => key in patch)) patch.expected_revision = slide.revision;
     return patch;
   };
-  const saveDraft = () => api.slideUpdate(deckId, slide.id, patchBody());
+  const saveDraft = async () => {
+    const key = JSON.stringify(tidy(draft));
+    const saved = await api.slideUpdate(deckId, slide.id, patchBody());
+    written.current = key;
+    return saved;
+  };
   const saveInner = async () => { await saveDraft(); await reload(); };
 
   const prepareSections = body => ({
@@ -233,6 +244,13 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
   });
 
   const save = () => run(t("busy_saving"), async () => { await saveInner(); notify(t("saved")); return true; });
+  out.current = {
+    save,
+    go: () => {
+      if (!dirty || written.current === JSON.stringify(tidy(draft))) return;
+      api.slideUpdate(deckId, slide.id, patchBody()).then(() => { notify(t("saved")); return reload(); }, (error) => notify(error.message));
+    },
+  };
   const duplicate = async () => {
     const created = await run(t("busy_adding"), async () => {
       const res = await api.slideAdd(deckId, duplicateSlideBody(slide.id, tidy(draft), t));
@@ -283,9 +301,27 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
     return true;
   });
 
+  // Ctrl Z and Ctrl Y (or Ctrl Shift Z). A field being typed in keeps its own.
+  const history = (event) => {
+    const key = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || (key !== "z" && key !== "y")) return false;
+    event.preventDefault();
+    if (key === "y" || event.shiftKey) redo(); else undo();
+    setChosen(null);
+    return true;
+  };
+  const typed = useRef(history);
+  typed.current = history;
+  useEffect(() => {
+    const press = (event) => { if (!event.defaultPrevented && !event.target.closest?.("input, textarea, select, [contenteditable]")) typed.current(event); };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, []);
+  const undoWords = lang === "en" ? ["Undo", "Redo"] : ["Deshacer", "Rehacer"];
   // Keys while something of the slide is chosen and nothing is being typed.
   const keys = (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); if (dirty) void save(); return; }
+    if (history(event)) return;
     if (event.key === "Delete" && chosen !== null) { event.preventDefault(); removeBlock(chosen); }
     else if (event.key === "Escape") setChosen(null);
   };
@@ -324,6 +360,8 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
         <a className="btn" href={`/#/presenter/${encodeURIComponent(deckId)}`} target="_blank" rel="noreferrer"><Play size={16}/>{t('present_live')}</a>
         <button type="button" className="btn btn-primary" disabled={off || !dirty} onClick={save}>{t("save")}</button>
         <button type="button" className="btn" disabled={off || !dirty} onClick={() => setDraft(initial)}>{t("discard")}</button>
+        <button type="button" className="btn btn-icon" title={`${undoWords[0]} (Ctrl Z)`} aria-label={undoWords[0]} disabled={off || !canUndo} onClick={() => { undo(); setChosen(null); }}><Undo2 size={16} /></button>
+        <button type="button" className="btn btn-icon" title={`${undoWords[1]} (Ctrl Y)`} aria-label={undoWords[1]} disabled={off || !canRedo} onClick={() => { redo(); setChosen(null); }}><Redo2 size={16} /></button>
         <button type="button" className={approved ? "btn" : "btn btn-active"} disabled={off || dirty} onClick={approve} title={dirty ? t("save_first") : undefined}>
           {approved ? t("unapprove") : t("approve")}
         </button>

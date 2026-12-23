@@ -29,8 +29,8 @@ style.textContent = `
 .show-glass[data-tool]{display:block;cursor:crosshair}.show-glass[data-tool=laser]{cursor:none}.show-glass[data-tool=zoom]{cursor:zoom-in}
 .show-laser{position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#ff3b30;border:2px solid #fff;z-index:95;pointer-events:none;opacity:0;transition:opacity .15s}
 .show-laser.on{opacity:1}
-.show-bar{position:fixed;left:0;right:0;bottom:0;z-index:111;display:none;align-items:center;justify-content:center;gap:14px;padding:10px 16px;background:#1b1b1a;color:#ecebe8;font:15px/22px "Radio Canada","Segoe UI",system-ui,sans-serif}
-.show-bar button{height:30px;padding:0 12px;border:0;border-radius:5px;background:#ecb84f;color:#1d1503;font:inherit;font-weight:500;cursor:pointer}
+.show-bar{position:fixed;left:0;right:0;bottom:0;z-index:111;display:none;align-items:center;justify-content:center;gap:14px;padding:10px 16px;background:#241d1c;color:#ece3e1;border-top:1px solid #423736;font:600 14px/21px 'Source Sans 3','Segoe UI',system-ui,sans-serif}
+.show-bar button{height:30px;padding:0 12px;border:0;border-radius:7px;background:#d98f86;color:#1a1414;font:inherit;cursor:pointer}
 .show-idle,.show-idle *{cursor:none!important}
 .reveal .slides>section.show-ending{visibility:hidden}
 .reveal{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
@@ -249,7 +249,7 @@ function follow() { base?.close(); base = null; clearInterval(polling); polling 
 addEventListener('message', event => {
   if (event.source !== boss || !event.data?.show) return;
   const message = event.data; lastWord = performance.now();
-  if (!linked) { linked = true; follow(); }
+  if (!linked && message.type === 'state') { linked = true; follow(); }
   switch (message.type) {
     case 'state': if (message.sound !== undefined && monitor) setSound(message.sound); hideBar('error'); apply(message.state); break;
     case 'pointer': showLaser(message.x, message.y); break;

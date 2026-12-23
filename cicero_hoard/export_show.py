@@ -22,7 +22,6 @@ from .util import clip
 INLINE_LIMIT = 120 * 1024 * 1024
 _SCRIPTS = re.compile(r"<!-- Bundled runtime licenses.*?-->|<script>.*?</script>", re.S)
 _SRC = re.compile(r'\b(src|poster)="/api/assets/([^"/]+)"')
-_FONTS = Path(__file__).resolve().parent / "hoard_link" / "ui" / "fonts"
 
 
 def _loose(html: str, used: dict[str, None]) -> str:
@@ -35,14 +34,6 @@ def _loose(html: str, used: dict[str, None]) -> str:
 
 def _script_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "\\u003c!--")
-
-
-def _font_css() -> str:
-    face = _FONTS / "radio-canada.woff2"
-    if not face.is_file():
-        return ""
-    data = base64.b64encode(face.read_bytes()).decode("ascii")
-    return f'@font-face{{font-family:"Radio Canada";font-weight:300 700;font-display:swap;src:url("data:font/woff2;base64,{data}") format("woff2")}}'
 
 
 def build(svc: Any, deck_id: str, *, inline_limit: int = INLINE_LIMIT) -> dict[str, Any]:
@@ -77,10 +68,10 @@ def build(svc: Any, deck_id: str, *, inline_limit: int = INLINE_LIMIT) -> dict[s
     state = {"slides": slides, "target_seconds": presentation.target_seconds(svc, deck_id), "main_slide_count": talk["main_slide_count"], "short": talk["short"]}
     data = {"talk": talk, "state": state, "stage": stage, "still": still, "files": files, "ratio": ratio}
     runtime = (presentation.RUNTIME / "show-package.js").read_text(encoding="utf-8").replace("</", "<\\/")
-    style = _font_css() + (presentation.RUNTIME / "show.css").read_text(encoding="utf-8")
+    style = (presentation.RUNTIME / "show.css").read_text(encoding="utf-8")
     from html import escape
     html = (f'<!doctype html><html lang="{deck["language"]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>{escape(deck["title"])}</title><style>{style}\nbody{{margin:0;background:#212120}}</style></head><body class="h"><div id="show"></div>'
+            f'<title>{escape(deck["title"])}</title><style>{style}\nbody{{margin:0;background:#1c1515}}</style></head><body class="h"><div id="show"></div>'
             f'<script type="application/json" id="show-data">{_script_json(data)}</script>{"".join(embedded)}<script>{runtime}</script></body></html>')
     return {"html": html, "media": media, "missing": missing, "title": deck["title"], "slides": len(slides), "language": deck["language"]}
 

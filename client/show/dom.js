@@ -11,7 +11,7 @@ export function h(tag, props = {}, ...children) {
   el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
   return el;
 }
-export const icon = (d, size = 16) => h('svg', { viewBox: '0 0 16 16', width: size, height: size, class: 'h-ic', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, h('path', { d }));
+export const icon = (d, size = 16) => h('svg', { viewBox: '0 0 16 16', width: size, height: size, class: 'c-ic', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, h('path', { d }));
 export const ICONS = {
   back: 'M10 3 5 8l5 5', screen: 'M2 3h12v8H2zM6 14h4M8 11v3', phone: 'M5 1.5h6v13H5zM7.5 12.5h1', grid: 'M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z',
   short: 'M3 4h10M3 8h6M3 12h3', ask: 'M5.6 6a2.4 2.4 0 1 1 3.5 2.2c-.7.4-1.1.8-1.1 1.6M8 12.4v.1', keys: 'M1.5 4.5h13v7h-13zM4 7h.1M6.5 7h.1M9 7h.1M11.5 7h.1M5 9.5h6',

@@ -29,6 +29,7 @@ export default function Deck({ deckId, tab, query }) {
   const [rehearsalOptions, setRehearsalOptions] = useState(null);
   const busyRef = useRef(null);
   const dirtyRef = useRef(false);
+  const saveRef = useRef(null);
   const headingRef = useRef(null);
   const arrival = query.has("family") && !query.has("source") && !query.has("slide") ? query : null;
   useFamilyArrival(headingRef, arrival, deck?.title);
@@ -117,18 +118,24 @@ export default function Deck({ deckId, tab, query }) {
   useEffect(() => { if (!wanted) window.scrollTo(0, 0); }, [active]);
 
   const confirmDiscard = useCallback(() => !dirtyRef.current || window.confirm(t("discard_confirm")), [t]);
-  const changeTab = (key) => { if (confirmDiscard()) go(`deck/${deckId}/${key}`); };
+  // Before going elsewhere: what can be saved is saved (staying if it cannot), and the rest asks.
+  const leave = useCallback(async () => {
+    if (!dirtyRef.current) return true;
+    if (saveRef.current) return (await saveRef.current()) === true;
+    return window.confirm(t("discard_confirm"));
+  }, [t]);
+  const changeTab = async (key) => { if (await leave()) go(`deck/${deckId}/${key}`); };
 
   const value = useMemo(() => ({
-    deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, query, noteGenerator, confirmDiscard,
+    deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, saveRef, leave, query, noteGenerator, confirmDiscard,
     rehearsalOptions, setRehearsalOptions, proposals, versions, reloadVersions,
-  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, rehearsalOptions, proposals, versions, reloadVersions]);
+  }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, leave, rehearsalOptions, proposals, versions, reloadVersions]);
 
   const Body = TAB_COMPONENTS[active];
   const following = versions?.version_of;
   const w = versionWords[lang] || versionWords.es;
-  const bringChanges = () => {
-    if (!confirmDiscard()) return;
+  const bringChanges = async () => {
+    if (!(await leave())) return;
     void run(t("loading"), async () => {
       const made = await api.versionUpdate(deckId, { direction: "from_original" });
       reloadVersions();
@@ -137,7 +144,7 @@ export default function Deck({ deckId, tab, query }) {
       return true;
     });
   };
-  const seeChange = (change) => { if (confirmDiscard()) go(`deck/${deckId}/slides?slide=${encodeURIComponent(slideOf(change))}${wanted ? `&proposal=${wanted}` : ""}`); };
+  const seeChange = async (change) => { if (await leave()) go(`deck/${deckId}/slides?slide=${encodeURIComponent(slideOf(change))}${wanted ? `&proposal=${wanted}` : ""}`); };
   const applied = async () => { if (!dirtyRef.current) await reload(); else notify(t("copilot_saved_changes")); reloadVersions(); refresh(); };
 
   if (loadError) return query.has("family") ? <FamilyRouteError error={loadError} retry={reload} />
@@ -181,7 +188,7 @@ export default function Deck({ deckId, tab, query }) {
               className="btn"
               href={slides.length ? `#/preview/${deckId}` : undefined}
               aria-disabled={slides.length ? undefined : "true"}
-              onClick={(e) => { if (!slides.length || !confirmDiscard()) e.preventDefault(); }}
+              onClick={async (e) => { e.preventDefault(); if (slides.length && await leave()) go(`preview/${deckId}`); }}
             >
               {t("preview_deck")}
               </a>

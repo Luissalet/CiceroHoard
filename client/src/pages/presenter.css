@@ -17,3 +17,10 @@
 .presenter-error{background:#5b252b;color:#fff;padding:12px;margin:12px 0}
 @media(max-width:800px){.presenter{padding:12px}.presenter-workspace{grid-template-columns:1fr}.presenter-jump{width:min(54vw,420px)}.presenter-notes{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.presenter-notes iframe{max-width:440px}.presenter-note-text{max-height:280px}}
 .phone-qr svg{display:block;width:180px;height:180px;background:#fff;border-radius:6px;padding:8px}
+.presenter-color{width:28px;height:28px;border-radius:6px;border:1px solid var(--line);cursor:pointer}
+.presenter-color[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
+.presenter-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;max-height:60dvh;overflow:auto}
+.presenter-grid button{display:block;width:100%;padding:3px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit;font-size:12px}
+.presenter-grid button[aria-current=true]{border-color:var(--accent)}
+.presenter-grid button>span{display:block;padding-top:4px;overflow-wrap:anywhere}
+.presenter-grid iframe{aspect-ratio:auto;background:#fff}

@@ -91,6 +91,46 @@ function Maker({ onMade }) {
   );
 }
 
+const SHORT = {
+  es: { title: "Versión corta de la charla", help: "Se activa desde la consola del orador.", seconds: "Segundos", in: "Entra", out: "Fuera", auto: "Según Cicero", hold: "Siempre dentro", drop: "Siempre fuera", choose: "Diapositiva {n} en la corta", reset: "Volver a la automática", total: "{n} diapositivas, {t} de {full}" },
+  en: { title: "Short version of the talk", help: "Switched on from the presenter console.", seconds: "Seconds", in: "In", out: "Out", auto: "As Cicero says", hold: "Always in", drop: "Always out", choose: "Slide {n} in the short version", reset: "Back to the automatic one", total: "{n} slides, {t} of {full}" },
+};
+
+/** The same talk with fewer slides, for the day there is less time: the person pins a slide in or keeps it out. */
+function ShortVersion() {
+  const { t, lang, notify } = useApp();
+  const { deckId, deck, run, busy } = useDeck();
+  const w = SHORT[lang] || SHORT.es;
+  const [view, setView] = useState(null);
+  useEffect(() => { let alive = true; api.short(deckId).then((v) => alive && setView(v), (e) => notify(e.message)); return () => { alive = false; }; }, [deckId, deck.updated_at]);
+  if (!view) return null;
+  const change = (body) => run(t("busy_saving"), async () => { setView(await api.shortSet(deckId, body)); return true; });
+  const ids = (name) => view.slides.filter((r) => r[name]).map((r) => r.slide_id);
+  const pin = (id, how) => change({ action: "set", hold: [...ids("held").filter((x) => x !== id), ...(how === "hold" ? [id] : [])], drop: [...ids("dropped").filter((x) => x !== id), ...(how === "drop" ? [id] : [])] });
+  const seconds = (event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 20 && value <= 14400 && value !== view.seconds) void change({ action: "set", seconds: value }); else event.target.value = view.seconds; };
+  return (
+    <Section title={w.title} right={!view.automatic && <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => change({ action: "reset" })}>{w.reset}</button>}>
+      <div className="mb-2 flex flex-wrap items-end gap-3">
+        <Field label={w.seconds}><input key={view.seconds} className="field num" style={{ width: 96 }} type="number" min="20" max="14400" defaultValue={view.seconds} disabled={!!busy} onBlur={seconds} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></Field>
+        <b className="num pb-1.5">{fill(w.total, { n: ids("kept").length, t: span(view.short_seconds), full: span(view.full_seconds) })}</b>
+      </div>
+      <p className="help">{w.help}</p>
+      <ol className="m-0 list-none p-0">
+        {view.slides.map((r) => (
+          <li key={r.slide_id} className="flex flex-wrap items-center gap-2 border-t py-1.5" style={{ borderColor: "var(--line)" }}>
+            <span className={r.kept ? "chip chip-ok" : "chip"}>{r.kept ? w.in : w.out}</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ opacity: r.kept ? 1 : .6 }}>{r.position}. {r.title || t("untitled")}</span>
+            <span className="num help whitespace-nowrap">{span(r.seconds)}</span>
+            <select className="field" style={{ width: 170 }} aria-label={fill(w.choose, { n: r.position })} disabled={!!busy} value={r.held ? "hold" : r.dropped ? "drop" : "auto"} onChange={(e) => pin(r.slide_id, e.target.value)}>
+              <option value="auto">{w.auto}</option><option value="hold">{w.hold}</option><option value="drop">{w.drop}</option>
+            </select>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  );
+}
+
 /** What is new in the original of this version, and the way to it. */
 function Original({ of, onChanged }) {
   const { t, lang, notify } = useApp();
@@ -153,7 +193,7 @@ export default function Versions() {
           ))}
         </ul>
       </Section>
-      {deck.slides.length > 0 ? <Maker onMade={reloadVersions} /> : <p className="help">{t("slides_empty")}</p>}
+      {deck.slides.length > 0 ? <><Maker onMade={reloadVersions} /><ShortVersion /></> : <p className="help">{t("slides_empty")}</p>}
     </div>
   );
 }

@@ -9,18 +9,18 @@ const lang = document.documentElement.lang, t = texts(lang), root = document.get
 const seconds = () => performance.now() / 1000;
 let state = null, talk = null, plan = {}, view = null, source = null, stop = null, warned = 0, size = 21;
 
-const lost = h('div', { class: 'h-aviso', hidden: true, role: 'alert', text: t('connection_lost') });
-const name = h('b', { class: 'h-crece' }), left = h('b', { class: 'show-big' }), margin = h('span', { class: 'show-end' });
+const lost = h('div', { class: 'c-notice', hidden: true, role: 'alert', text: t('connection_lost') });
+const name = h('b', { class: 'c-grow' }), left = h('b', { class: 'show-big' }), margin = h('span', { class: 'show-end' });
 const picture = h('div', { class: 'rem-slide', 'aria-label': t('touch_point') }), notes = h('div', { class: 'show-notes rem-notes', 'data-look': 'content' }), coming = h('div', { class: 'rem-next' });
 const act = (command, buzz = 12) => { navigator.vibrate?.(buzz); return call('POST', 'control', command).then(answer => take(answer), error => { lost.hidden = Boolean(error.status); if (error.status) toast(error.message); }); };
-const button = (key, text, run, extra = {}) => h('button', { type: 'button', class: 'h-btn', 'aria-label': text, onclick: run, ...extra }, icon(ICONS[key], 18), extra.wide ? h('span', { text }) : null);
+const button = (key, text, run, extra = {}) => h('button', { type: 'button', class: 'c-btn', 'aria-label': text, onclick: run, ...extra }, icon(ICONS[key], 18), extra.wide ? h('span', { text }) : null);
 const black = button('black', t('black'), () => act({ action: 'blackout', blackout: !state.blackout })), go = button('play', t('start'), () => { act({ action: state.running ? 'pause' : 'resume' }); awake(); });
 const short = button('short', t('short'), () => act({ action: 'route', route: state.route === 'short' ? 'full' : 'short' })), full = button('full', t('k_full'), () => { document.documentElement.requestFullscreen?.().catch(() => {}); awake(); });
-const list = h('select', { class: 'h-sel', 'aria-label': t('grid'), onchange: event => act({ action: 'goto', slide_index: Number(event.target.value) }) });
-const toastBox = h('div', { class: 'h-toast h-suelto show-toast', role: 'status', hidden: true });
+const list = h('select', { class: 'c-select', 'aria-label': t('grid'), onchange: event => act({ action: 'goto', slide_index: Number(event.target.value) }) });
+const toastBox = h('div', { class: 'c-toast c-float show-toast', role: 'status', hidden: true });
 function toast(text) { toastBox.textContent = text; toastBox.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { toastBox.hidden = true; }, 3500); }
-root.append(h('div', { class: 'rem h', 'data-hoard-app': 'cicero' }, lost, h('header', { class: 'rem-top' }, go, h('div', { class: 'rem-time' }, left, margin), black, short, full), h('div', { class: 'rem-pick' }, list), h('div', { class: 'rem-cap' }, name), picture, notes, coming,
-  h('footer', { class: 'rem-foot' }, button('prev', t('previous'), () => act({ action: 'previous' })), button('next', t('next'), () => act({ action: 'next' }, 25), { class: 'h-btn h-btn-1 rem-go', wide: true })), toastBox));
+root.append(h('div', { class: 'rem', 'data-hoard-app': 'cicero' }, lost, h('header', { class: 'rem-top' }, go, h('div', { class: 'rem-time' }, left, margin), black, short, full), h('div', { class: 'rem-pick' }, list), h('div', { class: 'rem-cap' }, name), picture, notes, coming,
+  h('footer', { class: 'rem-foot' }, button('prev', t('previous'), () => act({ action: 'previous' })), button('next', t('next'), () => act({ action: 'next' }, 25), { class: 'c-btn c-primary rem-go', wide: true })), toastBox));
 
 function take(answer) {
   const again = !state || slideOf(state).id !== answer.slides[answer.slide_index].id || state.route !== answer.route;

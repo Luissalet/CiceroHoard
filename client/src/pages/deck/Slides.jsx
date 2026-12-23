@@ -14,7 +14,7 @@ export const selectSlide = (deckId, slideId) => goReplace(`deck/${deckId}/slides
 
 export default function Slides() {
   const { t, lang } = useApp();
-  const { deckId, deck, setDeck, reload, run, busy, query, confirmDiscard, noteGenerator, proposals } = useDeck();
+  const { deckId, deck, setDeck, reload, run, busy, query, leave, noteGenerator, proposals } = useDeck();
   const [stage, setStage] = useState(null);
   const [withChanges, setWithChanges] = useState(false);
   const [newLayout, setNewLayout] = useState("bullets");
@@ -33,10 +33,10 @@ export default function Slides() {
   const proposed = withChanges && waiting.length > 0;
   const views = lang === "en" ? { saved: "Saved", changed: "With the changes" } : { saved: "Guardada", changed: "Con los cambios" };
 
-  const select = (id) => { if (slide && id !== slide.id && confirmDiscard()) selectSlide(deckId, id); };
+  const select = async (id) => { if (slide && id !== slide.id && await leave()) selectSlide(deckId, id); };
 
   const move = async (d) => {
-    if (!confirmDiscard()) return;
+    if (!(await leave())) return;
     const order = slides.map((s) => s.id);
     const j = index + d;
     [order[index], order[j]] = [order[j], order[index]];
@@ -47,7 +47,7 @@ export default function Slides() {
     });
   };
   const add = async () => {
-    if (!confirmDiscard()) return;
+    if (!(await leave())) return;
     const created = await run(t("busy_adding"), async () => {
       const res = await api.slideAdd(deckId, { after_id: slide ? slide.id : null, layout: newLayout });
       await reload();

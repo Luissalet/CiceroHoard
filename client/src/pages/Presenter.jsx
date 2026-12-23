@@ -1,19 +1,24 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ChevronLeft,ChevronRight,ExternalLink,Pause,Play,RotateCcw,MonitorOff,VolumeX,Volume2,Save,Smartphone} from 'lucide-react';
 import {api} from '../api.js';
 import {useApp} from '../App.jsx';
 import FamilyLinks from '../components/FamilyLinks.jsx';
 import './presenter.css';
 import PhoneRemote from '../components/PhoneRemote.jsx';
+import {DrawTools,PanelButtons,Questions,SlideGrid} from '../components/PresenterTools.jsx';
 
 const time=(seconds)=>{const s=Math.max(0,Math.floor(Math.abs(seconds)));return `${seconds<0?'-':''}${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
 export default function Presenter({deckId,query}){
  const {t,lang,notify}=useApp();const [phone,setPhone]=useState(query?.get('panel')==='phone');const [room,setRoom]=useState(null),[notes,setNotes]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [panel,setPanel]=useState(''),[asks,setAsks]=useState([]),frame=useRef(null);
+ useEffect(()=>{let active=true;api.talk(deckId).then(r=>{if(active)setAsks(r.questions||[])},()=>{});return()=>{active=false}},[deckId]);
  const [mediaIndex,setMediaIndex]=useState(0),[seek,setSeek]=useState(''),[volume,setVolume]=useState(1);
  useEffect(()=>{setMediaIndex(0);setSeek('')},[room?.slide_index]);
  useEffect(()=>{
    let active=true,timer;
-   const init=async()=>{try{const r=await api.liveStart(deckId,{});const speaker=await api.liveSpeaker(deckId,r.session_id);
+   const init=async()=>{try{let r=await api.liveStart(deckId,{}),speaker;
+     // the slides changed since that session began: go on from the same place with the new ones
+     try{speaker=await api.liveSpeaker(deckId,r.session_id)}catch(e){if(e.status!==409)throw e;r=await api.liveStart(deckId,{restart:true,keep:true});speaker=await api.liveSpeaker(deckId,r.session_id)}
      if(!active)return;setRoom(r);setNotes(speaker.slides);setError('');
      timer=setInterval(async()=>{try{const state=await api.liveState(deckId,r.session_id);if(active){setRoom(prev=>({...prev,...state}));setError('');}}catch(e){if(active)setError(e.message)}},1000);
    }catch(e){if(active)setError(e.message)}};init();return()=>{active=false;clearInterval(timer)};
@@ -46,6 +51,7 @@ export default function Presenter({deckId,query}){
       </select>{button(ChevronRight,t('next'),'next')}
       <span className="num presenter-stage">{room.fragment_index+1}/{current.steps}</span>
       {room.short?.length>0&&<button type="button" className={`btn ${room.route==='short'?'btn-active':''}`} aria-pressed={room.route==='short'} disabled={busy} onClick={()=>command('route',{route:room.route==='short'?'full':'short'})}>{lang==='en'?'Short version':'Versión corta'}</button>}
+      <PanelButtons open={panel} setOpen={setPanel} asks={asks.length}/>
       <button type="button" className={`btn btn-icon ${room.blackout?'btn-active':''}`} title={t('blackout')} aria-label={t('blackout')} aria-pressed={room.blackout} disabled={busy} onClick={()=>command('blackout',{blackout:!room.blackout})}><MonitorOff size={20}/></button>
     </div><div className="presenter-clock"><output className={room.remaining_seconds<0?'overtime':''} aria-label={t('remaining')}>{time(room.remaining_seconds)}</output>
       <span className="num">{time(room.elapsed_seconds)}</span>
@@ -60,8 +66,11 @@ export default function Presenter({deckId,query}){
      <label className="flex items-center gap-2"><Volume2 size={16}/><span className="sr-only-live">{t('media_volume')}</span><input type="range" min="0" max="1" step=".01" value={volume} disabled={busy} onChange={e=>setVolume(Number(e.target.value))} onPointerUp={()=>mediaCommand('volume',volume)} onKeyUp={()=>mediaCommand('volume',volume)}/></label>
      <input type="number" className="field" style={{width:100}} min="0" value={seek} disabled={busy} aria-label={t('media_seek')} placeholder="s" onChange={e=>setSeek(e.target.value)} onBlur={()=>{if(seek!=='')mediaCommand('seek',Number(seek))}}/>
     </div>}
+    {panel==='all'&&<SlideGrid deckId={deckId} room={room} notes={notes} onClose={()=>setPanel('')} onGo={i=>{command('goto',{slide_index:i});setPanel('')}}/>}
+    {panel==='ask'&&<Questions deckId={deckId} room={room} items={asks} disabled={busy} command={command} onClose={()=>setPanel('')}/>}
     <div className="presenter-workspace"><section className="presenter-current" aria-label={t('current_slide')}>
-       <iframe key={room.session_id} src={room.audience_path+'?monitor=true'} title={t('current_slide')} allow="fullscreen"/>
+       <iframe ref={frame} key={room.session_id} src={room.audience_path+'?monitor=true'} title={t('current_slide')} allow="fullscreen"/>
+       <DrawTools frame={frame} inked={(room.ink?.[current.id]||[]).length>0} disabled={busy} command={command}/>
        <h2>{current.title}</h2>
     </section><aside className="presenter-notes"><h2>{t('notes')}</h2><FamilyLinks className="presenter-note-text" tabIndex={0}>{notes.find(n=>n.id===current.id)?.notes||t('notes_empty')}</FamilyLinks>
        <h2>{t('next_slide')}</h2>{next?<iframe src={api.slidePreviewUrl(deckId,next.id,next.revision)} title={t('next_slide')}/>:<p>{t('end_presentation')}</p>}

@@ -109,21 +109,21 @@ export function mountConsole(root, options) {
   }
 
   // ---------------------------------------------------------------- page
-  const press = (key, name, run, extra = {}) => h('button', { type: 'button', class: 'h-btn h-btn-0 show-i', title: name, 'aria-label': name, onclick: run, ...extra }, icon(ICONS[key]));
-  const word = (key, name, run, extra = {}) => h('button', { type: 'button', class: 'h-btn h-btn-0', onclick: run, ...extra }, icon(ICONS[key]), h('span', { text: name }));
-  const openButton = word('screen', t('audience_open'), () => void openAudience(), { class: 'h-btn' });
+  const press = (key, name, run, extra = {}) => h('button', { type: 'button', class: 'c-btn c-quiet show-i', title: name, 'aria-label': name, onclick: run, ...extra }, icon(ICONS[key]));
+  const word = (key, name, run, extra = {}) => h('button', { type: 'button', class: 'c-btn c-quiet', onclick: run, ...extra }, icon(ICONS[key]), h('span', { text: name }));
+  const openButton = word('screen', t('audience_open'), () => void openAudience(), { class: 'c-btn' });
   const phoneButton = server?.phone && word('phone', t('phone'), () => toggle('phone'), { 'aria-expanded': 'false' });
   const gridButton = word('grid', t('grid'), () => toggle('grid')), shortButton = word('short', t('short'), () => toggle('short')), askButton = word('ask', t('questions'), () => toggle('questions'), { hidden: !talk.questions?.length });
-  const notice = h('div', { class: 'h-aviso show-notice', role: 'status', hidden: true });
-  const bar = h('header', { class: 'h-barra h-arriba show-bar-top' }, leave ? press('back', t('back'), () => leave()) : null, h('b', { class: 'show-title', text: title, 'data-look': 'content' }),
+  const notice = h('div', { class: 'c-notice show-notice', role: 'status', hidden: true });
+  const bar = h('header', { class: 'c-bar c-top show-bar-top' }, leave ? press('back', t('back'), () => leave()) : null, h('b', { class: 'show-title', text: title, 'data-look': 'content' }),
     openButton, phoneButton, h('span', { class: 'show-gap' }), gridButton, shortButton, askButton, press('keys', t('keys'), () => toggle('keys')));
 
-  const spentText = h('b', { class: 'show-big', 'data-look': 'content' }), targetInput = h('input', { class: 'h-campo show-target', type: 'number', min: '0.5', max: '240', step: '0.5', 'aria-label': t('minutes'), onchange: event => { const v = Number(event.target.value); if (v >= 0.5 && v <= 240) act({ action: 'target', target_seconds: Math.round(v * 60) }); event.target.blur(); } });
+  const spentText = h('b', { class: 'show-big', 'data-look': 'content' }), targetInput = h('input', { class: 'c-field show-target', type: 'number', min: '0.5', max: '240', step: '0.5', 'aria-label': t('minutes'), onchange: event => { const v = Number(event.target.value); if (v >= 0.5 && v <= 240) act({ action: 'target', target_seconds: Math.round(v * 60) }); event.target.blur(); } });
   const slideText = h('b', { class: 'show-big', 'data-look': 'content' }), slidePlan = h('span'), endText = h('span', { class: 'show-end' }), leftText = h('b', { class: 'show-big', 'data-look': 'content' });
-  const goButton = h('button', { type: 'button', class: 'h-btn h-btn-1 show-go', onclick: () => run() }), meter = h('span', { class: 'show-meter', hidden: true, title: t('rehearse_mic') }, h('i'));
+  const goButton = h('button', { type: 'button', class: 'c-btn c-primary show-go', onclick: () => run() }), meter = h('span', { class: 'show-meter', hidden: true, title: t('rehearse_mic') }, h('i'));
   const resetButton = press('reset', t('reset'), () => act({ action: 'reset' }));
-  const doneButton = rehearse && h('button', { type: 'button', class: 'h-btn', hidden: true, onclick: () => void finish() }, h('span', { text: t('rehearse_stop') }));
-  const saveButton = server?.saveTimes && !rehearse && h('button', { type: 'button', class: 'h-btn h-btn-0', hidden: true, onclick: () => server.saveTimes().then(() => toast(t('saved_times')), e => toast(e.message)) }, h('span', { text: t('save_times') }));
+  const doneButton = rehearse && h('button', { type: 'button', class: 'c-btn', hidden: true, onclick: () => void finish() }, h('span', { text: t('rehearse_stop') }));
+  const saveButton = server?.saveTimes && !rehearse && h('button', { type: 'button', class: 'c-btn c-quiet', hidden: true, onclick: () => server.saveTimes().then(() => toast(t('saved_times')), e => toast(e.message)) }, h('span', { text: t('save_times') }));
   const time = h('section', { class: 'show-time', 'aria-label': t('minutes') }, goButton, doneButton, meter, h('div', { class: 'show-pair' }, spentText, h('label', {}, t('of'), targetInput, t('minutes'))), resetButton, saveButton,
     h('div', { class: 'show-pair' }, slideText, slidePlan), h('span', { class: 'show-gap' }), endText, h('div', { class: 'show-pair show-left' }, h('span', { text: t('remaining') }), leftText));
   const ruler = h('div', { class: 'show-ruler', role: 'group', 'aria-label': t('grid') }), dues = h('i', { class: 'show-due' });
@@ -135,13 +135,13 @@ export function mountConsole(root, options) {
   const videoBar = h('div', { class: 'show-video', hidden: true });
   const toolbar = h('div', { class: 'show-tools', role: 'toolbar' }, press('prev', t('previous'), () => act({ action: 'previous' })), press('next', t('next'), () => act({ action: 'next' })), h('i', { class: 'show-sep' }), ...Object.values(tools), h('span', { class: 'show-colors' }, ...colorButtons),
     press('undo', t('undo'), () => act({ action: 'ink_undo' })), press('wipe', t('wipe'), () => act({ action: 'ink_clear' })), h('i', { class: 'show-sep' }), blackButton, press('full', t('k_full'), () => full()));
-  const nextView = new SlideView(source), nextName = h('span', { class: 'h-crece' }), nextBox = h('section', { class: 'show-next' }, h('div', { class: 'show-cap' }, h('b', { text: t('next') }), nextName), nextView.el);
+  const nextView = new SlideView(source), nextName = h('span', { class: 'c-grow' }), nextBox = h('section', { class: 'show-next' }, h('div', { class: 'show-cap' }, h('b', { text: t('next') }), nextName), nextView.el);
   const here = h('div', { class: 'show-cap' }), left = h('div', { class: 'show-left-col' }, here, h('div', { class: 'show-now' }, frame), toolbar, videoBar, nextBox);
   let size = Math.min(56, Math.max(16, Number(remember('notes')) || 27));
   const notes = h('div', { class: 'show-notes', tabindex: '0', 'data-look': 'content', 'aria-label': t('notes') });
-  const right = h('div', { class: 'show-right-col' }, h('div', { class: 'show-cap' }, h('b', { text: t('notes') }), h('span', { class: 'show-gap' }), h('button', { type: 'button', class: 'h-btn h-btn-0 h-btn-s', title: t('smaller'), 'aria-label': t('smaller'), onclick: () => scale(-2), text: 'A−' }), h('button', { type: 'button', class: 'h-btn h-btn-0 h-btn-s', title: t('bigger'), 'aria-label': t('bigger'), onclick: () => scale(2), text: 'A+' })), notes);
-  const layer = h('div', { class: 'show-layer' }), jump = h('div', { class: 'show-jump h-suelto', hidden: true, role: 'status' }), toastBox = h('div', { class: 'h-toast h-suelto show-toast', role: 'status', hidden: true });
-  const page = h('div', { class: 'show h', 'data-hoard-app': 'cicero', lang }, bar, notice, time, ruler, h('main', { class: 'show-body', id: 'main' }, left, right), layer, jump, toastBox);
+  const right = h('div', { class: 'show-right-col' }, h('div', { class: 'show-cap' }, h('b', { text: t('notes') }), h('span', { class: 'show-gap' }), h('button', { type: 'button', class: 'c-btn c-quiet c-sm', title: t('smaller'), 'aria-label': t('smaller'), onclick: () => scale(-2), text: 'A−' }), h('button', { type: 'button', class: 'c-btn c-quiet c-sm', title: t('bigger'), 'aria-label': t('bigger'), onclick: () => scale(2), text: 'A+' })), notes);
+  const layer = h('div', { class: 'show-layer' }), jump = h('div', { class: 'show-jump c-float', hidden: true, role: 'status' }), toastBox = h('div', { class: 'c-toast c-float show-toast', role: 'status', hidden: true });
+  const page = h('div', { class: 'show', 'data-hoard-app': 'cicero', lang }, bar, notice, time, ruler, h('main', { class: 'show-body', id: 'main' }, left, right), layer, jump, toastBox);
   root.replaceChildren(page);
 
   let toastTimer = null;
@@ -174,13 +174,13 @@ export function mountConsole(root, options) {
   function drawBar() {
     const on = audience().length > 0;
     openButton.querySelector('span').textContent = t(on ? 'audience_on' : 'audience_open');
-    openButton.classList.toggle('h-btn-0', on);
+    openButton.classList.toggle('c-quiet', on);
     shortButton.setAttribute('aria-pressed', String(state.route === 'short'));
     if (phoneButton) phoneButton.querySelector('span').textContent = phone?.seen ? t('phone_on') : t('phone');
   }
   function drawNotice() {
-    if (changed) notice.replaceChildren(h('span', { class: 'h-crece', text: t('changed') }), h('button', { type: 'button', class: 'h-btn h-btn-s', onclick: () => void update(), text: t('update') }));
-    else if (server && !online) notice.replaceChildren(h('span', { class: 'h-crece', text: t('offline') }));
+    if (changed) notice.replaceChildren(h('span', { class: 'c-grow', text: t('changed') }), h('button', { type: 'button', class: 'c-btn c-sm', onclick: () => void update(), text: t('update') }));
+    else if (server && !online) notice.replaceChildren(h('span', { class: 'c-grow', text: t('offline') }));
     notice.hidden = !changed && (online || !server);
   }
   function drawVideo() {
@@ -191,7 +191,7 @@ export function mountConsole(root, options) {
     const at = now ? now.time : 0, from = now?.start || 0, to = now?.end || now?.duration || 0;
     if (!videoBar.childElementCount || videoBar.dataset.of !== slideOf(state).id) {
       videoBar.dataset.of = slideOf(state).id;
-      videoBar.replaceChildren(h('button', { type: 'button', class: 'h-btn h-btn-s', onclick: () => media({ media: videoBar.dataset.playing === '1' ? 'pause' : 'play', media_index: Number(videoBar.dataset.index) || 0 }) }), h('span', { class: 'h-crece' }), h('span', { class: 'h-num' }));
+      videoBar.replaceChildren(h('button', { type: 'button', class: 'c-btn c-sm', onclick: () => media({ media: videoBar.dataset.playing === '1' ? 'pause' : 'play', media_index: Number(videoBar.dataset.index) || 0 }) }), h('span', { class: 'c-grow' }), h('span', { class: 'c-num' }));
     }
     videoBar.dataset.playing = playing ? '1' : '0'; videoBar.dataset.index = now?.index ?? 0;
     const [button, name, clockText] = videoBar.children;
@@ -233,7 +233,7 @@ export function mountConsole(root, options) {
     flag(blackButton, state.blackout); page.classList.toggle('is-black', state.blackout);
     if (document.activeElement !== targetInput) targetInput.value = String(Math.round(state.target_seconds / 6) / 10);
     goButton.replaceChildren(icon(ICONS[state.running ? 'pause' : 'play']), h('span', { text: state.running ? t('pause') : elapsedOf(state, seconds()) > 0.5 ? t('resume') : t(rehearse ? 'rehearse_start' : 'start') }));
-    goButton.classList.toggle('h-btn-1', !state.running);
+    goButton.classList.toggle('c-primary', !state.running);
     drawBar(); drawVideo(); tick();
     if (panel === 'grid') markGrid();
   }
@@ -270,17 +270,17 @@ export function mountConsole(root, options) {
     if (!next) { page.focus?.(); return; }
     const body = { grid: drawGrid, short: drawShort, questions: drawQuestions, phone: drawPhone, keys: drawKeys, screens: drawScreens }[next];
     body();
-    (layer.querySelector('input') || layer.querySelector('.h-fila,button'))?.focus();
+    (layer.querySelector('input') || layer.querySelector('.c-row,button'))?.focus();
   }
-  const box = (name, wide, ...children) => layer.replaceChildren(h('div', { class: 'h-velo', onclick: () => toggle(panel) }), h('section', { class: `show-panel h-suelto${wide ? ' wide' : ''}`, role: 'dialog', 'aria-label': name }, h('div', { class: 'h-panel-cab' }, h('span', { class: 'h-crece', text: name }), press('close', t('dismiss'), () => toggle(panel))), ...children));
+  const box = (name, wide, ...children) => layer.replaceChildren(h('div', { class: 'c-veil', onclick: () => toggle(panel) }), h('section', { class: `show-panel c-float${wide ? ' wide' : ''}`, role: 'dialog', 'aria-label': name }, h('div', { class: 'c-head' }, h('span', { class: 'c-grow', text: name }), press('close', t('dismiss'), () => toggle(panel))), ...children));
 
   let cells = null;
   function drawGrid() {
-    const input = h('input', { class: 'h-campo', type: 'search', placeholder: t('jump_placeholder'), 'aria-label': t('jump_placeholder') });
-    const list = h('div', { class: 'show-grid' }), none = h('div', { class: 'h-vacio', hidden: true });
+    const input = h('input', { class: 'c-field', type: 'search', placeholder: t('jump_placeholder'), 'aria-label': t('jump_placeholder') });
+    const list = h('div', { class: 'show-grid' }), none = h('div', { class: 'c-empty', hidden: true });
     cells = state.slides.map((s, i) => {
       const view = new SlideView(source).show(s.id);
-      const cell = h('button', { type: 'button', class: 'show-cell', onclick: () => { act({ action: 'goto', slide_index: i }); toggle('grid'); } }, view.el, h('span', {}, h('b', { text: String(number(s.id)) }), h('span', { class: 'h-crece', text: s.title }), i >= state.main_slide_count ? h('small', { text: t('support') }) : null));
+      const cell = h('button', { type: 'button', class: 'show-cell', onclick: () => { act({ action: 'goto', slide_index: i }); toggle('grid'); } }, view.el, h('span', {}, h('b', { text: String(number(s.id)) }), h('span', { class: 'c-grow', text: s.title }), i >= state.main_slide_count ? h('small', { text: t('support') }) : null));
       cell.hay = `${s.title} ${info.get(s.id)?.text || ''} ${info.get(s.id)?.notes || ''}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); cell.at = i; return cell;
     });
     list.append(...cells);
@@ -293,7 +293,7 @@ export function mountConsole(root, options) {
     };
     input.addEventListener('input', filter);
     input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); if (input.value.trim()) filter()?.click(); } });
-    box(t('grid'), true, h('div', { class: 'h-herr' }, input), h('div', { class: 'h-rueda' }, list, none));
+    box(t('grid'), true, h('div', { class: 'c-tool' }, input), h('div', { class: 'c-scroll' }, list, none));
     markGrid();
     list.addEventListener('keydown', event => {
       const cols = getComputedStyle(list).gridTemplateColumns.split(' ').length, by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[event.key];
@@ -312,40 +312,40 @@ export function mountConsole(root, options) {
     const choose = (route, slides) => { act({ action: 'route', route, ...(slides ? { slides: [...state.slides.slice(0, state.slide_index + 1).map(s => s.id).filter(id => state.short.includes(id) || id === slideOf(state).id), ...slides] } : {}) }); toggle('short'); };
     const same = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
     const following = state.route === 'short' ? state.short.filter(id => all.includes(id)) : all;
-    const row = (name, ids, run) => h('button', { type: 'button', class: 'h-fila', 'aria-pressed': String(same(following, ids)), onclick: run }, h('span', { class: 'h-crece', text: name }), h('span', { class: 'show-nums', text: ids.map(number).join('  ') }), h('small', { text: count(ids.length) }), h('b', { class: `h-num${cost(ids) > room + 5 ? ' late' : ''}`, text: clock(cost(ids)) }));
+    const row = (name, ids, run) => h('button', { type: 'button', class: 'c-row', 'aria-pressed': String(same(following, ids)), onclick: run }, h('span', { class: 'c-grow', text: name }), h('span', { class: 'show-nums', text: ids.map(number).join('  ') }), h('small', { text: count(ids.length) }), h('b', { class: `c-num${cost(ids) > room + 5 ? ' late' : ''}`, text: clock(cost(ids)) }));
     box(t('short'), false, h('p', { class: 'show-line', text: t('short_left', { time: clock(room) }) }), h('div', { class: 'show-rows' }, row(t('route_full'), all, () => choose('full')), ready.length ? row(t('route_ready'), ready, () => choose('short', ready)) : null, fits.slides.length && !same(fits.slides, all) && !same(fits.slides, ready) ? row(t('route_fits'), fits.slides, () => choose('short', fits.slides)) : null),
-      !fits.slides.length && all.length ? h('div', { class: 'show-line' }, t('short_none'), ' ', h('button', { type: 'button', class: 'h-btn h-btn-s', onclick: () => { act({ action: 'goto', slide_index: state.main_slide_count - 1 }); toggle('short'); }, text: t('to_end') })) : null);
+      !fits.slides.length && all.length ? h('div', { class: 'show-line' }, t('short_none'), ' ', h('button', { type: 'button', class: 'c-btn c-sm', onclick: () => { act({ action: 'goto', slide_index: state.main_slide_count - 1 }); toggle('short'); }, text: t('to_end') })) : null);
   }
 
   let origin = null;
   function drawQuestions() {
-    const input = h('input', { class: 'h-campo', type: 'search', placeholder: t('question_filter'), 'aria-label': t('question_filter') }), list = h('div', { class: 'show-asks' });
+    const input = h('input', { class: 'c-field', type: 'search', placeholder: t('question_filter'), 'aria-label': t('question_filter') }), list = h('div', { class: 'show-asks' });
     const items = talk.questions || [];
     const fill = () => {
       const words = input.value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/\s+/).filter(Boolean);
       list.replaceChildren(...items.filter(q => { const hay = `${q.question} ${q.answer}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); return words.every(w => hay.includes(w)); }).map(q => h('details', {}, h('summary', { text: q.question }), h('p', { class: 'show-answer', 'data-look': 'content', text: q.answer || t('no_answer') }),
         q.source ? h('p', { class: 'show-src' }, h('b', { text: q.source.title }), q.source.quote ? h('q', { text: q.source.quote }) : null) : null,
-        q.slide_id && info.has(q.slide_id) ? h('button', { type: 'button', class: 'h-btn h-btn-s', onclick: () => { origin = slideOf(state).id; act({ action: 'branch', slide_id: q.slide_id }); toggle('questions'); }, text: t('see_slide', { n: number(q.slide_id) }) }) : null)));
+        q.slide_id && info.has(q.slide_id) ? h('button', { type: 'button', class: 'c-btn c-sm', onclick: () => { origin = slideOf(state).id; act({ action: 'branch', slide_id: q.slide_id }); toggle('questions'); }, text: t('see_slide', { n: number(q.slide_id) }) }) : null)));
     };
     input.addEventListener('input', fill); fill();
-    box(t('questions'), false, items.length ? h('div', { class: 'h-herr' }, input) : null, state.stack.length ? h('div', { class: 'show-line' }, h('button', { type: 'button', class: 'h-btn h-btn-s', onclick: () => { act({ action: 'return' }); toggle('questions'); }, text: t('see_back', { n: number(state.slides[state.stack.at(-1)[0]].id) }) })) : null,
-      items.length ? h('div', { class: 'h-rueda' }, list) : h('div', { class: 'h-vacio' }, h('b', { text: t('question_none') })));
+    box(t('questions'), false, items.length ? h('div', { class: 'c-tool' }, input) : null, state.stack.length ? h('div', { class: 'show-line' }, h('button', { type: 'button', class: 'c-btn c-sm', onclick: () => { act({ action: 'return' }); toggle('questions'); }, text: t('see_back', { n: number(state.slides[state.stack.at(-1)[0]].id) }) })) : null,
+      items.length ? h('div', { class: 'c-scroll' }, list) : h('div', { class: 'c-empty' }, h('b', { text: t('question_none') })));
   }
 
   let phone = null;
   function drawPhone() {
     if (panel !== 'phone') return;
-    if (!phone) { box(t('phone'), false, h('p', { class: 'show-line h-carga', text: t('phone_wait') })); server.phone.open().then(answer => { phone = answer; drawPhone(); drawBar(); }, error => { phone = { error: error.message }; drawPhone(); }); return; }
+    if (!phone) { box(t('phone'), false, h('p', { class: 'show-line c-loading', text: t('phone_wait') })); server.phone.open().then(answer => { phone = answer; drawPhone(); drawBar(); }, error => { phone = { error: error.message }; drawPhone(); }); return; }
     if (phone.error) { box(t('phone'), false, h('p', { class: 'show-line', text: t('phone_fail', { error: phone.error }) })); phone = null; return; }
-    const pick = phone.addresses.length > 1 ? h('select', { class: 'h-sel', 'aria-label': t('phone_other'), onchange: event => server.phone.open(event.target.value).then(answer => { phone = answer; drawPhone(); }) }, ...phone.addresses.map(a => h('option', { value: a, selected: a === phone.address, text: a }))) : null;
+    const pick = phone.addresses.length > 1 ? h('select', { class: 'c-select', 'aria-label': t('phone_other'), onchange: event => server.phone.open(event.target.value).then(answer => { phone = answer; drawPhone(); }) }, ...phone.addresses.map(a => h('option', { value: a, selected: a === phone.address, text: a }))) : null;
     const code = h('div', { class: 'show-qr', 'data-look': 'content' }); code.innerHTML = phone.qr;
     box(t('phone'), false, h('div', { class: 'show-phone' }, code, h('div', {}, h('p', { class: 'show-url', 'data-look': 'content', text: phone.url }), h('p', { text: phone.seen ? t('phone_on') : t('phone_wait') }), phone.seen ? null : h('p', { class: 'show-soft', text: `${t('phone_same')} ${t('phone_block')}` }), pick,
-      h('button', { type: 'button', class: 'h-btn h-btn-s', onclick: () => server.phone.close().then(() => { phone = null; toggle('phone'); drawBar(); }), text: t('phone_off') }))));
+      h('button', { type: 'button', class: 'c-btn c-sm', onclick: () => server.phone.close().then(() => { phone = null; toggle('phone'); drawBar(); }), text: t('phone_off') }))));
   }
-  function drawScreens() { box(t('audience_open'), false, h('div', { class: 'show-rows' }, ...screens.map((s, i) => h('button', { type: 'button', class: 'h-fila', onclick: () => { remember('screen', s.label); toggle('screens'); void openAudience(s); } }, h('span', { class: 'h-crece', text: s.label || String(i + 2) }), h('small', { text: `${s.width} × ${s.height}` }))))); }
+  function drawScreens() { box(t('audience_open'), false, h('div', { class: 'show-rows' }, ...screens.map((s, i) => h('button', { type: 'button', class: 'c-row', onclick: () => { remember('screen', s.label); toggle('screens'); void openAudience(s); } }, h('span', { class: 'c-grow', text: s.label || String(i + 2) }), h('small', { text: `${s.width} × ${s.height}` }))))); }
   function drawKeys() {
     const rows = [['→', 'k_next'], ['←', 'k_prev'], ['B', 'k_black'], ['G', 'k_grid'], [t('k_digits'), 'k_number'], ['L', 'k_laser'], ['D', 'k_pen'], ['M', 'k_marker'], ['Z', 'k_zoom'], ['U', 'k_undo'], ['E', 'k_wipe'], ['S', 'k_short'], ...(talk.questions?.length ? [['Q', 'k_questions']] : []), ['F', 'k_full'], ['+ −', 'k_size']];
-    box(t('keys'), false, h('dl', { class: 'show-keys' }, ...rows.flatMap(([key, name]) => [h('dt', {}, h('kbd', { class: 'h-tecl', text: key })), h('dd', { text: t(name) })])));
+    box(t('keys'), false, h('dl', { class: 'show-keys' }, ...rows.flatMap(([key, name]) => [h('dt', {}, h('kbd', { class: 'c-kbd', text: key })), h('dd', { text: t(name) })])));
   }
 
   // ---------------------------------------------------------------- hands
