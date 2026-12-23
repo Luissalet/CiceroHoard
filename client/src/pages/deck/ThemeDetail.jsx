@@ -16,7 +16,7 @@ export default function ThemeDetail({ id }) {
   if (!theme) return <FamilyRouteError error={themes.error} retry={themes.reload} />;
   return <section className="max-w-lg space-y-4">
     <a className="help" href="#/decks">← {t("nav_decks")}</a>
-    <h1 ref={heading} tabIndex={-1} className="text-[22px] font-semibold [overflow-wrap:anywhere]">{theme.name}</h1>
+    <h1 ref={heading} tabIndex={-1} className="text-[22px] font-semibold [overflow-wrap:anywhere]" data-hoard-thing={`hoard://cicero/theme/${theme.id}`} data-hoard-type="style" data-hoard-title={theme.name} data-hoard-drag="off">{theme.name}</h1>
     <Mini theme={theme} title={theme.name} subtitle={t("tab_theme")} />
     <p className="help [overflow-wrap:anywhere]">{theme.fonts.heading} · {theme.fonts.body}</p>
     <CopyFamilyAddress kind="theme" id={theme.id} />

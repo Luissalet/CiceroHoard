@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { familyAddress } from "../components/FamilyArrival.jsx";
 import { Pin } from "lucide-react";
 import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
@@ -241,7 +242,7 @@ export default function Decks() {
           const visited = d.slides > 0 ? lastSlide(d.id) : null;
           const previewOpen = previewDeckId === d.id;
           const original = d.version_of ? items.find((x) => x.id === d.version_of) : null;
-          return <article key={d.id} className="card flex min-w-0 flex-col">
+          return <article key={d.id} className="card flex min-w-0 flex-col" data-hoard-thing={familyAddress("deck", d.id)} data-hoard-type="deck" data-hoard-title={d.title}>
             <a className="block grow" href={`#/deck/${d.id}/${d.slides > 0 ? "slides" : "brief"}`}>
               <Cover key={d.updated_at} src={`/api/decks/${encodeURIComponent(d.id)}/cover.html?v=${encodeURIComponent(d.updated_at)}`} />
               <div className="flex items-start justify-between gap-2">

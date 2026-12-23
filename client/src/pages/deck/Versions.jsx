@@ -179,7 +179,7 @@ export default function Versions() {
         {items.length === 0 && <p className="help">{w.none}</p>}
         <ul className="m-0 list-none p-0">
           {items.map((item) => (
-            <li key={item.deck_id} className="py-2">
+            <li key={item.deck_id} className="py-2" data-hoard-thing={item.uri || `hoard://cicero/deck/${item.deck_id}`} data-hoard-type="deck" data-hoard-title={item.title}>
               <a className="font-semibold [overflow-wrap:anywhere]" href={`#/deck/${item.deck_id}/slides`}>{item.title}</a>
               <p className="help num">{fill(w.total, { n: item.slides, t: span(item.seconds) })}{item.audience && `, ${item.audience}`}</p>
               <div className="mt-1 flex flex-wrap items-center gap-2">

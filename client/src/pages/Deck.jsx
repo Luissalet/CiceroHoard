@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { api } from "../api.js";
 import { go, useApp } from "../App.jsx";
 import { DeckContext } from "../components/deckContext.js";
-import { CopyFamilyAddress, FamilyRouteError, useFamilyArrival } from "../components/FamilyArrival.jsx";
+import { CopyFamilyAddress, FamilyRouteError, useFamilyArrival, familyAddress } from "../components/FamilyArrival.jsx";
 import { Busy, Empty, Tabs, panelId, tabId } from "../components/ui.jsx";
 import { STATUS_CHIP } from "../format.js";
 import Brief from "./deck/Brief.jsx";
@@ -185,7 +185,7 @@ export default function Deck({ deckId, tab, query }) {
           <a href="#/decks" className="help">← {t("nav_decks")}</a>
           <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 ref={headingRef} tabIndex={-1} className="text-[22px] font-semibold [overflow-wrap:anywhere]">{deck.title}</h1>
+              <h1 ref={headingRef} tabIndex={-1} className="text-[22px] font-semibold [overflow-wrap:anywhere]" data-hoard-thing={familyAddress("deck", deckId)} data-hoard-type="deck" data-hoard-title={deck.title} data-hoard-drag="off">{deck.title}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <span className={STATUS_CHIP[deck.status] || "chip"}>{t(`status_${deck.status}`)}</span>
                 <span className="chip">{deck.language === "en" ? t("lang_en") : t("lang_es")}</span>
