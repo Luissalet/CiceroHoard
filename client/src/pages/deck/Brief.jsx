@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api.js";
 import { go, useApp } from "../../App.jsx";
 import { useDeck, useDirty } from "../../components/deckContext.js";
+import { useKept } from "./kept.js";
 import { CopyFamilyAddress, FamilyRouteError, familyAddress, useFamilyArrival } from "../../components/FamilyArrival.jsx";
 import { ConfirmButton, Field, Section, useAsync } from "../../components/ui.jsx";
 import { formatBytes } from "../../format.js";
@@ -19,13 +20,14 @@ const fromDeck = (deck) => ({
 
 function BriefForm() {
   const { t, lang, notify, refresh } = useApp();
-  const { deckId, deck, setDeck, run, busy } = useDeck();
+  const { deckId, deck, setDeck, run, busy, discardedRef } = useDeck();
   const initialKey = JSON.stringify(fromDeck(deck));
   const initial = useMemo(() => JSON.parse(initialKey), [initialKey]);
   const [form, setForm] = useState(initial);
   useEffect(() => setForm(initial), [initial]);
   const dirty = JSON.stringify(form) !== initialKey;
   useDirty(dirty);
+  useKept(deckId, "brief", initial, form, setForm, discardedRef, () => notify(t("kept_came_back")));
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
 
   const save = async (event) => {

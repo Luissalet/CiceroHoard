@@ -30,6 +30,7 @@ export default function Deck({ deckId, tab, query }) {
   const busyRef = useRef(null);
   const dirtyRef = useRef(false);
   const saveRef = useRef(null);
+  const discardedRef = useRef(false);
   const headingRef = useRef(null);
   const arrival = query.has("family") && !query.has("source") && !query.has("slide") ? query : null;
   useFamilyArrival(headingRef, arrival, deck?.title);
@@ -117,12 +118,12 @@ export default function Deck({ deckId, tab, query }) {
   const active = TAB_KEYS.includes(tab) ? tab : "brief";
   useEffect(() => { if (!wanted) window.scrollTo(0, 0); }, [active]);
 
-  const confirmDiscard = useCallback(() => !dirtyRef.current || window.confirm(t("discard_confirm")), [t]);
+  const confirmDiscard = useCallback(() => !dirtyRef.current || (discardedRef.current = window.confirm(t("discard_confirm"))), [t]);
   // Before going elsewhere: what can be saved is saved (staying if it cannot), and the rest asks.
   const leave = useCallback(async () => {
     if (!dirtyRef.current) return true;
     if (saveRef.current) return (await saveRef.current()) === true;
-    return window.confirm(t("discard_confirm"));
+    return (discardedRef.current = window.confirm(t("discard_confirm")));
   }, [t]);
   const changeTab = async (key) => { if (await leave()) go(`deck/${deckId}/${key}`); };
 
@@ -140,7 +141,7 @@ export default function Deck({ deckId, tab, query }) {
   }, [deckId, slideCount, leave]);
 
   const value = useMemo(() => ({
-    deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, saveRef, leave, query, noteGenerator, confirmDiscard,
+    deckId, deck, setDeck, reload, run, busy, error, setError, dirtyRef, saveRef, discardedRef, leave, query, noteGenerator, confirmDiscard,
     rehearsalOptions, setRehearsalOptions, proposals, versions, reloadVersions,
   }), [deckId, deck, reload, run, busy, error, query, noteGenerator, confirmDiscard, leave, rehearsalOptions, proposals, versions, reloadVersions]);
 

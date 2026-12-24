@@ -18,6 +18,7 @@ import { rememberSlide } from './deckVisit.js';
 import SlideCanvas from './SlideCanvas.jsx';
 import { tidy } from './fields.js';
 import { useDraft } from './useDraft.js';
+import { forget, keep, land, rebase, takeKept } from './kept.js';
 import { Redo2, Undo2 } from 'lucide-react';
 import EmbedPicker, { EmbedLine } from '../../components/Embeds.jsx';
 
@@ -154,6 +155,18 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
   const out = useRef(null);
   useDirty(dirty, () => out.current.save());
   useEffect(() => () => { out.current.go(); }, []);
+  // What could not be saved the last time comes back over what the slide has now, still to be saved.
+  const [cameBack, setCameBack] = useState(false);
+  useEffect(() => {
+    const bring = () => {
+      const entries = takeKept(deckId, slide.id);
+      for (const entry of entries) setDraft((now) => rebase(entry, now));
+      if (entries.length) setCameBack(true);
+    };
+    bring();
+    window.addEventListener("cicero:kept", bring);
+    return () => window.removeEventListener("cicero:kept", bring);
+  }, [deckId, slide.id, setDraft]);
   useEffect(() => {
     const context = event => {
       if (event.detail.deckId === deckId) event.detail.slideEditor = {
@@ -201,9 +214,33 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
   };
   const saveDraft = async () => {
     const key = JSON.stringify(tidy(draft));
-    const saved = await api.slideUpdate(deckId, slide.id, patchBody());
-    written.current = key;
-    return saved;
+    try {
+      const saved = await api.slideUpdate(deckId, slide.id, patchBody());
+      written.current = key;
+      return saved;
+    } catch (error) {
+      if (error.code === "conflict") {
+        keep(deckId, slide.id, initial, tidy(draft));
+        written.current = key;
+        await reload();
+        throw new Error(t("slide_changed_elsewhere"));
+      }
+      const made = await rescue(error);
+      if (!made) throw error;
+      written.current = key;
+      await reload();
+      onDuplicated(made.id);
+      throw new Error(t("slide_deleted_elsewhere"));
+    }
+  };
+  // The slide was deleted in another window: what was written goes to a new one, at the end.
+  const rescue = async (error) => {
+    if (error.status !== 404) return null;
+    try {
+      const { after_id: gone, ...body } = duplicateSlideBody(slide.id, tidy(draft), t);
+      const made = await api.slideAdd(deckId, body);
+      return made.slide || made;
+    } catch { return null; }
   };
   const saveInner = async () => { await saveDraft(); await reload(); };
 
@@ -248,7 +285,16 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
     save,
     go: () => {
       if (!dirty || written.current === JSON.stringify(tidy(draft))) return;
-      api.slideUpdate(deckId, slide.id, patchBody()).then(() => { notify(t("saved")); return reload(); }, (error) => notify(error.message));
+      const id = keep(deckId, slide.id, initial, tidy(draft), { saving: true });
+      const failed = async (error) => {
+        const made = await rescue(error);
+        if (made) forget(id); else land(id);
+        if (made) await reload();
+        notify(made ? t("slide_deleted_elsewhere") : error.code === "conflict" ? t("slide_kept_conflict") : `${t("slide_kept")} ${error.code === "network" ? t("network_error") : error.message}`);
+      };
+      let body;
+      try { body = patchBody(); } catch (error) { void failed(error); return; }
+      api.slideUpdate(deckId, slide.id, body).then(() => { forget(id); notify(t("saved")); return reload(); }, failed);
     },
   };
   const duplicate = async () => {
@@ -282,7 +328,7 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
     return true;
   });
   const remove = async () => {
-    const done = await run(t("busy_deleting"), async () => { await api.slideDelete(deckId, slide.id); await reload(); return true; });
+    const done = await run(t("busy_deleting"), async () => { await api.slideDelete(deckId, slide.id); written.current = JSON.stringify(tidy(draft)); await reload(); return true; });
     if (done) onDeleted();
   };
 
@@ -365,7 +411,7 @@ export default function SlideEditor({ slide, stage, onDeleted, onDuplicated }) {
         <button type="button" className={approved ? "btn" : "btn btn-active"} disabled={off || dirty} onClick={approve} title={dirty ? t("save_first") : undefined}>
           {approved ? t("unapprove") : t("approve")}
         </button>
-        {dirty && <span className="help" role="status">{t("unsaved")}</span>}
+        {dirty && <span className="help" role="status">{cameBack ? t("slide_came_back") : t("unsaved")}</span>}
       </div>
 
       <div className="space-y-1.5">

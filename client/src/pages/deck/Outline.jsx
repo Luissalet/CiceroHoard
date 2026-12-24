@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { api } from "../../api.js";
 import { go, useApp } from "../../App.jsx";
 import { useDeck, useDirty } from "../../components/deckContext.js";
+import { useKept } from "./kept.js";
 import { ConfirmButton, Empty, Field, ListEditor } from "../../components/ui.jsx";
 import { LAYOUTS } from "../../format.js";
 
@@ -16,8 +17,8 @@ const toPayload = (draft) => draft.map((it) => {
 });
 
 export default function Outline() {
-  const { t } = useApp();
-  const { deckId, deck, setDeck, run, busy, noteGenerator } = useDeck();
+  const { t, notify } = useApp();
+  const { deckId, deck, setDeck, run, busy, noteGenerator, discardedRef } = useDeck();
   const initialKey = JSON.stringify(toDraft(deck.outline));
   const initial = useMemo(() => JSON.parse(initialKey), [initialKey]);
   const [draft, setDraft] = useState(initial);
@@ -25,6 +26,7 @@ export default function Outline() {
   useEffect(() => setDraft(initial), [initial]);
   const dirty = JSON.stringify(draft) !== initialKey;
   useDirty(dirty);
+  useKept(deckId, "outline", initial, draft, setDraft, discardedRef, () => notify(t("kept_came_back")));
   const hasSlides = (deck.slides || []).length > 0;
   const emptyInput = !(deck.brief || "").trim() && (deck.sources || []).length === 0;
 
